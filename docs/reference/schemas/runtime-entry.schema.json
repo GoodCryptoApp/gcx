@@ -1538,7 +1538,7 @@
               "description": "The first attempt failed at its appended input close after finality. Attempt two uses Jupiter build without the close."
             },
             "retryReason": {
-              "enum": ["amm-exclusion-retry", "transaction-shape-retry", "pre-send-backoff", "route-fallback"]
+              "enum": ["amm-exclusion-retry", "transaction-shape-retry", "pre-send-backoff", "route-fallback", "requote-resend", "requote", "read-retry"]
             },
             "inputAccount": {
               "enum": ["empty", "closed"],
@@ -1560,7 +1560,7 @@
                   "type": "object",
                   "additionalProperties": false,
                   "required": ["backend", "cluster", "chain", "signature", "orderId", "attempt", "blockhash", "lastValidBlockHeight", "from", "anchorHash", "through", "endHash", "endHeight"],
-                  "description": "One archive's complete finalized block coverage through the first produced height after the signed SOL purchase's expiry. Missing means no authority to replace a top-up.",
+                  "description": "Complete finalized block coverage through the first produced height after the signed SOL purchase's expiry, witnessed by one backend.",
                   "properties": {
                     "backend": { "type": "string", "minLength": 1 },
                     "cluster": { "type": "string", "minLength": 1 },
@@ -1575,6 +1575,20 @@
                     "through": { "type": "string", "pattern": "^[0-9]+$" },
                     "endHash": { "type": "string", "minLength": 1 },
                     "endHeight": { "type": "string", "pattern": "^[0-9]+$" }
+                  }
+                },
+                "purchaseSignatureProof": {
+                  "const": true,
+                  "description": "The finalized expiry, exact-signature history status and finalized transaction reads used with same-backend block coverage for a signed SOL top-up. An older index-only row cannot authorize replacement."
+                },
+                "purchaseLanding": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["slot", "hash"],
+                  "description": "The finalized block that contains the exact signed SOL purchase signature. The block membership does not establish amounts or outcome.",
+                  "properties": {
+                    "slot": { "type": "string", "pattern": "^[0-9]+$" },
+                    "hash": { "type": "string", "minLength": 1 }
                   }
                 },
                 "gone": {

@@ -92,6 +92,7 @@
       "required": ["type", "orderId", "attempt", "reason", "message", "at"],
       "properties": {
         "type": { "const": "rejected" },
+        "refusedRestore": { "const": true, "description": "A verified finalized failure of a managed swap whose saved terms were refused. Settles the attempt without rearming." },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "reason": { "enum": ["price-race", "no-liquidity", "already-flat", "terminal", "unclassified", "crossed", "funds"], "description": "The adapter's error class (0003 §2.13): price-race (post-only would have matched), no-liquidity (an Ioc that matched nothing, a market order with no liquidity), already-flat (reduce-only would increase the position), terminal (anything else that will not succeed as sent), unclassified (the adapter's UNKNOWN: pages, the order goes to repair). Added in 3.2.1 (0059 S1): crossed (a post-only gcx added because another order of the account holds the same coin would have matched; the order goes again as an ordinary limit), funds (gcx did not send it: one balance read showed it not covered while another order holds the coin)." },
@@ -296,11 +297,12 @@
       "description": "The venue's proof that this send never reached it (0013 Amendment 1 d2, d3), journaled once: the only way an unknown send ends 'never placed'. Whenever it comes, the order still wanted is sent again as a new attempt under a new cloid (at most three times, then repair); a send not flagged for a proof, or one while another send of the order lives, waits in repair (never-placed) for Re-place (0013 Amendment 3 d4).",
       "properties": {
         "type": { "const": "not-placed" },
+        "refusedRestore": { "const": true, "description": "A verified absence of a managed swap whose saved terms were refused. Settles the attempt without authorizing another send." },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "measured": { "type": "boolean", "description": "The proof's wait comes from a recorded measurement of the venue (pin U1). Kept for the audit; it decides nothing (ruling 179 (b), MH 2026-10-05)." },
         "retry": { "const": true, "description": "Added 2026-12-01 (row 908): the venue sends the order again on another route (a route that failed its test run or on chain, excluded). A planned state: it opens no case; the reducer never reads it. Absent: a proof that the send never arrived." },
-        "retryReason": { "enum": ["amm-exclusion-retry", "transaction-shape-retry", "pre-send-backoff", "route-fallback"] },
+        "retryReason": { "enum": ["amm-exclusion-retry", "transaction-shape-retry", "pre-send-backoff", "route-fallback", "requote-resend", "requote", "read-retry"] },
         "landing": {
           "type": "object",
           "additionalProperties": false,
@@ -414,6 +416,7 @@
         "correctionOf": {
           "$ref": "#/$defs/id"
         },
+        "refusedRestore": { "const": true, "description": "Correction paired atomically with the finalized rejection of this refused saved attempt." },
         "replacement": {
           "type": "object",
           "additionalProperties": false,

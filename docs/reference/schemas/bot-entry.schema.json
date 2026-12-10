@@ -14,11 +14,12 @@
         "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "principal": { "type": "string", "minLength": 1 },
         "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Added 2026-11-30 (decision 0076 v2.2, row 723): 64 zeros on the request row of a press its verdict read voided (answer `request.stale`); no body has that hash, and every door refuses the id." },
+        "bodyDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$", "description": "Optional digest of the original authorized API command before normalization. Used for read-only connector verdicts. Absent on older rows." },
         "actor": { "type": "object", "required": ["kind"], "properties": { "kind": { "enum": ["person", "proposal", "signal", "link", "runtime", "key"] } } },
         "telegramOrder": { "type": "string", "minLength": 1, "description": "The Telegram proposal message's outbox key, recorded with the admitted order so its result can be shown after reconciliation." },
         "ticket": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Added 2026-11-29 (decision 0076 d1): the runtime-sealed ticket the press carried; not part of its hash. Absent on an unticketed request and on older rows." },
         "control": { "type": "object", "additionalProperties": false, "required": ["sourceId", "instrumentId", "action"], "properties": { "sourceId": { "type": "string" }, "instrumentId": { "type": "string" }, "action": { "type": "string" } } },
-        "route": { "enum": ["order", "bot"], "description": "Added 2026-11-29 (decision 0076 d4): the press route it came by (order: POST /api/v1/orders; bot: POST /api/v1/bots; either by a proposal's launch), so a verdict answers only for its own command. Absent on older rows and other commands." }
+        "route": { "enum": ["order", "bot", "wrap"], "description": "Added 2026-11-29 (decision 0076 d4): the press route it came by (order: POST /api/v1/orders; bot: POST /api/v1/bots; either by a proposal's launch; wrap: POST /api/v1/solana/wrap), so a verdict answers only for its own command. Absent on older rows and other commands." }
       }
     },
     "coinFeeRate": {

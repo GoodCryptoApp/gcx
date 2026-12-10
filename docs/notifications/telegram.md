@@ -55,7 +55,9 @@ Whichever way you got the bot, until a chat is linked goodcryptoX shows **Open y
 
 ## Titles
 
-Every title is one bold line, and every order and bot message names the account it is about, as the app shows its name: a manual order's title starts with it ("Hyperliquid 2 ETH Limit order filled"), a bot's title ends with it ("DCA Entry: ETH Hyperliquid 2"), a liquidation opens with it, and an order's alert, a repair or an hourly reminder ends with it ("Needs repair: ETH Stop Market Hyperliquid 2"). A name longer than 13 characters is cut in the middle ("Maksim…ccount"). The price-feed and maintenance messages are the exchange's, and name the exchange.
+Every title is one bold line. A manual order's fill title starts with the account name ("Hyperliquid 2 ETH Limit order filled"), as does a liquidation. A bot's title ends with the name ("DCA Entry: ETH Hyperliquid 2"), as does an order alert, a repair, or an hourly reminder ("Needs repair: ETH Stop Market Hyperliquid 2"). A name longer than 13 characters is cut in the middle ("Maksim…ccount"). Price-feed and maintenance messages name the exchange.
+
+If an order repair clears itself after the alert reached your Telegram chat, goodcryptoX sends a follow-up naming the instrument and order type.
 
 ## Which orders are told
 

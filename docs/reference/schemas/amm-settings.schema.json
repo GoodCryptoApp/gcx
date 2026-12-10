@@ -111,7 +111,7 @@
             "grid": { "$ref": "#/$defs/set" }
           }
         },
-        "titanKey": { "type": "boolean", "description": "Whether a Titan provider key is saved. True indicates a key for Titan Portal. False can still allow keyless DART for a supported pair when `values.titan` is true and the swap is eligible. Absence leaves key presence unknown." }
+        "titanKey": { "type": "boolean", "description": "Whether a saved Titan provider key is enabled for Titan Portal. False can still allow keyless DART for a supported pair when `values.titan` is true and the swap is eligible. Absence leaves key presence unknown." }
       }
     },
     "unset": {

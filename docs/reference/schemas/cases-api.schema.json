@@ -88,7 +88,7 @@
             "mark-blocks-candidate", "amm-exclusion-retry", "pre-send-backoff", "broadcast-ingress-walk",
             "sol-topup-tx", "sol-topup-check", "post-sim-anchor-chain", "cache-height-miss",
             "landing-read-proof", "route-account-reads", "fee-account-gate", "titan-route-preparation",
-            "transaction-shape-retry", "route-fallback", "provider-admission", "manual-press-prelude",
+            "transaction-shape-retry", "route-fallback", "requote-resend", "requote", "read-retry", "provider-admission", "manual-press-prelude",
             "dca-cycle-wake", "wallet-reconcile-cadence", "journal-sync-commit",
             "simulation-and-signing", "response-decode", "confirmation-finality"
           ]

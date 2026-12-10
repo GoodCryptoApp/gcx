@@ -92,6 +92,49 @@
         }
       }
     },
+    "providerSwitch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "enabled"],
+      "properties": {
+        "provider": { "enum": ["all", "helius", "jupiter", "titan", "coingecko", "birdeye", "solanatracker", "codex", "mobula"] },
+        "enabled": { "type": "boolean" }
+      }
+    },
+    "providerSwitchResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["changed"],
+      "properties": { "changed": { "type": "boolean" } }
+    },
+    "providerSwitches": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["master", "providers", "saved"],
+      "properties": {
+        "master": { "type": "boolean", "default": true },
+        "saved": {
+          "type": "array", "uniqueItems": true, "maxItems": 8,
+          "items": { "enum": ["helius", "jupiter", "titan", "coingecko", "birdeye", "solanatracker", "codex", "mobula"] },
+          "description": "Provider credential slots that contain a saved key. Custom RPC addresses have no provider slot."
+        },
+        "providers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["helius", "jupiter", "titan", "coingecko", "birdeye", "solanatracker", "codex", "mobula"],
+          "properties": {
+            "helius": { "type": "boolean", "default": true },
+            "jupiter": { "type": "boolean", "default": true },
+            "titan": { "type": "boolean", "default": true },
+            "coingecko": { "type": "boolean", "default": true },
+            "birdeye": { "type": "boolean", "default": true },
+            "solanatracker": { "type": "boolean", "default": true },
+            "codex": { "type": "boolean", "default": true },
+            "mobula": { "type": "boolean", "default": true }
+          }
+        }
+      }
+    },
     "providerState": {
       "type": "object",
       "additionalProperties": false,
@@ -104,6 +147,7 @@
         "historyNext"
       ],
       "properties": {
+        "switches": { "$ref": "#/$defs/providerSwitches" },
         "next": { "$ref": "#/$defs/nextByJob" },
         "incidents": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/incidentRow" } },
         "incidentsNextCursor": { "$ref": "#/$defs/incidentCursor" },

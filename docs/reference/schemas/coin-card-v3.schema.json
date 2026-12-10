@@ -471,6 +471,10 @@
             "state": {
               "const": "settled"
             },
+            "exhausted": {
+              "const": true,
+              "description": "The shared source used up its immediate retries with no result."
+            },
             "at": {
               "type": "integer",
               "minimum": 0,

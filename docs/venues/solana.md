@@ -44,6 +44,10 @@ A swap in a coin we have no account for yet goes without our fee. Your app's rep
 
 One card, **Solana swap defaults** in Trading settings (the Trade gear and **Settings › General › Trading**), holds how every swap is sent: Max slippage (15% unless you change it, or Auto), Broadcast mode (Priority with a Max priority fee, or Jito with a Jito tip), Fallback routing and Price protection. A change applies to the next swap that is not yet sent, for orders and bots alike. With Fallback routing on, swaps that Jupiter cannot route or while Jupiter is busy also try Titan — keyless via DART on its supported major pairs when no Titan key is saved, or through the Titan Portal for every pair when you add a Titan key in **Settings › Accounts › Solana**.
 
+For a Priority swap that Solana can prove did not land, goodcryptoX tries the direct route again at the next priority fee, up to your maximum. After a miss at that maximum, it can ask Jupiter's managed route first. If Jupiter refuses while preparing that route, goodcryptoX can still prepare the swap through the direct route, or through Titan when it is available and enabled. A different route still has to meet your amount, slippage, fee and wallet checks.
+
+If the result of a signed swap is uncertain, check its order card. **Checking with Solana** means goodcryptoX is still verifying the attempt. **Never placed** describes an attempt that did not land or stopped before sending.
+
 Since MH’s 2 Dec 2026 ruling, a swap that hits an unexplained failure inside an AMM on its route immediately rebuilds with that AMM left out. A sent swap can do this on its next attempt after the failure is final. Known reasons, such as slippage or insufficient funds, and unexplained failures outside a route AMM follow their usual handling. The exclusion applies only to that swap and replaces ruling 104’s one-hour cooldown. Historical `solana-exclusion:*` rows remain on disk for compatibility and the Solana port leaves them unread.
 
 | Order or bot | Starts from | May change in its own Settings fold |

@@ -40,11 +40,11 @@
       "oneOf": [
         {
           "type": "object", "additionalProperties": false, "required": ["state", "status", "body"],
-          "properties": { "state": { "const": "done" }, "status": { "type": "integer", "minimum": 100, "maximum": 599 }, "body": {} }
+          "properties": { "state": { "const": "done" }, "status": { "type": "integer", "minimum": 100, "maximum": 599 }, "body": {}, "bound": { "const": true } }
         },
         {
           "type": "object", "additionalProperties": false, "required": ["state", "finalAfterMs"],
-          "properties": { "state": { "const": "underWay" }, "finalAfterMs": { "type": "integer", "minimum": 0 } }
+          "properties": { "state": { "const": "underWay" }, "finalAfterMs": { "type": "integer", "minimum": 0 }, "bound": { "const": true } }
         },
         {
           "type": "object", "additionalProperties": false, "required": ["state"],
@@ -3025,6 +3025,10 @@
         "keyStore"
       ],
       "properties": {
+        "solanaProviderSwitches": {
+          "const": true,
+          "description": "This runtime serves the Solana provider switches. Older runtimes omit the capability."
+        },
         "shell": {
           "enum": [
             "mac",

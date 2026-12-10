@@ -5755,7 +5755,7 @@
     "/api/v1/solana/providers": {
       "get": {
         "operationId": "get_solana_providers",
-        "summary": "Check whether your Helius, Jupiter, Titan, CoinGecko, Birdeye, Solana Tracker, Codex and Mobula API keys are saved and have passed their checks. This also shows observed Jupiter rate limits, CoinGecko plan and refusal status, and the state of each key the chart's older history takes. This does not return the keys.",
+        "summary": "Read which Solana provider keys are saved, their checks, observed limits, and the master and individual switch choices. This does not return the keys.",
         "responses": {
           "200": {
             "description": "OK",
@@ -5810,7 +5810,7 @@
         "x-gcx-tool": {
           "name": "solana_providers",
           "title": "Read Solana provider status",
-          "description": "Check whether your Helius, Jupiter, Titan, CoinGecko, Birdeye, Solana Tracker, Codex and Mobula API keys are saved and have passed their checks, the Helius key's state (working, limit, key, silent or checking), your CoinGecko key's plan and whether CoinGecko refused it, and the state of each key that gives older chart history (Birdeye, Solana Tracker, Codex, Mobula: working, limit, key or plan; used in that order, each taking over when one is busy or used up) with historyNext, the older-history service to add next while one is used up; toAdd, the keys Power up Solana shows to add (at most three); and suggest, the key a real wait asks for, what it waited on and when that was last seen. Jupiter rates, when observed, give requests and windowMs separately for main and execute. Add, replace or remove the Helius, Jupiter, Titan, CoinGecko and Birdeye keys in Settings › Accounts › Solana › Power up Solana.",
+          "description": "Check whether your Helius, Jupiter, Titan, CoinGecko, Birdeye, Solana Tracker, Codex and Mobula API keys are saved and have passed their checks, the Helius key's state (working, limit, key, silent or checking), your CoinGecko key's plan and whether CoinGecko refused it, and the state of each key that gives older chart history (Birdeye, Solana Tracker, Codex, Mobula: working, limit, key or plan; used in that order, each taking over when one is busy or used up) with historyNext, the older-history service to add next while one is used up; toAdd, the keys Power up Solana shows to add (at most three); and suggest, the key a real wait asks for, what it waited on and when that was last seen. Jupiter rates, when observed, give requests and windowMs separately for main and execute. When switches is present, master and providers report the saved choices and saved lists the provider credential slots. A master value of false bypasses all saved credentials and custom Solana RPC URLs. Individual choices take effect with the master on. Add or replace keys in Settings › Accounts › Solana, Power up Solana. Change switches in Settings › General › For developers › Solana provider keys.",
           "annotations": {
             "title": "Read Solana provider status",
             "readOnlyHint": true
@@ -5825,7 +5825,7 @@
       },
       "post": {
         "operationId": "post_solana_providers",
-        "summary": "Checks a draft provider key once with a read-only request, saves it, or removes it",
+        "summary": "Save or remove a Solana provider key. A disabled credential is saved without a provider check.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5912,7 +5912,7 @@
         },
         "responses": {
           "200": {
-            "description": "Landed with network costs, or unknown while the runtime checks the signature. Repeat the same request to refresh its result. A different body under the same requestId returns 409. Invalid fields return 400, an account outside the key's limits returns 422.",
+            "description": "Landed with network costs, or unknown while the runtime checks the signature. Read GET /api/v1/requests/{requestId}?path=/api/v1/solana/wrap while the result is unknown. A different body under the same requestId returns 409. Invalid fields return 400, an account outside the key's limits returns 422.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6004,7 +6004,7 @@
         "x-gcx-tool": {
           "name": "solana_wrap",
           "title": "Wrap or unwrap Solana",
-          "description": "Convert SOL to wrapped SOL with wrap, or wrapped SOL to SOL with unwrap, in a Solana wallet available to your trading key. Set amount in SOL with up to 9 decimal places. Pays the network fee, plus rent if Wrap opens the wrapped SOL account. Repeat the same body and requestId to refresh an unknown result.",
+          "description": "Convert SOL to wrapped SOL with wrap, or wrapped SOL to SOL with unwrap, in a Solana wallet available to your trading key. Set amount in SOL with up to 9 decimal places. Pays the network fee, plus rent if Wrap opens the wrapped SOL account. For an unknown result, read request_verdict with the same requestId and path /api/v1/solana/wrap.",
           "annotations": {
             "title": "Wrap or unwrap Solana",
             "readOnlyHint": false,
@@ -6066,6 +6066,80 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/solana/providers/switch": {
+      "post": {
+        "operationId": "post_solana_providers_switch",
+        "summary": "Set the master or individual Solana provider switch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/solana-tools-api.providerSwitch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Person only. The master bypasses all saved provider keys and custom Solana RPC URLs. Each provider choice is stored independently and takes effect again with the master on. The switch sends no provider check.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/solana-tools-api.providerSwitchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not match its schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the access key is unknown or revoked; with `verify: true`, the panel's session has not confirmed it is you on this computer (the local passkey).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a person signed in to the panel can do this, never an access key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 20 requests in a second from this access key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-gcx-scope": "person"
       }
     },
     "/api/v1/stock-data/providers": {
@@ -8947,6 +9021,16 @@
             }
           },
           {
+            "name": "bodyDigest",
+            "in": "query",
+            "required": false,
+            "description": "Connector only. The versioned SHA-256 digest of the original JSON body.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          {
             "name": "sourceId",
             "in": "query",
             "required": false,
@@ -8971,7 +9055,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`{state: \"done\", status, body}` the command's own answer; `{state: \"underWay\", finalAfterMs}` ask again after that; `{state: \"notSent\"}` it was never placed and never will be (nothing recorded or running for it, or a ticketed command still running when its 24 s ended). This lookup can record a durable void before returning notSent, so a late copy is refused. When the journal cannot confirm the void, ask again after underWay. `{state: \"unknown\"}` another command used this requestId. 503 while goodcryptoX is starting.",
+            "description": "`{state: \"done\", status, body}` the command's own answer; `{state: \"underWay\", finalAfterMs}` ask again after that; `{state: \"notSent\"}` it was never placed and never will be (nothing recorded or running for it, or a ticketed command still running when its 24 s ended). This lookup can record a durable void before returning notSent, so a late copy is refused. When the journal cannot confirm the void, ask again after underWay. `{state: \"unknown\"}` another command used this requestId. 503 while goodcryptoX is starting. With bodyDigest, this is a read-only lookup. A matching answer or running press includes bound: true. A mismatch or missing proof returns unknown.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8981,7 +9065,7 @@
             }
           },
           "400": {
-            "description": "A requestId or sourceId over 128 characters, a ticket over 200, or an unsupported press path.",
+            "description": "A requestId or sourceId over 128 characters, a ticket over 200, an unsupported press path, or an invalid bound verdict query.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9260,7 +9344,7 @@
         "x-gcx-tool": {
           "name": "place_order",
           "title": "Place an order",
-          "description": "Places an order within this key's limits. `body` is the order command (every number a decimal string) with a `requestId`: new for each new order, the same when retrying after no answer. A refusal is an error with the reason; nothing was placed and the same requestId may be sent again after a change. A Close or a reduce-only order (on spot a sell) counts nothing against the limits for what this key's own orders hold; the rest counts as an order that adds risk. A take-profit and stop-loss that does not say `reduceOnly` is reduce-only. A size above zero that would send nothing is placed as one size step of the coin, and the result then carries `size` and `sizeUnit`. The order is sent past the form's warnings: `preview_order` names them first. A swap spends its input coin. With Buy Value, you choose how much of the quote coin to spend. With Sell Size, you choose how much of the base coin to sell. Set Max slippage with `amm.slippage`. Set `amm.broadcast` to `priority` or `jito`. For Priority sending, set `amm.priority` and `amm.maximumPrioritySol`. For Jito, set `amm.tipSol`. Buy Size and Sell Value are estimates. The input is calculated when the swap is sent, including when a stop fires. Set Fallback routing with `amm.titan` (`amm.fallback` has no effect) and Price protection with `amm.priceProtection`. Leave a field out to use the orders' set. Clear a take-profit or stop-loss setting to use its parent order's setting again. `ammFallbackConsent` is still accepted and has no effect: in Jito mode Fallback routing does not apply. After acknowledging a simulation warning, copy its returned handle into `ammSimulationConsent`. Acknowledging one warning does not acknowledge the other. A Solana swap whose test run would take more than you agreed to spend, give less than the minimum, give another address control over some of your coins or take your other coins answers 422 `amm.takesMore` with `ammRule`, `ammAmount` and `ammCoin` (the figure, a decimal in that mint) and `ammSimulationConsent`; send that consent back as it came, after showing the warning and its figure, to send it anyway: it agrees to each rule at no larger a figure, and a later run that takes more asks again. To get the price you were shown, send `ammExpected` and `ammExpectedInput` (the preview's `amm.output.amount` and `amm.input.amount`) with a market swap: if its rate comes out more than 1% worse, nothing is placed and the refusal `amm.priceChanged` carries the build's figures; place again with them to accept, or without them to send anyway. When the preview says `solanaGas.code: \"top-up-first\"`, a market swap buys only the SOL: the refusal `amm.solFirst` carries the SOL top-up order's id in `topUp`; place the swap again once that order is filled. If it is refused, or the answer is `amm.error.sol` (the SOL could not be bought), place the swap again: it buys again. With `ammTopUpOnly: true` the order buys only the SOL; when none is bought now the refusal is `amm.solReady`: no SOL was bought and no swap was placed. Refresh the preview before deciding whether to swap. On a Solana market swap sent now, `ammStep` says which of the form's two buttons this is: `buySol` buys only the SOL for network fees and never places the swap (the same requestId sent again is answered with the same purchase); `swap` places the swap and never buys SOL, before or while it is sent. Solana offers `market` (the panel reads Swap), `stop-market` (the panel reads Limit: a swap sent at the market price once your price is reached), `trailing-stop` (Trailing) and `trailing-reverse` (Reverse Trailing: buy the dip, sell the pump). A reverse trailing's swap is checked against its stop as a take profit's is: a buy goes through no more than your Max slippage above the stop, a sell no more than that below it, and Price protection applies; `trailing-reverse-limit` is refused there. Only the panel, the lists, the alerts and the messages say Limit there. goodcryptoX watches the price and sends the order when its stop or trailing condition is met. A sent swap cannot be changed or canceled. A resting limit order at a price is not offered. Put your reason in `note` (at most 500 characters): the person reads it on the order's card and its take-profits and stop-loss. Change it later with `modify_order` `changes.note`. To set a level by market cap (in US dollars, as a decimal string such as \"2000000\", never \"2M\"), send it in `caps` (`trigger`, `trailStart`, `takeProfit` with one per take-profit target, `stopLoss`) and leave its price field out, and leave out the value of each take-profit target and of the stop-loss set this way. A trailing order with `caps.trailStart` or `caps.trailDistance` follows the market cap: it starts when the market cap crosses the start, follows its highest (a buy: lowest) market cap and fires the distance back from it; `caps.trailDistance` is that distance set by market cap, with no `distance`: an amount of market cap (`distanceUnit: \"quote\"`) or a percent of the top market cap (`distanceUnit: \"percent\"`); alone it makes a trail by market cap with no start. On a coin paid in SOL or another coin that is not a dollar, the trail compares market caps in US dollars, so SOL moving alone can start or fire it; there its start and an amount distance go in `caps` only. A take-profit or stop-loss by distance (`mode: \"quoted\"`) can be set as an amount of market cap with `caps.takeProfitDistance` (one per target) and `caps.stopLossDistance`: it is turned into a price distance when the order fills, from the coin's supply then and, on a pair not paid in dollars, the coin's dollar price held at that moment. For market exits in percent mode, use the same cap distance fields and leave the bracket values out. The exit watches the resulting market cap level from the parent fill. The order's row serves `caps`, `supply` and, in the price fields, the price each level fires at as of the row's last change. Change `trigger`, `trailStart` or `trailDistance` with `caps` in a modify. Change a take-profit or stop-loss set by market cap with `caps.takeProfit` or `caps.stopLoss` in a modify, on an order this key placed. When the limits need a coin's price goodcryptoX does not hold, it reads one first, so the answer can take up to 5 seconds; `key.noRate` means no source had a price: propose the order instead. On a Solana pair a level may be written the other way up, as how many of the pair's coin one pay coin is worth (`turned`: `trigger`, `trailStart`, `takeProfit` with one per target, `stopLoss`; a DCA's `settings.turned.entryTrigger`), each a decimal string, with its price field left out: goodcryptoX stores the price it stands for (1 ÷ the figure) in the price field and serves `turned` as typed on the row. A level sent in its price field means the pair's own direction, as always. A modify may send a level either way; one sent by price clears its turned figure. On futures exchanges that trim reduce-only orders, a stop loss with `bracket.sl.custody: \"venue\"` beside a resting reduce-only order on the same account and instrument returns 422 with `rejected: \"custody\"`, `key: \"stops.only.beside\"` and the panel’s sentence in `text`.",
+          "description": "Places an order within this key's limits. `body` is the order command (every number a decimal string) with a `requestId`: new for each new order. If a reply is lost, the remote connector reads the original request verdict. Repeat only after a confirmed unsent result. A refusal is an error with the reason; nothing was placed and the same requestId may be sent again after a change. A Close or a reduce-only order (on spot a sell) counts nothing against the limits for what this key's own orders hold; the rest counts as an order that adds risk. A take-profit and stop-loss that does not say `reduceOnly` is reduce-only. A size above zero that would send nothing is placed as one size step of the coin, and the result then carries `size` and `sizeUnit`. The order is sent past the form's warnings: `preview_order` names them first. A swap spends its input coin. With Buy Value, you choose how much of the quote coin to spend. With Sell Size, you choose how much of the base coin to sell. Set Max slippage with `amm.slippage`. Set `amm.broadcast` to `priority` or `jito`. For Priority sending, set `amm.priority` and `amm.maximumPrioritySol`. For Jito, set `amm.tipSol`. Buy Size and Sell Value are estimates. The input is calculated when the swap is sent, including when a stop fires. Set Fallback routing with `amm.titan` (`amm.fallback` has no effect) and Price protection with `amm.priceProtection`. Leave a field out to use the orders' set. Clear a take-profit or stop-loss setting to use its parent order's setting again. `ammFallbackConsent` is still accepted and has no effect: in Jito mode Fallback routing does not apply. After acknowledging a simulation warning, copy its returned handle into `ammSimulationConsent`. Acknowledging one warning does not acknowledge the other. A Solana swap whose test run would take more than you agreed to spend, give less than the minimum, give another address control over some of your coins or take your other coins answers 422 `amm.takesMore` with `ammRule`, `ammAmount` and `ammCoin` (the figure, a decimal in that mint) and `ammSimulationConsent`; send that consent back as it came, after showing the warning and its figure, to send it anyway: it agrees to each rule at no larger a figure, and a later run that takes more asks again. To get the price you were shown, send `ammExpected` and `ammExpectedInput` (the preview's `amm.output.amount` and `amm.input.amount`) with a market swap: if its rate comes out more than 1% worse, nothing is placed and the refusal `amm.priceChanged` carries the build's figures; place again with them to accept, or without them to send anyway. When the preview says `solanaGas.code: \"top-up-first\"`, a market swap buys only the SOL: the refusal `amm.solFirst` carries the SOL top-up order's id in `topUp`; place the swap again once that order is filled. If it is refused, or the answer is `amm.error.sol` (the SOL could not be bought), place the swap again: it buys again. With `ammTopUpOnly: true` the order buys only the SOL; when none is bought now the refusal is `amm.solReady`: no SOL was bought and no swap was placed. Refresh the preview before deciding whether to swap. On a Solana market swap sent now, `ammStep` says which of the form's two buttons this is: `buySol` buys only the SOL for network fees and never places the swap (the same requestId sent again is answered with the same purchase); `swap` places the swap and never buys SOL, before or while it is sent. Solana offers `market` (the panel reads Swap), `stop-market` (the panel reads Limit: a swap sent at the market price once your price is reached), `trailing-stop` (Trailing) and `trailing-reverse` (Reverse Trailing: buy the dip, sell the pump). A reverse trailing's swap is checked against its stop as a take profit's is: a buy goes through no more than your Max slippage above the stop, a sell no more than that below it, and Price protection applies; `trailing-reverse-limit` is refused there. Only the panel, the lists, the alerts and the messages say Limit there. goodcryptoX watches the price and sends the order when its stop or trailing condition is met. A sent swap cannot be changed or canceled. A resting limit order at a price is not offered. Put your reason in `note` (at most 500 characters): the person reads it on the order's card and its take-profits and stop-loss. Change it later with `modify_order` `changes.note`. To set a level by market cap (in US dollars, as a decimal string such as \"2000000\", never \"2M\"), send it in `caps` (`trigger`, `trailStart`, `takeProfit` with one per take-profit target, `stopLoss`) and leave its price field out, and leave out the value of each take-profit target and of the stop-loss set this way. A trailing order with `caps.trailStart` or `caps.trailDistance` follows the market cap: it starts when the market cap crosses the start, follows its highest (a buy: lowest) market cap and fires the distance back from it; `caps.trailDistance` is that distance set by market cap, with no `distance`: an amount of market cap (`distanceUnit: \"quote\"`) or a percent of the top market cap (`distanceUnit: \"percent\"`); alone it makes a trail by market cap with no start. On a coin paid in SOL or another coin that is not a dollar, the trail compares market caps in US dollars, so SOL moving alone can start or fire it; there its start and an amount distance go in `caps` only. A take-profit or stop-loss by distance (`mode: \"quoted\"`) can be set as an amount of market cap with `caps.takeProfitDistance` (one per target) and `caps.stopLossDistance`: it is turned into a price distance when the order fills, from the coin's supply then and, on a pair not paid in dollars, the coin's dollar price held at that moment. For market exits in percent mode, use the same cap distance fields and leave the bracket values out. The exit watches the resulting market cap level from the parent fill. The order's row serves `caps`, `supply` and, in the price fields, the price each level fires at as of the row's last change. Change `trigger`, `trailStart` or `trailDistance` with `caps` in a modify. Change a take-profit or stop-loss set by market cap with `caps.takeProfit` or `caps.stopLoss` in a modify, on an order this key placed. When the limits need a coin's price goodcryptoX does not hold, it reads one first, so the answer can take up to 5 seconds; `key.noRate` means no source had a price: propose the order instead. On a Solana pair a level may be written the other way up, as how many of the pair's coin one pay coin is worth (`turned`: `trigger`, `trailStart`, `takeProfit` with one per target, `stopLoss`; a DCA's `settings.turned.entryTrigger`), each a decimal string, with its price field left out: goodcryptoX stores the price it stands for (1 ÷ the figure) in the price field and serves `turned` as typed on the row. A level sent in its price field means the pair's own direction, as always. A modify may send a level either way; one sent by price clears its turned figure. On futures exchanges that trim reduce-only orders, a stop loss with `bracket.sl.custody: \"venue\"` beside a resting reduce-only order on the same account and instrument returns 422 with `rejected: \"custody\"`, `key: \"stops.only.beside\"` and the panel’s sentence in `text`.",
           "annotations": {
             "title": "Place an order",
             "readOnlyHint": false,
@@ -12395,6 +12479,18 @@
       "post": {
         "operationId": "post_positions_close_all",
         "summary": "Close all: closes every position the filter matches, as the Positions list shows them, read from the exchange now, each with its own Close (a reduce-only market order for the position). A bot's part of a position is never sold from under it (ruling 397): `bots: \"keep\"` (the default) leaves it, listed in `refused` (`bot-position`), and closes the rest of that position at the exchange's size then less the bots' (`below-minimum` when that part is under the exchange's minimum order value); `bots: \"stop\"` closes the rest the same way, then stops each bot with its position closed (a bot stopped without closing: Force close). Each filter field is optional; with none, every position you may see. A trading key's reaches the accounts ticked for it, each Close within its limits (MH 2026-10-05), and stops only the bots it created; a key with no limits nothing (422 `key.noLimits`).",
+        "parameters": [
+          {
+            "name": "x-gcx-close-all-deadline",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "For access keys, the last time Close all may admit a child, as Unix epoch milliseconds on the HTTP receiver's clock. The default is 60 seconds. Keep the same deadline and requestId across retries. An expired retry can read saved child receipts, and any outstanding child is refused with request.stale. An expired request with no saved batch or child receipts returns 422 request.stale."
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -24272,7 +24368,7 @@
         ],
         "responses": {
           "200": {
-            "description": "{revision, overrides, values, sets, titanKey}: `sets.<manual|dca|grid>.values` is what an order, a DCA bot or a Grid bot with no value of its own sends with, and `sets.<name>.overrides` its sparse explicit values; `overrides` and `values` are what all three start from; `titanKey` whether a Titan key is saved. An absent saved setting inherits its default. 404 for an unsupported chain or a runtime without DEX settings.",
+            "description": "{revision, overrides, values, sets, titanKey}: `sets.<manual|dca|grid>.values` is what an order, a DCA bot or a Grid bot with no value of its own sends with, and `sets.<name>.overrides` its sparse explicit values; `overrides` and `values` are what all three start from; `titanKey` whether a saved Titan key is enabled. An absent saved setting inherits its default. 404 for an unsupported chain or a runtime without DEX settings.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24334,7 +24430,7 @@
         "x-gcx-tool": {
           "name": "dex_settings",
           "title": "Read swap settings",
-          "description": "Read `sets.<manual|dca|grid>.values` per kind and whether a Titan key is saved (`titanKey`). `titan` and `priceProtection` are shared. Read Automatic SOL top-up with settings. Change swap settings yourself in Settings › Trading.",
+          "description": "Read `sets.<manual|dca|grid>.values` per kind and whether a saved Titan key is enabled (`titanKey`). `titan` and `priceProtection` are shared. Read Automatic SOL top-up with settings. Change swap settings yourself in Settings › Trading.",
           "annotations": {
             "title": "Read swap settings",
             "readOnlyHint": true
@@ -39798,7 +39894,7 @@
           },
           "titanKey": {
             "type": "boolean",
-            "description": "Whether a Titan provider key is saved. True indicates a key for Titan Portal. False can still allow keyless DART for a supported pair when `values.titan` is true and the swap is eligible. Absence leaves key presence unknown."
+            "description": "Whether a saved Titan provider key is enabled for Titan Portal. False can still allow keyless DART for a supported pair when `values.titan` is true and the swap is eligible. Absence leaves key presence unknown."
           }
         }
       },
@@ -41932,6 +42028,9 @@
               "titan-route-preparation",
               "transaction-shape-retry",
               "route-fallback",
+              "requote-resend",
+              "requote",
+              "read-retry",
               "provider-admission",
               "manual-press-prelude",
               "dca-cycle-wake",
@@ -46431,6 +46530,10 @@
               "state": {
                 "const": "settled"
               },
+              "exhausted": {
+                "const": true,
+                "description": "The shared source used up its immediate retries with no result."
+              },
               "at": {
                 "type": "integer",
                 "minimum": 0,
@@ -49227,6 +49330,10 @@
               },
               "state": {
                 "const": "settled"
+              },
+              "exhausted": {
+                "const": true,
+                "description": "The shared source used up its immediate retries with no result."
               },
               "at": {
                 "type": "integer",
@@ -56307,7 +56414,7 @@
                 },
                 "code": {
                   "type": "string",
-                  "description": "Names the refusal where one is known: `read-only` (a wallet without a signing key), `bot-order` (a bot's own order: its bot's Stop cancels it) or `bot-position` (a position a running bot holds: the bot's Close pos. or Stop closes it; added 2026-10-09) or `below-minimum` (deprecated 2026-11-13 and never answered: Close all's part of a position bots hold part of under the exchange's minimum order value is sent, and the exchange answers; was added 2026-10-09) or `cancel-unknown`, `close-unknown`, `stop-unknown` (that one's Cancel, Close or Stop failed inside gcx and its result is unknown until it is read again; added 2026-11-12) or `positions-unread` (Close all could not read the positions of one part of the account, `part`, a dex or a futures family, in `account`; what was read is closed; added 2026-11-12). Absent for a refusal with no code, and from a runtime older than this field; a client says the code in its own language and shows `text` for one it does not know. Added 2026-10-05."
+                  "description": "Names the refusal where one is known: `read-only` (a wallet without a signing key), `bot-order` (a bot's own order: its bot's Stop cancels it) or `bot-position` (a position a running bot holds: the bot's Close pos. or Stop closes it; added 2026-10-09) or `below-minimum` (deprecated 2026-11-13 and never answered: Close all's part of a position bots hold part of under the exchange's minimum order value is sent, and the exchange answers; was added 2026-10-09) or `request.stale` (an agent's Close all expired before this member was admitted) or `cancel-unknown`, `close-unknown`, `stop-unknown` (that one's Cancel, Close or Stop failed inside gcx and its result is unknown until it is read again; added 2026-11-12) or `positions-unread` (Close all could not read the positions of one part of the account, `part`, a dex or a futures family, in `account`; what was read is closed; added 2026-11-12). Absent for a refusal with no code, and from a runtime older than this field; a client says the code in its own language and shows `text` for one it does not know. Added 2026-10-05."
                 }
               }
             }
@@ -57304,6 +57411,10 @@
                     "cancelled"
                   ],
                   "description": "An averaging level's: below-minimum, not sent: its size rounds to nothing (since 2026-11-13; a level under the exchange's minimum value is sent, and the exchange answers; a bot launched by an older build keeps 0016 d4, under the minimum value not sent, until its next cycle); waiting for its trigger; sent; filled; failed (Fix failed restores it); cancelled."
+                },
+                "orderId": {
+                  "type": "string",
+                  "description": "Current averaging order when its row is available. Older runtimes omit it."
                 },
                 "orderless": {
                   "const": true,
@@ -64705,6 +64816,9 @@
                     "titan-route-preparation",
                     "transaction-shape-retry",
                     "route-fallback",
+                    "requote-resend",
+                    "requote",
+                    "read-retry",
                     "provider-admission",
                     "manual-press-prelude",
                     "dca-cycle-wake",
@@ -69408,7 +69522,10 @@
                 "minimum": 100,
                 "maximum": 599
               },
-              "body": {}
+              "body": {},
+              "bound": {
+                "const": true
+              }
             }
           },
           {
@@ -69425,6 +69542,9 @@
               "finalAfterMs": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "bound": {
+                "const": true
               }
             }
           },
@@ -69554,6 +69674,10 @@
           "keyStore"
         ],
         "properties": {
+          "solanaProviderSwitches": {
+            "const": true,
+            "description": "This runtime serves the Solana provider switches. Older runtimes omit the capability."
+          },
           "shell": {
             "enum": [
               "mac",
@@ -71519,6 +71643,9 @@
           "historyNext"
         ],
         "properties": {
+          "switches": {
+            "$ref": "#/components/schemas/solana-tools-api.providerSwitches"
+          },
           "next": {
             "$ref": "#/components/schemas/solana-tools-api.nextByJob"
           },
@@ -71847,6 +71974,125 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "solana-tools-api.providerSwitch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "provider",
+          "enabled"
+        ],
+        "properties": {
+          "provider": {
+            "enum": [
+              "all",
+              "helius",
+              "jupiter",
+              "titan",
+              "coingecko",
+              "birdeye",
+              "solanatracker",
+              "codex",
+              "mobula"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "solana-tools-api.providerSwitchResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "changed"
+        ],
+        "properties": {
+          "changed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "solana-tools-api.providerSwitches": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "master",
+          "providers",
+          "saved"
+        ],
+        "properties": {
+          "master": {
+            "type": "boolean",
+            "default": true
+          },
+          "saved": {
+            "type": "array",
+            "uniqueItems": true,
+            "maxItems": 8,
+            "items": {
+              "enum": [
+                "helius",
+                "jupiter",
+                "titan",
+                "coingecko",
+                "birdeye",
+                "solanatracker",
+                "codex",
+                "mobula"
+              ]
+            },
+            "description": "Provider credential slots that contain a saved key. Custom RPC addresses have no provider slot."
+          },
+          "providers": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "helius",
+              "jupiter",
+              "titan",
+              "coingecko",
+              "birdeye",
+              "solanatracker",
+              "codex",
+              "mobula"
+            ],
+            "properties": {
+              "helius": {
+                "type": "boolean",
+                "default": true
+              },
+              "jupiter": {
+                "type": "boolean",
+                "default": true
+              },
+              "titan": {
+                "type": "boolean",
+                "default": true
+              },
+              "coingecko": {
+                "type": "boolean",
+                "default": true
+              },
+              "birdeye": {
+                "type": "boolean",
+                "default": true
+              },
+              "solanatracker": {
+                "type": "boolean",
+                "default": true
+              },
+              "codex": {
+                "type": "boolean",
+                "default": true
+              },
+              "mobula": {
+                "type": "boolean",
+                "default": true
+              }
+            }
           }
         }
       },

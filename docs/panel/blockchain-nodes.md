@@ -26,6 +26,18 @@ Check each provider for its latest plans. The waits are estimates for the exampl
 | Titan | Finds a backup route when Jupiter is busy or can't find one. | Titan DART can route supported pairs when Fallback routing is on. | Titan lists 60 requests a minute for its free key. | Check [Titan's portal](https://developer.titan.exchange) for its plans. |
 | Custom RPC address | Solana connections from a provider you choose. | For swaps sent through Solana nodes, goodcryptoX uses Helius if available, then the free public nodes. | A free node can send swaps and keep prices and trading wallet balances live if it streams. | Your provider sets the allowance. |
 
+## Switch saved provider keys on or off
+
+1. Open **Settings › General › For developers › Solana provider keys**.
+2. Find **Use saved provider keys** and a switch beside each saved provider.
+3. Switch a provider off to use its public fallback or skip its service. The key stays saved. Helius also stops using RPC addresses that contain the saved Helius key.
+4. Switch **Use saved provider keys** off to use Solana's public services. This also pauses every custom Solana RPC address. Your individual choices stay visible and dimmed.
+5. Turn **Use saved provider keys** back on to restore your previous choices, including any you left off. Your wallets, saved addresses and plans stay in place.
+
+With Jupiter off, prices, token searches and swaps use Jupiter's public allowance. With CoinGecko off, charts use public GeckoTerminal. With Titan off, supported swaps can still use Titan's public routing. Birdeye, Solana Tracker, Codex and Mobula are skipped individually when off, so older charts may end sooner. While a key or RPC address is switched off, you can still save it for later. The save skips the provider check.
+
+A Helius key in your main Helius RPC address also appears in the switch list. A separately configured Helius key stays available when you switch the main one off. If you saved a CoinGecko key while it was off, the first eligible read checks its plan once you turn it on again.
+
 ## Helius
 
 <a href="#get-a-helius-key" id="get-a-helius-key"></a>

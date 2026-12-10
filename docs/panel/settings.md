@@ -36,22 +36,22 @@ This card follows Installation:
 
 Storage shows how much room goodcryptoX takes on this computer, where, and what you can delete.
 
-The first row is the data folder's full path. On a Mac, **Show in Finder** opens that folder (and only that one); on Windows and a Linux desktop, **Show folder** opens it in the file manager. Docker and a server show the path without a desktop button.
+**Data folder** shows where goodcryptoX stores the data counted on this page. If the path is shortened, its tooltip shows it in full. In a standard Docker install, `/data` is the path inside the container. A Mac can open the location with **Show in Finder**. On Windows and a Linux desktop, **Show folder** opens it in the file manager. Docker and a server show the path without a desktop button.
 
-**On this computer** is the folder's total, and under it its five parts, which add up to it:
+**On this computer** is the folder's total. The parts below add up to it.
 
-- **History**: every account's orders, trades and bots.
+- **History** is the space used by the current database and its working files, excluding unused space inside the database. It includes records such as orders, trades and bots.
 - **Logs**: goodcryptoX's own record and its messages with the exchange, kept 14 days at most. The line under it, **At most 200 MB**, is the most Logs may take: press the pencil, type a whole number of MB (at least 50) and press the check or Enter; Esc or × keeps the old size. It applies at once, the oldest files going first.
-- **Backups**: backups made before updates.
-- **Recovery snapshot**: the recovery snapshot kept beside your database.
-- **Everything else**: update downloads, a reserve for a full disk, keys and settings, and the room freed by deleted history until new history uses it. One row; its tooltip says what it holds.
+- The **Backups** row covers database copies made before a database upgrade and any other files in the backup folder.
+- **Recovery snapshot** shows the space used by the database copy kept for recovery. When a backup and the snapshot refer to the same file, that space counts once under **Backups**.
+- **Everything else** includes update downloads, the disk reserve, other files such as keys and settings, and unused space still allocated inside the current database. With an older runtime that groups the copies, the copy space appears here too.
 
 The **History** card splits the History figure, shown again in its heading, **By account** or **By month** (the choice in the middle of the card; the browser remembers it). Its rows add up to that figure. Every size on the page is in one unit (MB once the folder passes a megabyte, never GB), with one decimal; a row too small for it reads **< 0.1 MB**. With no history yet the card says **Nothing stored**.
 
 - **By account**: each account with its address and, once removed, a *removed* mark, then **Not tied to an account** (prices, runtime records and portfolio totals; no delete). **Delete** on a connected account says that a connected account keeps its history: remove the account to delete it. On a removed account it asks, then erases that account's orders, trades, bots and notes for good and restarts goodcryptoX; other accounts and any wallet they still use stay.
 - **By month**: only the months that hold something, newest first, then the older years. **Delete** on a month or a year deletes it and everything older, never a month in the middle: pointing at it marks the rows it would erase, and it asks before it erases the orders, trades and bots that ended before the next month; open orders, running bots and all their cycles stay. It restarts goodcryptoX to do it. The current month has no Delete.
 
-After you delete history the room it held stays in this folder: History falls by that much and Everything else grows by it, and the other rows keep their sizes. The figures of History are estimates from the size of each account's and each month's records. The first count shows **Counting…** with a bar. Counting runs only while the page and the browser tab are shown; General's Storage row reads only the folder's total.
+After you delete history, any space that remains allocated inside the database is included in **Everything else**. The account and month figures are estimates based on the size of their records. The first count shows **Counting…** with a bar. Counting runs only while the page and the browser tab are shown. General's Storage row reads only the folder's total.
 
 ## Preferences
 
@@ -62,6 +62,10 @@ Preferences contains **Language**, **Base currency** and one **Trading** row. Tr
 Every figure the app shows in dollars then follows it (the Dashboard, the lists), and the **limits of your keys** are amounts in it: picking a currency converts each key's limits once, at that day's rate, to five significant digits, and keeps them there. They are not converted again, so a limit you typed as 1,000 EUR stays 1,000 EUR whatever the rate does; going back to dollars converts them once more, at that day's rate (1,000 USD became 900 EUR at 0.9; back at 1.10 dollars per euro, 900 EUR becomes 990 USD, not 1,000). The rates come from a free public source and are read only when something needs them; nothing about you is sent.
 
 Dates use your language’s order and month names, with the same month spelling in every browser. English short dates use **Sep**, and clocks stay in the existing 24-hour form.
+
+## For developers
+
+Open **Solana provider keys** to switch saved keys on or off. With **Use saved provider keys** off, goodcryptoX uses public Solana services. Turn it back on to restore your individual choices. [Solana provider keys](blockchain-nodes.md#switch-saved-provider-keys-on-or-off)
 
 ## Stock data
 
@@ -285,6 +289,6 @@ Press **Copy** for the full public address. If the key is missing, press **Add k
 
 ### Provider keys
 
-On **Settings › Accounts › Solana**, **Power up Solana** shows the three keys worth adding next, each with **+ Add** (Helius, Jupiter and CoinGecko first, then Titan and Birdeye), and **More** with everything else, your **Custom RPC address** included. Each key keeps its description. Look for **Recommended** to see which keys might help and why. A saved key moves to **Added**, where **Edit** opens it for replacement or removal. See [Power up Solana](blockchain-nodes.md). **Save** checks a Jupiter key with one price request. If Jupiter is unavailable or its allowance is used up, **Save anyway** keeps the key as unchecked. If Jupiter rejects it, your saved key stays in place. Saved keys are masked. Nodes and provider keys are shared across this installation’s wallets; removing one changes no wallet key.
+On **Settings › Accounts › Solana**, **Power up Solana** shows the three keys worth adding next, each with **+ Add** (Helius, Jupiter and CoinGecko first, then Titan and Birdeye), and **More** with everything else, your **Custom RPC address** included. Each key keeps its description. Look for **Recommended** to see which keys might help and why. A saved key moves to **Added**, where **Edit** opens it for replacement or removal. See [Power up Solana](blockchain-nodes.md). **Save** checks an enabled Jupiter key with one price request. If Jupiter is unavailable or its allowance is used up, **Save anyway** keeps the key as unchecked. If Jupiter rejects it, your saved key stays in place. Saved keys are masked. Nodes and provider keys are shared across this installation’s wallets; removing one changes no wallet key.
 
 Bot defaults sets the alerts every new DCA bot starts with: Stops, TP/SL and Entry and averaging orders from the chosen level. Grid keeps its own notification defaults. Existing bots keep their own alerts.

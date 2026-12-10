@@ -8,7 +8,7 @@ Press either coin in the card’s header to see its facts. The chart and order f
 
 The card shows the coin’s market cap, supply and available highs and lows. **Market cap / FDV** shows one figure when the two are the same and both when they differ; **Circulating / Total supply** works the same way, using the max supply as the second figure on exchange coins that have one so the row matches its supply bar. Orders and bots set by market cap use their trading price and supply calculation.
 
-Choose a period at the right of the activity section: **1H**, **6H**, **24H**, **1W** or **1M**. The card starts with **24H**. Short periods can show the selected mint’s trading volume, buying pressure and trader counts. Buying pressure is buy volume less sell volume. For **1W** and **1M**, a selected pool with complete daily history can show its price change and USD pool volume.
+Choose a period at the right of the activity section: **1H**, **6H**, **24H**, **1W** or **1M**. The card starts with **24H**. Short periods can show the selected mint’s trading volume, buying pressure and trader counts. Buying pressure is buy volume less sell volume. When Jupiter has no statistics for a Solana mint, Trading volume and Trades can come from its pairs on DexScreener. Each figure requires a value from every matching pair for that period. For **1W** and **1M**, a selected pool with complete daily history can show its price change and USD pool volume.
 
 ## Company
 
