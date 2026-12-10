@@ -4,7 +4,7 @@ goodcryptoX trades your Binance account, Spot, USD-M and COIN-M futures, by hand
 
 ## Connect your Binance account
 
-Open **Settings › Exchanges › Binance**. With no account yet, **Add Binance account** is open; with accounts, press it under them. There are three ways to connect:
+Open **Settings › Accounts › Binance**. With no account yet, **Add Binance account** is open; with accounts, press it under them. There are three ways to connect:
 
 * **Self-generated API key:** trades from any IP address. The first choice if you are not sure.
 * **Sign in with Binance:** fewest steps, but trades only from a fixed IP address.
@@ -30,7 +30,7 @@ You make the key on Binance with goodcryptoX's public key. It trades from any IP
 
 <figure><img src="../pictures/binance/03-key-type-self-generated.webp" alt="Choose API Key type with Self-generated chosen, boxes at the Self-generated card and at Next" width="430"><figcaption></figcaption></figure>
 
-**4.** In goodcryptoX, open **Settings › Exchanges › Binance**, choose **Self-generated API key** and press **Copy** under the public key. On Binance, paste it into **Your public key** and press **Next**.
+**4.** In goodcryptoX, open **Settings › Accounts › Binance**, choose **Self-generated API key** and press **Copy** under the public key. On Binance, paste it into **Your public key** and press **Next**.
 
 <figure><img src="../pictures/binance/05-public-key-pasted.webp" alt="Upload public key with the key pasted, a box at Next" width="430"><figcaption></figcaption></figure>
 
@@ -89,7 +89,7 @@ The shortest way, with no key to copy. Choose **Sign in with Binance** and answe
 
 A fixed IP address is one that stays the same, so it can be whitelisted for a key. It is the address Binance sees from where goodcryptoX runs, which is not always the device you are reading this on. A home connection usually changes its address from time to time, when the router restarts for example. A server or VPS usually keeps its address as long as you rent it.
 
-To check, open **Settings › Exchanges › Binance**: goodcryptoX shows the address it read. Look again in a few days and after a restart. If it never changes, it is probably fixed, and your provider can tell you for sure. [Supported exchanges](../exchanges.md#is-my-ip-address-fixed) has more ways to check.
+To check, open **Settings › Accounts › Binance**: goodcryptoX shows the address it read. Look again in a few days and after a restart. If it never changes, it is probably fixed, and your provider can tell you for sure. [Supported exchanges](../exchanges.md#is-my-ip-address-fixed) has more ways to check.
 
 If it is not fixed, or you are not sure, choose **Self-generated API key**: it trades from any IP address, so a changing address does not matter.
 
@@ -111,11 +111,11 @@ This makes every key on the master account and its sub-accounts less safe, so we
 
 **The account's card** is laid out like a Hyperliquid account's: its name with **User ID** under it and the **Exchange balance** at the right, what the key can do, **Include in portfolio**, then **Edit account** with **Rename account**, **Replace API key** and **Remove account**.
 
-**What the key can do** is shown on the card after **Save and validate**: spot, futures, withdrawals, and whether it works only from whitelisted addresses. goodcryptoX never withdraws; a key without withdrawals is safer. A key that can only read, or that can withdraw, is marked yellow. If you change the key's permissions on Binance, press **Check again** beside that line; goodcryptoX also reads them when it starts and when you open this page. While refused, the card shows the refusal in red, and **Replace API key** instead of capability lines.
+**What the key can do** is shown on the card after **Save and validate**: spot, futures, withdrawals, and whether it works only from whitelisted addresses. goodcryptoX never withdraws; a key without withdrawals is safer. The **Reading** permission, on for every key, also lets goodcryptoX read the account's deposits, withdrawals and transfers. A key that can only read, or that can withdraw, is marked yellow. If you change the key's permissions on Binance, press **Check again** beside that line; goodcryptoX also reads them when it starts and when you open this page. While refused, the card shows the refusal in red, and **Replace API key** instead of capability lines.
 
 To change the key, press **Replace API key** on the account's card and connect again. A key of another Binance account is refused there.
 
-**Remove account** asks first. Your bots on this account stop and your orders stay on Binance as they are; untick **Keep trading history** to erase the account's history from goodcryptoX. If goodcryptoX placed the small order that keeps your key alive in the last seconds, the removal waits for it to be cancelled. goodcryptoX then deletes its copy of the key; delete the key on Binance too, under **API Management**. While the key store is locked, goodcryptoX cannot remove the account: unlock it first. You can add the same account again once it is removed.
+**Remove account** asks first. Your bots on this account stop and your orders stay on Binance as they are; untick **Keep account history** to erase the account's history from goodcryptoX. If goodcryptoX placed the small order that keeps your key alive in the last seconds, the removal waits for it to be cancelled. goodcryptoX then deletes its copy of the key; delete the key on Binance too, under **API Management**. While the key store is locked, goodcryptoX cannot remove the account: unlock it first. You can add the same account again once it is removed.
 
 **With a proxy.** While the proxy is on, exchanges see its address, and that is the address goodcryptoX shows and asks about. Turning the proxy on or off, or changing it, changes the address exchanges see: goodcryptoX names the accounts whose keys work only from whitelisted addresses before it applies the change.
 
@@ -125,7 +125,7 @@ To change the key, press **Replace API key** on the account's card and connect a
 
 Binance's key page says it deletes an API key that has no IP addresses and can do more than read when the key has not been used to place an order for 30 days. Binance may also delete such a key, or take its trading away, at any time under its Default Security Controls. Adding an IP address to the key on Binance is the sure way to keep it.
 
-goodcryptoX keeps your key in use: when it has placed no order in goodcryptoX for three weeks, goodcryptoX places the smallest order Binance takes on BTC or ETH, at about half the price, and cancels it ten seconds later. It uses Spot first, then USD-M futures, never a market where you hold a position, have an order or run a bot; it needs about 5 USDT free on Spot for those seconds. Any order you or your bots place in goodcryptoX counts, so an account that trades never sees one; an order you place on Binance's own site does not use the key. If goodcryptoX can't place it, the account's card says so at once, and the Dashboard and Telegram tell you a week ahead and the day before. goodcryptoX can only do this while it runs: if it was off for more than 30 days, Binance may have deleted the key, and the account shows that Binance refused it; press **Replace API key**.
+goodcryptoX keeps your key in use: when it has placed no order in goodcryptoX for three weeks, goodcryptoX places the smallest order Binance takes, on the market where that order costs least, at about half the price, and cancels it ten seconds later. It looks at Spot and USD-M perpetuals priced in USDT, USDC or FDUSD, never a market where you hold a position, have an order or run a bot; the order is usually worth 1 to 5 USDT on Spot and 5 USDT on USD-M, and needs that much free for those seconds. In your Orders and History it is tagged **Keep-alive** and ends **Canceled**. Any order you or your bots place in goodcryptoX counts, so an account that trades never sees one; an order you place on Binance's own site does not use the key. If goodcryptoX can't place it, the account's card says so at once, and the Dashboard and Telegram tell you a week ahead and the day before. goodcryptoX can only do this while it runs: if it was off for more than 30 days, Binance may have deleted the key, and the account shows that Binance refused it; press **Replace API key**.
 
 **Keep my API key alive** is ticked under the question about your IP address when you add a self-generated key, unless you answer **Yes**, or when you go on with a system-generated key without an IP address. Untick it there, or switch it off on the account's card, to stop it. A key with IP addresses, or one that can only read, needs none, and its card shows no switch.
 
@@ -147,9 +147,19 @@ Connect each Binance account or sub-account with its own key, through **Add Bina
 * **COIN-M sizes** are in USD, in steps of the contract's value (100 USD on BTC, 10 USD on the others), or in the coin. Binance's own app counts contracts ("3 Cont"); goodcryptoX shows that as 300 USD, and you can't type a contract count. The API still serves contracts.
 * **Liquidations:** if Binance liquidates or auto-deleverages a position while goodcryptoX is running, the bots on it stop and you get an alert.
 * **Account modes:** Classic, Multi-Assets, Portfolio Margin and Portfolio Margin Pro accounts trade; change the mode on Binance. In Classic and Multi-Assets the DCA and Grid forms show Est. liquidation; in Portfolio Margin and Portfolio Margin Pro they show none, as Binance shows none.
-* **Balances** come from every Binance wallet: Spot, Funding, futures, Margin, Earn and the others Binance lists for your account.
+* **Balances** come from every Binance wallet: Spot, Funding, futures, Margin, Earn and the others Binance lists for your account. A futures coin shows what you hold of it, your futures wallet and your spot balance together, without your open positions' profit or loss. Total balance and the account include that profit or loss. A Portfolio Margin account is not split by coin: it shows as one amount.
 
 A bStock is a token backed by a US share, traded on Binance Spot 24/7 like a coin, by hand and with the bots. A split or reinvested dividend changes your token balance without a trade. Availability depends on your Binance account. Extra tokens appear in Account position; bot sizes and entry prices stay unchanged.
+
+### Stops on Binance
+
+On USD-M and COIN-M futures, Binance can hold stop-market and stop-limit orders, market take-profits, stop-losses and trailing stops. In the form, these fire on the last traded price. Binance sets aside no margin for them while they wait and allows up to 200 open conditional orders across the account. It takes trailing distances of 0.1–20% and fires those trails at market. The form starts with Binance for supported stops.
+
+On spot, stops rest in goodcryptoX.
+
+A stop-loss on Binance can also sit beside a market take-profit in goodcryptoX, for both manual trades and DCA bots. When that take-profit fires, goodcryptoX cancels the stop first. It can sell once Binance confirms the cancellation. With a resting limit take-profit, a DCA bot's stop-loss rests in goodcryptoX.
+
+See [Where a stop rests](../trading/take-profit-stop-loss.md#where-a-stop-rests) for how to choose.
 
 ## Fees
 

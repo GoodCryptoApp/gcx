@@ -1,3 +1,4 @@
+import { withIncidentEpochs } from "../solana-incidents/epoch.js";
 /**
  * The key store (0008 §7): venue agent keys by source id in `keystore.enc`, and the access keys' values by key id (MH 3.1.1
  * item 25: a key can be seen again; a kind of its own, never an agent); other keys (an exchange's) in the second file.
@@ -20,14 +21,18 @@
  * - The API keys (0037 §3 d3): `keystore.cex.keys.json`, key id → API key, mode 600, outside the sealed file so a locked store
  *   answers them (`apiKey`); written after the key it names, deleted with it.
  */
+import { base58 } from "@scure/base";
+import { candidates, wallet } from "./solana.js";
+import type { SolanaInput, SolanaKeys, SolanaPhrase } from "../accounts.js";
 import { createHmac, createPrivateKey, createPublicKey, generateKeyPair, sign as signWith } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { authorizeFresh, attach, decode } from "../../venues/solana/transaction.js";
 import { signAction } from "../../venues/hyperliquid/actions.js";
 import { writeAtomic } from "../fs/atomic.js";
 import { ACCESS_BYTES, ADDRESSES_FILE, CEX_FILE, CEX_KEYS_FILE, KEYSTORE_FILE, KeystoreError, MOVED_FILE, OLD_MOVED_FILE, decodeCex, decodeEntries, encodeCex, removeKeyFiles, encodeEntries, newSealer, reopen, seal, unseal, type CexEntry, type Entry, type Sealer } from "./format.js";
-import { SignerRefused, type Address, type CexSignIntent, type SignIntent, type Signer } from "./signer.js";
+import { SignerRefused, type Address, type CexSignIntent, type SolanaSignIntent, type SignIntent, type Signer } from "./signer.js";
 import { PATIENT_TOOL_MS, type UnlockSource } from "./sources.js";
 import { agentAddress, localWallet, newAgentKey } from "./wallet.js";
 
@@ -223,6 +228,7 @@ export class KeyStore {
   async #sign(sourceId: string, intent: SignIntent, vault: Address | null): Promise<Uint8Array> {
     if (this.#moved || this.#marking) throw new SignerRefused("moved", "this data folder was exported; it signs nothing until the user acts");
     // A key venue's request is never signed with an API wallet's key; this build signs none (0037 §10 d1).
+    if (intent.venue === "solana") throw new KeystoreError("unknown-source", "Use this wallet’s Solana signer");
     if (intent.venue !== undefined && intent.venue !== "hyperliquid") throw new KeystoreError("unknown-source", "this version of goodcryptoX signs no Binance request");
     const entry = this.#entry(sourceId);
     const signed = await signAction(localWallet(entry.key, this.#address(sourceId)), intent.action, intent.nonce, intent.expiresAfter, intent.isTestnet, vault);
@@ -272,6 +278,24 @@ export class KeyStore {
     }); } finally { der.fill(0); }
   }
 
+  /** B6: only the wallet-bound decoded intent crosses the Ed25519 boundary. Returns base64 signed wire bytes. */
+  signSolana(intent: SolanaSignIntent, ready?: () => boolean): Promise<Uint8Array> {
+    return Promise.resolve().then(() => {
+      if (this.#moved || this.#marking) throw new SignerRefused("moved", "this folder was exported");
+      this.#unlocked();
+      if (this.walletAddress(intent.keyId) !== intent.policy.owner) throw new KeystoreError("unknown-source", "The key belongs to another wallet");
+      const e = this.#cex.get(intent.keyId);
+      if (e?.kind !== "ed25519") throw new KeystoreError("unknown-source", "Re-import this wallet first");
+      const raw = Buffer.from(intent.transaction, "base64");
+      if (raw.toString("base64") !== intent.transaction) throw new KeystoreError("damaged", "Unreadable transaction");
+      const decoded = decode(raw, intent.tables);
+      authorizeFresh(decoded, intent.policy);
+      if (ready?.() === false) throw new Error("SOL purchase signing stopped");
+      const signature = signWith(null, decoded.message, createPrivateKey({ key: e.key, format: "der", type: "pkcs8" }));
+      return Buffer.from(attach(decoded, raw, signature, decoded.signers.indexOf(intent.policy.owner)).toString("base64"));
+    });
+  }
+
   /** 0037 §3 d1, d2: an RSA-2048 key made here for `keyId`, durable before this resolves; only its public half (SPKI PEM) leaves. */
   async newRsaKey(keyId: string): Promise<string> {
     // Off the runtime's thread (judge Opus on B2, 7): every tick, gcx's own stops included, goes on while the key is made.
@@ -311,6 +335,43 @@ export class KeyStore {
     }
   }
 
+  solanaCandidates(input: SolanaPhrase & { expectedAddress?: string }): ReturnType<SolanaKeys["solanaCandidates"]> { return candidates(input); }
+  solanaAddress(input: SolanaInput): string {
+    const key = wallet(input);
+    try { return base58.encode(key.subarray(32)); } finally { key.fill(0); }
+  }
+  walletAddress(keyId: string): string | undefined {
+    this.#unlocked();
+    if (this.#cexUnreadable !== null) throw new KeystoreError("damaged", "The key store could not be read.");
+    const entry = this.#cex.get(keyId);
+    if (entry?.kind !== "ed25519") return undefined;
+    return base58.encode(createPublicKey(createPrivateKey({ key: entry.key, format: "der", type: "pkcs8" })).export({ format: "der", type: "spki" }).subarray(-32));
+  }
+  async putSolanaWallet(keyId: string, input: SolanaInput, address: string): Promise<void> {
+    this.#unlocked();
+    const key = wallet(input);
+    try {
+      if (base58.encode(key.subarray(32)) !== address) throw new KeystoreError("damaged", "The key belongs to another wallet.");
+      const have = this.walletAddress(keyId);
+      if (have !== undefined) {
+        if (have !== address) throw new KeystoreError("damaged", "The key belongs to another wallet.");
+        return;
+      }
+      await this.putWalletKey(keyId, key);
+      if (this.walletAddress(keyId) !== address) throw new KeystoreError("damaged", "The wallet key could not be read back.");
+    } finally { key.fill(0); }
+  }
+  /** Human disclosure only: the API checks session and fresh proof before calling. Never exports a phrase/tree. */
+  exportSolanaWallet(keyId: string): ReturnType<SolanaKeys["exportSolanaWallet"]> {
+    this.#unlocked();
+    const entry = this.#cex.get(keyId);
+    if (entry?.kind !== "ed25519") throw new KeystoreError("unknown-source", "Re-import this wallet first.");
+    if (entry.key.length !== 48 || !entry.key.subarray(0, 16).equals(Buffer.from("302e020100300506032b657004220420", "hex"))) throw new KeystoreError("damaged", "The wallet key could not be read.");
+    const publicKey = createPublicKey(createPrivateKey({ key: entry.key, format: "der", type: "pkcs8" })).export({ format: "der", type: "spki" }).subarray(-32);
+    const raw = Buffer.concat([entry.key.subarray(16), publicKey]);
+    try { return { privateKey: base58.encode(raw), json: [...raw] }; } finally { raw.fill(0); }
+  }
+
   /** The RSA or Ed25519 public half as SPKI PEM; undefined for none or another kind. Refuses while locked. */
   publicKey(keyId: string): string | undefined {
     this.#unlocked();
@@ -327,12 +388,21 @@ export class KeyStore {
 
   /** The API key kept for `keyId`; a locked store answers it (0037 §3 d3: the futures streams open with it alone). */
   apiKey(keyId: string): string | undefined { return this.#apiKeys !== null && Object.hasOwn(this.#apiKeys, keyId) ? this.#apiKeys[keyId] : undefined; }
+  /** Distinguish an unreadable service-key file from a successfully read empty one. */
+  get apiKeysReadable(): boolean { return this.#apiKeys !== null; }
 
   /** The API key Binance showed for `keyId`, durable before this resolves (the add writes it before its journal row). */
   async setApiKey(keyId: string, apiKey: string): Promise<void> {
+    await this.setApiKeys({ [keyId]: apiKey });
+  }
+  /** One atomic service-credential update, retaining every other account/provider entry. `expected`: written only while each of these entries
+   *  still holds that value on the write chain ("" for none), so a write prepared for a key never lands after that key's removal. */
+  async setApiKeys(entries: Readonly<Record<string, string>>, expected?: Readonly<Record<string, string>>): Promise<void> {
     await this.#chain(async () => {
       if (this.#moved) throw new SignerRefused("moved", "this data folder was exported; its key store changes nothing more");
-      await this.#writeApiKeys({ ...this.#apiKeys, [keyId]: apiKey });
+      const current = this.#readableApiKeys();
+      if (expected && Object.entries(expected).some(([id, value]) => (current[id] ?? "") !== value)) return;
+      await this.#writeApiKeys(withIncidentEpochs(current, entries));
     });
   }
 

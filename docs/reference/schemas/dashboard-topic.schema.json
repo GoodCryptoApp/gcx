@@ -8,7 +8,75 @@
   "properties": {
     "pnl": {
       "$ref": "https://gcx.ai/schemas/runtime-api.schema.json#/$defs/portfolio/properties/pnl",
-      "description": "0003a Amendment 1 d9 (additive): the same realised PnL shape as GET /api/v1/portfolio, computed from its in-memory record on the existing five-second held pulse; no venue read or new timer. Sent only when the frame changes. Omitted by older runtimes: the panel keeps the read made at show. Previous panels ignore this field."
+      "description": "0003a Amendment 1 d9 (additive): the same realised PnL shape as GET /api/v1/portfolio, computed from its in-memory record on the existing five-second held pulse; no venue read or new timer. Sent only when the frame changes. Omitted by older runtimes: the panel keeps the read made at show. Previous panels ignore this field. Absent for an access key limited to some accounts: it counts every account, and a key reads the portfolio only within its own."
+    },
+    "historyProfit": {
+      "type": "object",
+      "description": "The live profit calculation in the base currency. Optional on older runtimes and omitted for keys limited to selected accounts.",
+      "additionalProperties": false,
+      "required": ["currency", "accounts", "windows"],
+      "properties": {
+        "currency": { "type": "string" },
+        "asOf": { "type": "integer", "description": "Runtime time in milliseconds since the epoch when this Dashboard profit calculation began. Absent on older frames." },
+        "accounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sourceId", "t", "value", "measuring", "flow", "flowTime", "closed", "own", "ownTime"],
+            "properties": {
+              "sourceId": { "type": "string" },
+              "t": { "type": ["integer", "null"], "description": "The most recent measured moment in milliseconds." },
+              "value": { "$ref": "portfolio-history.schema.json#/$defs/moneyOrNull", "description": "The live value, held at its settled value during measurement." },
+              "measuring": { "type": "boolean" },
+              "flow": { "$ref": "portfolio-history.schema.json#/$defs/moneyOrNull" },
+              "flowTime": { "$ref": "portfolio-history.schema.json#/$defs/moneyOrNull" },
+              "closed": { "$ref": "portfolio-history.schema.json#/$defs/moneyOrNull" },
+              "own": { "$ref": "portfolio-history.schema.json#/$defs/moneyOrNull" },
+              "ownTime": { "$ref": "portfolio-history.schema.json#/$defs/moneyOrNull" }
+            }
+          }
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["period", "start", "summary", "accounts"],
+            "properties": {
+              "period": { "$ref": "portfolio-history.schema.json#/$defs/period" },
+              "sourceId": { "type": "string", "description": "Absent for the whole portfolio." },
+              "start": { "type": "integer" },
+              "density": { "type": "string", "enum": ["wide", "narrow"], "description": "The requested series density. Absent on older runtimes." },
+              "bucket": {
+                "type": "object",
+                "description": "The series bucket containing the measured opening. A calendar bucket's actual bounds can differ from its nominal step. Absent without an opening bucket or on older runtimes.",
+                "additionalProperties": false,
+                "required": ["start", "end", "step"],
+                "properties": {
+                  "start": { "type": "integer" },
+                  "end": { "type": "integer" },
+                  "step": { "type": "integer", "minimum": 1 }
+                }
+              },
+              "summary": { "$ref": "portfolio-history.schema.json#/$defs/summary" },
+              "accounts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["sourceId", "own", "ownTime"],
+                  "properties": {
+                    "sourceId": { "type": "string" },
+                    "own": { "$ref": "portfolio-history.schema.json#/$defs/money", "description": "Net own-money change from the window's starting point." },
+                    "ownTime": { "$ref": "portfolio-history.schema.json#/$defs/money", "description": "Sum of own-money changes times their moments in seconds since the epoch." }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "since": {
       "type": [
@@ -96,6 +164,7 @@
           ]
         },
         "executed": {
+          "description": "Absent for an access key limited to some accounts: it counts the fills of every account, and a key reads trading volume only within its own.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -239,7 +308,6 @@
         "attention",
         "liquidations",
         "cycles",
-        "executed",
         "stopped",
         "opened",
         "closed"
@@ -258,8 +326,10 @@
             "enum": [
               "position",
               "bot",
-              "order"
-            ]
+              "order",
+              "account"
+            ],
+            "description": "`account` (added in 3.3.0, margin-ratio-row-1124): one account's margin where its exchange states it as a ratio and gives its positions no liquidation price (portfolio margin); `id` is `cross:<sourceId>`, `subjectId` the account, `instrumentId` empty, its situation a liquidation with `account`, `share`, `measure`, `ratio`, `level` and `form`."
           },
           "value": {
             "type": "string",
@@ -310,6 +380,11 @@
           "entry": {
             "type": "string",
             "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+          },
+          "cap": {
+            "type": "string",
+            "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+            "description": "Added in 3.3.0 (0071 d10): an order whose level is set as a market cap, its cap in US dollars (the row reads \"at 2M market cap\"); entry stays the price it fires at now. Absent for a level set as a price."
           },
           "cycles": {
             "type": "string",
@@ -472,7 +547,7 @@
           "situation": {
             "type": "object",
             "additionalProperties": false,
-            "description": "0007 Amendment 9 d1-d5: the situation the row's words come from (its strongest firing one other than a plain move), with the row's importance (money in play × strength × weight ÷ the portfolio) and its money in play `a`. Figures are decimal strings, `account` an account id and `coin` an instrument id. giveback: peak, now; recovery and move: before, now; liquidation: price, away (and account, coin on a cross row); stop and take: price and now, the target's and the price's move from the entry in percent; derisk: used, planned and away (the price near its average, percent) or now and before (the cycle's loss from its worst); depth: used, planned; inside (added 2026-10-17, MH 623 (f)): from and to, the averaging orders a DCA bot's cycle does not place because its stop comes before them, and spot \"1\" on a spot pair; stuck: used, planned, now (the P&L percent); quiet: away; funding: paid (negative when paid); order: away.",
+            "description": "0007 Amendment 9 d1-d5: the situation the row's words come from (its strongest firing one other than a plain move), with the row's importance (money in play × strength × weight ÷ the portfolio) and its money in play `a`. Figures are decimal strings, `account` an account id and `coin` an instrument id. giveback: peak, now; recovery and move: before, now; liquidation: price, away (and account, coin on a cross row; on an account row, kind `account`, account and share, the maintenance margin as a percent of the account's equity, and the exchange's own figure: measure its name there (MMR, uniMMR), ratio its value and level where the exchange liquidates, both in that exchange's form, form `percent` or `ratio`; no price and no away; added in 3.3.0); stop and take: price and now, the target's and the price's move from the entry in percent; derisk: used, planned and away (the price near its average, percent) or now and before (the cycle's loss from its worst); depth: used, planned; inside (added 2026-10-17, MH 623 (f)): from and to, the averaging orders a DCA bot's cycle does not place because its stop comes before them, and spot \"1\" on a spot pair; stuck: used, planned, now (the P&L percent); quiet: away; funding: paid (negative when paid); order: away.",
             "properties": {
               "kind": {
                 "enum": [
@@ -505,6 +580,7 @@
               },
               "figures": {
                 "type": "object",
+                "description": "The figures the row's sentence reads. A DCA bot's ladder: `used` its filled averaging orders, `planned` every averaging order of its cycle, `reached` (added 2026-11-19) the number of the deepest one filled, the count the sentence reads (\"Avg 7/10\"); absent in older rows: `used`.",
                 "propertyNames": {
                   "enum": [
                     "peak",
@@ -514,12 +590,18 @@
                     "away",
                     "used",
                     "planned",
+                    "reached",
                     "paid",
                     "account",
                     "coin",
                     "from",
                     "to",
-                    "spot"
+                    "spot",
+                    "share",
+                    "measure",
+                    "ratio",
+                    "level",
+                    "form"
                   ]
                 },
                 "additionalProperties": {
@@ -579,6 +661,20 @@
     "worthStale": {
       "const": true,
       "description": "0007 Amendment 9 d5: the portfolio's total is not known yet; the rows are ranked against the open rows' value and nothing is marked told. Absent otherwise."
+    },
+    "coins": {
+      "type": "object",
+      "description": "0068 d1.6 (additive): every listing held now or on a stored day, keyed \"<venue>|<code>\", with its coin's id (the assetId the API's portfolio serves) and the coin's one name (its ticker; \"{ticker} · {Exchange}\" when two different coins share the ticker; \"{ticker} · unverified\" for an on-chain token its chain does not verify). Group by id, never by a ticker or a name. Absent when there is none, and from older runtimes.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["id", "name"],
+        "additionalProperties": false,
+        "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "unverified": { "type": "string", "description": "Additive: the ticker an on-chain token its chain does not verify wears; `name` then ends \"· unverified\" in English, and a page says that word in its own language. Absent otherwise." },
+          "kind": { "enum": ["stock", "ETF", "pre-IPO company", "index", "yield", "currency pair", "commodity"], "description": "0068 amendment 1 d4.4 (additive): what a company's or a fund's tokens follow; absent for a crypto coin." },
+          "clash": { "type": "string", "description": "0068 amendment 1 d4.2 (additive): the ticker a stock's or a fund's coin wears beside a crypto coin that keeps it; `name` then reads \"{ticker} · stock\" or \"{ticker} · ETF\" in English, and a page says the word in its own language. Absent otherwise." },
+          "per": { "type": "string", "description": "0068 amendment 1 d2.2 (additive): how many units of the coin one unit of this code is, a decimal string, where goodcryptoX's list states it; absent: the code is the coin." },
+          "from": { "type": "integer", "minimum": 0, "description": "0068 slice 2 (additive): when the listing this code names now began, in ms, where an exchange changed the code's contract; a holding's change starts there, even under the same coin id. Absent: from the start." } }
+      }
     }
   },
   "required": [

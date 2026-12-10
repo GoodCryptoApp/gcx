@@ -40,17 +40,19 @@ filled. goodcryptoX cannot tell which until the exchange says so, so it checks, 
   "duplicate nonce", goodcryptoX knows one of them arrived and checks at once.
 - **Proven not placed: sent again by itself.** Once goodcryptoX proves the first never arrived, however long after it was due,
   it sends it again by itself, sized from what is still needed: with a new id on Hyperliquid, the same id on Binance crypto,
-  at most three times; a fourth stops in repair with the reason "sent 4 times". The proof itself is never shortened: nothing is sent again while the answer is
+  three times at once, then again after a wait that grows (3, 6, 12, 24 and 48 seconds, then every minute) until the order is placed
+  or ends. It never stops to wait for you. A stop's order (an averaging order of a bot on Solana, a stop-loss) is sent again only while
+  its price still holds; when the price has moved back, it waits for its price again. An order an earlier version left in repair this way
+  is sent again at the first start of this one. The proof itself is never shortened: nothing is sent again while the answer is
   unknown. If the order was already in repair as unknown, the repair clears; no second message.
 
 ## The one case that needs you
 
 An order **still unknown at two minutes** waits in repair as "Unknown: The order's state on the exchange is unknown"
 while goodcryptoX keeps checking; it is never sent again until the exchange's records answer. If it is a stop-loss, the position
-has no stop until it is settled, and goodcryptoX says so. Check the exchange itself if you want to know sooner. Two rarer cases
-end in repair as "The order was never placed" with **Retry** and **Cancel**, because a second send could double
-the order: a proof that comes while another send of the same order is still live, and a proof of a send goodcryptoX recorded
-before it marked its sends for a proof.
+has no stop until it is settled, and goodcryptoX says so. Check the exchange itself if you want to know sooner. One rarer case
+ends in repair as "The order was never placed" with **Retry** and **Cancel**, because a second send could double
+the order: a proof that comes while another send of the same order is still live.
 
 ## A cancel with no answer
 
@@ -59,6 +61,8 @@ keeps cancelling for about 11 minutes. Before each new try it checks the order's
 fills; an order the exchange shows cancelled or filled ends there, and "not found" is never taken as cancelled. If the
 exchange still has not confirmed it after those 11 minutes, the order goes to repair ("cancel unknown") with one
 notification, and **Retry** cancels it again. A bot keeps running meanwhile.
+
+If the exchange says it has no such order, or stops listing one, goodcryptoX keeps asking it about that order for at least a minute before it calls the order gone. If the order turns up later, it is open again, unless you or your bot already cancelled or replaced it; then goodcryptoX cancels the one that turned up.
 
 ## When goodcryptoX was off between deciding and sending
 

@@ -117,7 +117,8 @@
           "$ref": "#/$defs/tokenAmount"
         },
         "credits": {
-          "type": "string"
+          "type": "string",
+          "description": "The credits the payment buys, in USD, before the bonus (an estimate for exact input, never the figure the ledger credits)"
         },
         "priceImpactPct": {
           "type": [
@@ -138,7 +139,7 @@
         "feeKept": {
           "type": "string",
           "pattern": "^\\d+(?:\\.\\d+)?$",
-          "description": "What this payment leaves of the network's own coin for its fee, in that coin: the network's estimate at normal priority plus a quarter (EVM networks and Tron); absent where no estimate was made"
+          "description": "What this payment leaves of the network's own coin for its fee, in that coin: the network's estimate at normal priority plus a quarter (EVM networks and Tron), or the base fee and priority plus any receiving-account rent estimated at build for direct Solana transfers"
         },
         "warnings": {
           "type": "array",
@@ -154,6 +155,11 @@
           "type": "string",
           "pattern": "^\\d+(?:\\.\\d+)?$",
           "description": "On the two $GOOD paths (burn, buy-burn): the credits beyond what the same coin buys without $GOOD, in USD (0038 amendment 7 d4.5)"
+        },
+        "bonus": {
+          "type": "string",
+          "pattern": "^\\d+(?:\\.\\d+)?$",
+          "description": "0038 amendment 11: the bonus credits our server's ladder adds on credits, in USD; \"0\" below its first step; absent when no ladder is kept. What the payment adds is credits plus bonus; the server reads the bonus from what arrives, never from this quote"
         }
       }
     },
@@ -243,10 +249,11 @@
               },
               "additionalProperties": false
             },
+            "receiptBuild": { "$ref": "#/$defs/receiptBuild" },
             "lastValidBlockHeight": {
               "type": "string",
               "pattern": "^[0-9]+$",
-              "description": "The blockhash's last valid block height: past it, a payment that never landed never will (0038 amendment 7 d8). Pass it to the receipt read."
+              "description": "The blockhash's last valid block height. Pass receiptBuild to let the runtime verify this height against the signed message."
             }
           }
         },
@@ -360,6 +367,104 @@
         }
       }
     },
+    "solanaId": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 88,
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{64,88}$"
+    },
+    "solanaStatusRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": { "id": { "$ref": "#/$defs/solanaId" } }
+    },
+    "heldPayer": {
+      "type": "string",
+      "maxLength": 44,
+      "description": "The paying wallet: an EVM address (0x and 40 hex digits) or a Solana address."
+    },
+    "heldAttempt": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "The runtime-minted id of one payment attempt."
+    },
+    "openRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chain", "payer"],
+      "properties": {
+        "chain": { "enum": ["solana", "ethereum", "base", "polygon", "arbitrum", "optimism", "bsc", "avalanche"] },
+        "payer": { "$ref": "#/$defs/heldPayer" },
+        "nonce": { "type": "string", "pattern": "^[0-9]{1,20}$", "description": "EVM: the payer's pending nonce read just before the wallet was asked." },
+        "batch": { "type": "string", "pattern": "^0x[0-9a-f]{64}$", "description": "EVM: the id the panel gave the wallet's batch (EIP-5792)." },
+        "token": { "type": "string", "pattern": "^0x[0-9a-fA-F]{40}$", "description": "EVM: the receiving dollar token contract address." },
+        "amount": { "type": "string", "pattern": "^[1-9][0-9]{0,77}$", "description": "EVM: expected receiving token atoms (exact for transfers, quoted output for swaps)." },
+        "minAmount": { "type": "string", "pattern": "^[1-9][0-9]{0,77}$", "description": "EVM swaps: minimum receiving token atoms after slippage." },
+        "receiptBuild": { "$ref": "#/$defs/receiptBuild", "description": "Solana, required there: the build this runtime made for that payer." },
+        "attempt": { "$ref": "#/$defs/heldAttempt", "description": "Required with close: closes only this attempt's hold." },
+        "close": { "const": true, "description": "With chain, payer and attempt: that attempt is found, declined, or proven not sent, and is no longer held." }
+      }
+    },
+    "openState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ok"],
+      "properties": {
+        "ok": { "type": "boolean", "description": "False: nothing new is held and the wallet is not asked." },
+        "attempt": { "$ref": "#/$defs/heldAttempt", "description": "When ok is true on open: the new attempt id." },
+        "held": { "$ref": "#/$defs/findState", "description": "When ok is false because an active hold already exists for this wallet and network: that hold's current state." }
+      }
+    },
+    "findRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chain", "payer"],
+      "properties": {
+        "chain": { "enum": ["solana", "ethereum", "base", "polygon", "arbitrum", "optimism", "bsc", "avalanche"] },
+        "payer": { "$ref": "#/$defs/heldPayer" },
+        "attempt": { "$ref": "#/$defs/heldAttempt", "description": "Optional: query only this attempt id." }
+      }
+    },
+    "findState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": { "enum": ["none", "pending", "unsent", "found"], "description": "none: no payment is held for that network and wallet." },
+        "attempt": { "$ref": "#/$defs/heldAttempt", "description": "The held attempt's id." },
+        "id": { "type": "string", "maxLength": 88, "description": "With found: the payment's transaction (EVM hash or Solana signature)." },
+        "age": { "type": "integer", "minimum": 0, "description": "Milliseconds since the payment was held." },
+        "batch": { "type": "string", "pattern": "^0x[0-9a-f]{64}$" },
+        "receiptBuild": { "$ref": "#/$defs/receiptBuild" }
+      }
+    },
+    "bookingRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/solanaId" },
+        "refresh": { "type": "boolean" },
+        "receiptBuild": { "$ref": "#/$defs/receiptBuild", "description": "Optional: the press's own build. A signature that did not sign that exact message reads pending, so an earlier payment's booking is never this press's: checked against the build the runtime holds, or, when it holds none (a restart), against transaction, whose message must be the one the reference names, and payer; with neither, pending." },
+        "transaction": { "type": "string", "maxLength": 1644, "description": "Optional, with receiptBuild: the press's unsigned transaction as the build answer gave it (base64), the proof when the runtime no longer holds the build." },
+        "payer": { "type": "string", "maxLength": 44, "description": "Optional, with transaction: the wallet that signed it." }
+      }
+    },
+    "bookingState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": { "enum": ["pending", "booked", "reversed"] },
+        "credit": { "type": "string" }
+      }
+    },
+    "receiptBuild": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Optional reference from the unsigned build. The runtime verifies the signature against that exact message before using its expiry."
+    },
     "receiptRequest": {
       "type": "object",
       "required": [
@@ -399,7 +504,18 @@
         "lastValidBlockHeight": {
           "type": "string",
           "pattern": "^[0-9]+$",
-          "description": "Solana: the payment's lastValidBlockHeight; with it the receipt can answer reverted for a payment that never landed (finalized height past it, two empty status reads 20 s apart, and no transaction)"
+          "description": "Solana compatibility field. Absence requires a valid receiptBuild for the exact signed message."
+        },
+        "receiptBuild": { "$ref": "#/$defs/receiptBuild" },
+        "localOnly": {
+          "type": "boolean",
+          "description": "Prefer verified finality in memory. On a cache miss the runtime reads chain status with no absence proof."
+        },
+        "elapsed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1800000,
+          "description": "Elapsed time since Pay, capped at thirty minutes, for the panel session's notification window. Ignored for API key requests."
         },
         "coin": {
           "type": "string",
@@ -420,8 +536,17 @@
             "pending",
             "unknown",
             "reverted",
-            "succeeded"
+            "succeeded",
+            "refused"
           ]
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
         }
       }
     },

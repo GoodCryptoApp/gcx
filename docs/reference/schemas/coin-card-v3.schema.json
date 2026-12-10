@@ -1,0 +1,2603 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/coin-card-v3.schema.json",
+  "title": "Coin card v3",
+  "description": "Decision 0087 d7: the v2 body (coin-card-v2.schema.json) with `coinFee` on each mint of the card's own market (`currentSpecs.specs.mints`), asked with Accept: application/vnd.gcx.coin-card.v3+json. v2 and v1 are unchanged.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "untrusted": {
+      "$ref": "coin-card.schema.json#/properties/untrusted"
+    },
+    "coin": {
+      "$ref": "coin-card.schema.json#/properties/coin"
+    },
+    "blocks": {
+      "$ref": "#/$defs/blocks"
+    },
+    "sources": {
+      "$ref": "coin-card.schema.json#/properties/sources"
+    },
+    "attribution": {
+      "$ref": "coin-card.schema.json#/properties/attribution"
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "instrumentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "side": {
+          "enum": [
+            "base",
+            "quote"
+          ]
+        },
+        "mint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 44
+        },
+        "capabilities": {
+          "type": "array",
+          "maxItems": 9,
+          "items": {
+            "enum": [
+              "identity",
+              "address",
+              "statistics",
+              "safety",
+              "underlying",
+              "contracts",
+              "comparison",
+              "perpetual",
+              "specs"
+            ]
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "instrumentId",
+        "side",
+        "capabilities"
+      ]
+    },
+    "progress": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/progress"
+      }
+    },
+    "periods": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "5m": {
+          "$ref": "#/$defs/period"
+        },
+        "1h": {
+          "$ref": "#/$defs/period"
+        },
+        "6h": {
+          "$ref": "#/$defs/period"
+        },
+        "24h": {
+          "$ref": "#/$defs/period"
+        },
+        "7d": {
+          "$ref": "#/$defs/period"
+        },
+        "30d": {
+          "$ref": "#/$defs/period"
+        }
+      },
+      "required": []
+    },
+    "riskReport": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "complete": {
+              "const": true
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "at",
+            "complete",
+            "total"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "complete": {
+              "const": false
+            }
+          },
+          "required": [
+            "at",
+            "complete"
+          ]
+        }
+      ]
+    },
+    "mintProgram": {
+      "enum": [
+        "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+      ]
+    },
+    "contractAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "chain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "chain",
+        "address"
+      ]
+    },
+    "origin": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "native"
+            },
+            "evidence": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          },
+          "required": [
+            "kind",
+            "evidence"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "bridged"
+            },
+            "evidence": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "nativeChain": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          },
+          "required": [
+            "kind",
+            "evidence",
+            "nativeChain"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "tracks"
+            },
+            "evidence": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "underlyingId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "underlying": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "issuer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "required": [
+            "kind",
+            "evidence",
+            "underlyingId",
+            "underlying",
+            "issuer"
+          ]
+        }
+      ]
+    },
+    "marketEvidence": {
+      "type": "object",
+      "description": "Original provider and receipt time for the displayed value.",
+      "propertyNames": { "enum": ["marketCap", "circulatingMarketCap", "fdv", "volume24h", "liquidity", "circulatingSupply", "totalSupply", "maxSupply", "holders", "price", "since"] },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "at"],
+        "properties": {
+          "source": { "enum": ["jupiter", "coingecko", "chain"] },
+          "at": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "currentSpecs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "instrumentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "specs": {
+          "$ref": "#/$defs/specs"
+        }
+      },
+      "required": [
+        "instrumentId",
+        "specs"
+      ]
+    },
+    "fundingHistory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "instrumentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "cutoff": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "windows": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "24h": {
+              "$ref": "#/$defs/fundingWindow"
+            },
+            "7d": {
+              "$ref": "#/$defs/fundingWindow"
+            },
+            "30d": {
+              "$ref": "#/$defs/fundingWindow"
+            }
+          },
+          "required": []
+        },
+        "days": {
+          "description": "Each UTC day's funding, oldest first, the days of the last 90 that had a payment: the day's start (ms) and the sum of its payments' rates in percent (today's so far). Absent from older runtimes.",
+          "type": "array",
+          "maxItems": 90,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "day": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "percent": {
+                "type": "string",
+                "maxLength": 96,
+                "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+              }
+            },
+            "required": [
+              "day",
+              "percent"
+            ]
+          }
+        },
+        "daysComplete": {
+          "description": "With days: false while the days before the last 30 are still being read, true once they reach the listing or 90 days. Absent from older runtimes (treated as complete).",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "instrumentId",
+        "cutoff",
+        "windows"
+      ]
+    },
+    "company": {
+      "$ref": "#/$defs/company"
+    },
+    "powerEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "canMint": {
+          "$ref": "#/$defs/powerEvidence"
+        },
+        "canFreeze": {
+          "$ref": "#/$defs/powerEvidence"
+        },
+        "canTakeBack": {
+          "$ref": "#/$defs/powerEvidence"
+        },
+        "hasTransferHook": {
+          "$ref": "#/$defs/powerEvidence"
+        },
+        "nonTransferable": {
+          "$ref": "#/$defs/powerEvidence"
+        },
+        "defaultFrozen": {
+          "$ref": "#/$defs/powerEvidence"
+        },
+        "pausable": {
+          "$ref": "#/$defs/powerEvidence"
+        }
+      },
+      "required": []
+    },
+    "referenceClose": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "underlyingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "close": {
+          "$ref": "coin-card.schema.json#/$defs/unitFigure"
+        },
+        "closedUntil": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "underlyingId",
+        "close",
+        "closedUntil"
+      ]
+    }
+  },
+  "required": [
+    "untrusted",
+    "coin",
+    "blocks",
+    "sources",
+    "attribution",
+    "selection",
+    "progress"
+  ],
+  "$defs": {
+    "progress": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "state": {
+              "const": "pending"
+            },
+            "attempt": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "started": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "deadline": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "source",
+            "state",
+            "attempt",
+            "started",
+            "deadline"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "state": {
+              "const": "settled"
+            },
+            "at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "source",
+            "state"
+          ]
+        }
+      ]
+    },
+    "period": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "values": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "priceChange": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "%"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "volumeChange": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "%"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "holderChange": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "%"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "liquidityChange": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "%"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "volume": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "buyingPressure": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "buyVolume": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "sellVolume": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "organicVolume": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "poolVolume": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "trades": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value"
+                  ]
+                },
+                "buys": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value"
+                  ]
+                },
+                "sells": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value"
+                  ]
+                },
+                "traders": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value"
+                  ]
+                },
+                "netBuyers": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value"
+                  ]
+                }
+              },
+              "required": []
+            },
+            "scope": {
+              "enum": [
+                "asset",
+                "mint"
+              ]
+            }
+          },
+          "required": [
+            "at",
+            "values",
+            "scope"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "values": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "priceChange": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "%"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "volumeChange": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "%"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "holderChange": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "%"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "liquidityChange": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "%"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "volume": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "buyingPressure": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "buyVolume": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "sellVolume": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "organicVolume": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "poolVolume": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    },
+                    "unit": {
+                      "const": "USD"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value",
+                    "unit"
+                  ]
+                },
+                "trades": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value"
+                  ]
+                },
+                "buys": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value"
+                  ]
+                },
+                "sells": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value"
+                  ]
+                },
+                "traders": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value"
+                  ]
+                },
+                "netBuyers": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "at": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "value": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "value"
+                  ]
+                }
+              },
+              "required": []
+            },
+            "scope": {
+              "const": "pool"
+            },
+            "pool": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "at",
+            "values",
+            "scope",
+            "pool"
+          ]
+        }
+      ]
+    },
+    "fundingWindow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "averagePercent": {
+          "type": "string",
+          "maxLength": 96,
+          "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+        },
+        "aprPercent": {
+          "type": "string",
+          "maxLength": 96,
+          "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$"
+        },
+        "intervalMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "averagePercent",
+        "aprPercent",
+        "intervalMinutes",
+        "count",
+        "start",
+        "end",
+        "at"
+      ]
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instrumentId",
+        "side",
+        "revision",
+        "rows",
+        "truncated"
+      ],
+      "properties": {
+        "instrumentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "side": {
+          "$ref": "coin-card.schema.json#/$defs/side"
+        },
+        "revision": {
+          "$ref": "coin-card.schema.json#/$defs/timestamp"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/comparisonMarket"
+          },
+          "maxItems": 24,
+          "minItems": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "tokenActivity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "chain",
+            "mint"
+          ],
+          "properties": {
+            "chain": {
+              "const": "solana:mainnet"
+            },
+            "mint": {
+              "$ref": "coin-card.schema.json#/$defs/mint"
+            },
+            "price": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "figure",
+                "state"
+              ],
+              "properties": {
+                "figure": {
+                  "allOf": [
+                    {
+                      "$ref": "coin-card.schema.json#/$defs/unitFigure"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "unit": {
+                          "const": "USD"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "state": {
+                  "$ref": "coin-card.schema.json#/$defs/state"
+                }
+              }
+            },
+            "volume24h": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "figure",
+                "state",
+                "scope"
+              ],
+              "properties": {
+                "figure": {
+                  "allOf": [
+                    {
+                      "$ref": "coin-card.schema.json#/$defs/unitFigure"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "unit": {
+                          "const": "USD"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "state": {
+                  "$ref": "coin-card.schema.json#/$defs/state"
+                },
+                "scope": {
+                  "const": "token-turnover"
+                }
+              }
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "price"
+              ]
+            },
+            {
+              "required": [
+                "volume24h"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "specs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tick": {
+          "$ref": "coin-card.schema.json#/$defs/unitFigure"
+        },
+        "priceRule": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sigFigs",
+            "maxDecimals"
+          ],
+          "properties": {
+            "sigFigs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "maxDecimals": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 30
+            }
+          }
+        },
+        "quantity": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "appliesTo"
+            ],
+            "properties": {
+              "appliesTo": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "limit",
+                  "market"
+                ]
+              },
+              "min": {
+                "$ref": "coin-card.schema.json#/$defs/unitFigure"
+              },
+              "step": {
+                "$ref": "coin-card.schema.json#/$defs/unitFigure"
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "min"
+                ]
+              },
+              {
+                "required": [
+                  "step"
+                ]
+              }
+            ]
+          },
+          "maxItems": 2,
+          "minItems": 1
+        },
+        "minNotional": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "appliesTo",
+              "value"
+            ],
+            "properties": {
+              "appliesTo": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "limit",
+                  "market"
+                ]
+              },
+              "value": {
+                "$ref": "coin-card.schema.json#/$defs/unitFigure"
+              },
+              "reduceOnlyExempt": {
+                "const": true
+              }
+            }
+          },
+          "maxItems": 2,
+          "minItems": 1
+        },
+        "maxLeverage": {
+          "allOf": [
+            {
+              "$ref": "coin-card.schema.json#/$defs/unitFigure"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "unit": {
+                  "const": "x"
+                }
+              }
+            }
+          ]
+        },
+        "fundingIntervalMinutes": {
+          "allOf": [
+            {
+              "$ref": "coin-card.schema.json#/$defs/unitFigure"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "unit": {
+                  "const": "min"
+                }
+              }
+            }
+          ]
+        },
+        "fundingRate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "figure",
+            "state"
+          ],
+          "properties": {
+            "figure": {
+              "allOf": [
+                {
+                  "$ref": "coin-card.schema.json#/$defs/unitFigure"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "unit": {
+                      "const": "%"
+                    }
+                  }
+                }
+              ]
+            },
+            "state": {
+              "$ref": "coin-card.schema.json#/$defs/state"
+            }
+          }
+        },
+        "mints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "side",
+              "mint"
+            ],
+            "properties": {
+              "side": {
+                "$ref": "coin-card.schema.json#/$defs/side"
+              },
+              "mint": {
+                "$ref": "coin-card.schema.json#/$defs/mint"
+              },
+              "decimals": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255,
+                "description": "Absent only on a cold card's mint that no read has stated yet (a Solana pair outside the comparison catalogue, 0087 S7)."
+              },
+              "transferFee": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "epoch",
+                  "bps",
+                  "max"
+                ],
+                "properties": {
+                  "epoch": {
+                    "$ref": "coin-card.schema.json#/$defs/timestamp"
+                  },
+                  "bps": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "max": {
+                    "$ref": "coin-card.schema.json#/$defs/unitFigure"
+                  }
+                }
+              },
+              "coinFee": {
+                "$ref": "coin-fee-frame.schema.json#/$defs/slot",
+                "description": "The coin's fee as the coin-fee frame serves it; \"reading\" while it is not read yet (a cold card's first answer), \"unread\" after a failed read (0087 C4). Absent on a coin with no fee."
+              }
+            }
+          },
+          "maxItems": 2,
+          "minItems": 1
+        },
+        "contractUnit": {
+          "$ref": "coin-card.schema.json#/$defs/unitFigure"
+        },
+        "settlementCurrency": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
+      }
+    },
+    "comparisonMarket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "venue",
+        "type",
+        "instrumentId",
+        "pair",
+        "assetSide",
+        "relation",
+        "evidence"
+      ],
+      "properties": {
+        "venue": {
+          "type": "string",
+          "enum": [
+            "hyperliquid",
+            "binance",
+            "bybit",
+            "bybit-eu",
+            "solana"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "spot",
+            "perp",
+            "hip3",
+            "dated-future",
+            "native-stock",
+            "amm"
+          ]
+        },
+        "instrumentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "pair": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "assetSide": {
+          "$ref": "coin-card.schema.json#/$defs/side"
+        },
+        "relation": {
+          "type": "string",
+          "enum": [
+            "current-market",
+            "same-asset",
+            "token",
+            "perp-reference",
+            "leveraged"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "enum": [
+            "venue-asset-reference",
+            "exact-market",
+            "correction",
+            "contract",
+            "confirmed-price",
+            "reviewed-hand",
+            "reviewed-venue"
+          ]
+        },
+        "baseCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "quoteCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "underlyingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "per": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.[0-9]*[1-9][0-9]*)$"
+        },
+        "perSource": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "collateral": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "chain": {
+          "const": "solana:mainnet"
+        },
+        "baseMint": {
+          "$ref": "coin-card.schema.json#/$defs/mint"
+        },
+        "quoteMint": {
+          "$ref": "coin-card.schema.json#/$defs/mint"
+        },
+        "baseProgram": {
+          "type": "string",
+          "enum": [
+            "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+          ]
+        },
+        "quoteProgram": {
+          "type": "string",
+          "enum": [
+            "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+          ]
+        },
+        "price": {
+          "$ref": "coin-card.schema.json#/$defs/comparisonPrice"
+        },
+        "volume24h": {
+          "$ref": "coin-card.schema.json#/$defs/comparisonVolume"
+        },
+        "specs": {
+          "$ref": "#/$defs/specs"
+        },
+        "valuedVolume": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "figure": {
+              "$ref": "coin-card.schema.json#/$defs/unitFigure"
+            },
+            "rateAt": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "figure"
+          ]
+        },
+        "valuedInterest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "figure": {
+              "$ref": "coin-card.schema.json#/$defs/unitFigure"
+            },
+            "rateAt": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "figure"
+          ]
+        },
+        "contractsTraded": {
+          "$ref": "coin-card.schema.json#/$defs/unitFigure"
+        },
+        "baseVolume": {
+          "description": "The 24-hour volume in the base coin, as the venue states it; only on the coin-card-markets-v3 topic",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "figure": {
+              "$ref": "coin-card.schema.json#/$defs/unitFigure"
+            },
+            "state": {
+              "enum": [
+                "live",
+                "stale"
+              ]
+            }
+          },
+          "required": [
+            "figure",
+            "state"
+          ]
+        },
+        "baseInterest": {
+          "description": "The open interest in the base coin, as the venue states it; only on the coin-card-markets-v3 topic",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "figure": {
+              "$ref": "coin-card.schema.json#/$defs/unitFigure"
+            },
+            "state": {
+              "enum": [
+                "live",
+                "stale"
+              ]
+            }
+          },
+          "required": [
+            "figure",
+            "state"
+          ]
+        },
+        "interest": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "figure": {
+              "$ref": "coin-card.schema.json#/$defs/unitFigure"
+            },
+            "state": {
+              "enum": [
+                "live",
+                "stale"
+              ]
+            },
+            "scope": {
+              "enum": [
+                "money",
+                "native"
+              ]
+            }
+          },
+          "required": [
+            "figure",
+            "state",
+            "scope"
+          ]
+        },
+        "current": {
+          "const": true
+        }
+      },
+      "dependentRequired": {
+        "per": [
+          "perSource"
+        ],
+        "perSource": [
+          "per"
+        ]
+      },
+      "if": {
+        "properties": {
+          "venue": {
+            "const": "solana"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "chain",
+          "baseMint",
+          "quoteMint",
+          "baseProgram",
+          "quoteProgram"
+        ],
+        "properties": {
+          "type": {
+            "const": "amm"
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "head": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rank": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "verified": {
+              "type": "boolean"
+            },
+            "organicScore": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "dex": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "pair": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "coin-card.schema.json#/$defs/coin"
+              }
+            },
+            "defaultSide": {
+              "$ref": "coin-card.schema.json#/$defs/side"
+            }
+          }
+        },
+        "price": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "usd": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "change": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "24h": {
+                  "$ref": "coin-card.schema.json#/$defs/figure"
+                },
+                "1h": {
+                  "$ref": "coin-card.schema.json#/$defs/figure"
+                },
+                "7d": {
+                  "$ref": "coin-card.schema.json#/$defs/figure"
+                },
+                "30d": {
+                  "$ref": "coin-card.schema.json#/$defs/figure"
+                },
+                "1y": {
+                  "$ref": "coin-card.schema.json#/$defs/figure"
+                }
+              }
+            },
+            "periods": {
+              "type": "object",
+              "propertyNames": {
+                "enum": [
+                  "5m",
+                  "1h",
+                  "6h",
+                  "24h"
+                ]
+              },
+              "additionalProperties": {
+                "type": "object",
+                "propertyNames": {
+                  "enum": [
+                    "priceChange",
+                    "volume",
+                    "buyingPressure",
+                    "trades",
+                    "traders",
+                    "buyVolume",
+                    "sellVolume",
+                    "buys",
+                    "sells"
+                  ]
+                },
+                "additionalProperties": {
+                  "$ref": "coin-card.schema.json#/$defs/figure"
+                }
+              }
+            }
+          }
+        },
+        "market": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "marketCap": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "fdv": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "volume24h": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "venueVolume24h": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "liquidity": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "circulatingSupply": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "totalSupply": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "maxSupply": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "ath": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "fromAth": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "athDate": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "supplyUnlimited": {
+              "type": "boolean"
+            },
+            "circulatingMarketCap": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "atl": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "fromAtl": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "atlDate": {
+              "$ref": "coin-card.schema.json#/$defs/timestamp"
+            }
+          }
+        },
+        "futures": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "market": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "funding": {
+              "type": "object",
+              "required": [
+                "rate",
+                "periodMinutes"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "rate": {
+                  "$ref": "coin-card.schema.json#/$defs/figure"
+                },
+                "periodMinutes": {
+                  "$ref": "coin-card.schema.json#/$defs/figure"
+                }
+              }
+            },
+            "openInterest": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "atCap": {
+              "type": "boolean"
+            },
+            "maxLeverage": {
+              "$ref": "coin-card.schema.json#/$defs/figure"
+            },
+            "listedBy": {
+              "type": "object",
+              "required": [
+                "value",
+                "writtenBy"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "writtenBy": {
+                  "enum": [
+                    "creator",
+                    "builder",
+                    "source"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "safety": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "figures": {
+              "type": "object",
+              "propertyNames": {
+                "enum": [
+                  "holders",
+                  "holderChange24h",
+                  "top10",
+                  "creatorShare",
+                  "creatorCoins",
+                  "insiders",
+                  "liquidityLocked"
+                ]
+              },
+              "additionalProperties": {
+                "$ref": "coin-card.schema.json#/$defs/figure"
+              }
+            },
+            "powers": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "boolean"
+              }
+            },
+            "score": {
+              "type": "object",
+              "required": [
+                "passed",
+                "answered",
+                "checks"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "passed": {
+                  "type": "string",
+                  "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+                },
+                "answered": {
+                  "type": "string",
+                  "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+                },
+                "checks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "input",
+                      "threshold",
+                      "pass"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      "input": {
+                        "anyOf": [
+                          {
+                            "$ref": "coin-card.schema.json#/$defs/figure"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      },
+                      "threshold": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+                          },
+                          {
+                            "type": "boolean"
+                          }
+                        ]
+                      },
+                      "pass": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "suspect": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "at"
+              ],
+              "properties": {
+                "value": {
+                  "type": "boolean"
+                },
+                "at": {
+                  "$ref": "coin-card.schema.json#/$defs/timestamp"
+                }
+              }
+            },
+            "risks": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "items"
+              ],
+              "properties": {
+                "at": {
+                  "$ref": "coin-card.schema.json#/$defs/timestamp"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "value",
+                          "writtenBy"
+                        ],
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "writtenBy": {
+                            "const": "source"
+                          }
+                        }
+                      },
+                      "severity": {
+                        "type": "string",
+                        "enum": [
+                          "info",
+                          "warn",
+                          "danger"
+                        ]
+                      },
+                      "description": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "value",
+                          "writtenBy"
+                        ],
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 240
+                          },
+                          "writtenBy": {
+                            "const": "source"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "maxItems": 8,
+                  "minItems": 0
+                }
+              }
+            }
+          }
+        },
+        "about": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "$ref": "coin-card.schema.json#/$defs/text"
+            },
+            "categories": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "value",
+                  "writtenBy"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "writtenBy": {
+                    "enum": [
+                      "creator",
+                      "builder",
+                      "source"
+                    ]
+                  }
+                }
+              },
+              "maxItems": 5
+            },
+            "since": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "launchpad": {
+              "allOf": [
+                {
+                  "$ref": "coin-card.schema.json#/$defs/text"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "maxLength": 64
+                    }
+                  }
+                }
+              ]
+            },
+            "graduated": {
+              "type": "boolean"
+            },
+            "address": {
+              "type": "string",
+              "maxLength": 44
+            },
+            "contracts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "chain",
+                  "address",
+                  "evidence"
+                ],
+                "properties": {
+                  "chain": {
+                    "type": "string",
+                    "enum": [
+                      "arbitrum",
+                      "avalanche",
+                      "base",
+                      "bsc",
+                      "ethereum",
+                      "hyperevm",
+                      "optimism",
+                      "polygon",
+                      "solana:mainnet"
+                    ]
+                  },
+                  "address": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "evidence": {
+                    "const": "provider-listed"
+                  }
+                },
+                "if": {
+                  "properties": {
+                    "chain": {
+                      "const": "solana:mainnet"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "address": {
+                      "$ref": "coin-card.schema.json#/$defs/mint"
+                    }
+                  }
+                },
+                "else": {
+                  "properties": {
+                    "address": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-f]{40}$"
+                    }
+                  }
+                }
+              },
+              "maxItems": 8,
+              "minItems": 0
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "value",
+              "writtenBy"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "value": {
+                "type": "string",
+                "maxLength": 2048,
+                "pattern": "^https://"
+              },
+              "writtenBy": {
+                "enum": [
+                  "creator",
+                  "builder",
+                  "source"
+                ]
+              }
+            }
+          }
+        },
+        "whereTraded": {
+          "$ref": "#/$defs/comparison"
+        }
+      }
+    },
+    "powerEvidence": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mint": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44,
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]+$"
+            },
+            "at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "source": {
+              "const": "jupiter"
+            }
+          },
+          "required": [
+            "mint",
+            "at",
+            "source"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mint": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 44,
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]+$"
+            },
+            "at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "source": {
+              "const": "chain"
+            },
+            "program": {
+              "enum": [
+                "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+                "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+              ]
+            },
+            "slot": {
+              "type": "string",
+              "maxLength": 20,
+              "pattern": "^[0-9]+$"
+            }
+          },
+          "required": [
+            "mint",
+            "at",
+            "source",
+            "program",
+            "slot"
+          ]
+        }
+      ]
+    },
+    "companyFigure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "source", "at"],
+      "properties": {
+        "value": { "type": "string", "minLength": 1, "maxLength": 42, "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 8 },
+        "source": { "enum": ["filings", "finnhub"] },
+        "at": { "type": "integer", "minimum": 631152000000, "maximum": 9007199254740991 },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "priceAt": { "type": "integer", "minimum": 631152000000, "maximum": 9007199254740991 },
+            "stockAt": { "type": "integer", "minimum": 631152000000, "maximum": 9007199254740991 },
+            "sharesAsOf": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            "periodEnd": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          }
+        },
+        "basis": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["instrumentId", "per", "priceLabel"],
+          "properties": {
+            "instrumentId": { "type": "string", "minLength": 1, "maxLength": 160 },
+            "per": { "type": "string", "minLength": 1, "maxLength": 42, "pattern": "^[0-9]+(?:\\.[0-9]+)?$" },
+            "priceLabel": { "enum": ["last", "mark", "pool"] }
+          }
+        }
+      }
+    },
+    "companyPeFigure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "source", "at"],
+      "properties": {
+        "value": { "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 42, "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$" }, { "type": "null" }] },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 8 },
+        "source": { "enum": ["filings", "finnhub"] },
+        "at": { "type": "integer", "minimum": 631152000000, "maximum": 9007199254740991 },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "priceAt": { "type": "integer", "minimum": 631152000000, "maximum": 9007199254740991 },
+            "stockAt": { "type": "integer", "minimum": 631152000000, "maximum": 9007199254740991 },
+            "sharesAsOf": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+            "periodEnd": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" }
+          }
+        },
+        "basis": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["instrumentId", "per", "priceLabel"],
+          "properties": {
+            "instrumentId": { "type": "string", "minLength": 1, "maxLength": 160 },
+            "per": { "type": "string", "minLength": 1, "maxLength": 42, "pattern": "^[0-9]+(?:\\.[0-9]+)?$" },
+            "priceLabel": { "enum": ["last", "mark", "pool"] }
+          }
+        }
+      }
+    },
+    "companyDateFigure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "source", "at"],
+      "properties": {
+        "value": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "source": { "enum": ["filings", "finnhub"] },
+        "at": { "type": "integer", "minimum": 631152000000, "maximum": 9007199254740991 }
+      }
+    },
+    "companyTextFigure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "source", "at"],
+      "properties": {
+        "value": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[^\\u0000-\\u001F\\u007F]+$" },
+        "source": { "enum": ["filings", "finnhub"] },
+        "at": { "type": "integer", "minimum": 631152000000, "maximum": 9007199254740991 }
+      }
+    },
+    "company": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["underlyingId", "rows"],
+      "description": "0088 d6: emitted only when Prefer includes `company`. Finnhub rows are emitted only for the panel person.",
+      "properties": {
+        "underlyingId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "rows": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "stockPrice": { "$ref": "#/$defs/companyFigure" },
+            "premium": { "$ref": "#/$defs/companyFigure" },
+            "marketCap": { "$ref": "#/$defs/companyFigure" },
+            "pe": { "$ref": "#/$defs/companyPeFigure" },
+            "revenue12m": { "$ref": "#/$defs/companyFigure" },
+            "dividendYield": { "$ref": "#/$defs/companyFigure" },
+            "nextEarnings": { "$ref": "#/$defs/companyDateFigure" },
+            "sector": { "$ref": "#/$defs/companyTextFigure" }
+          }
+        },
+        "keyLine": { "const": "finnhub" }
+      }
+    }
+  }
+}

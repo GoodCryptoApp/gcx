@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/book-frame.schema.json",
-  "title": "Order book frame",
+  "title": "Orderbook frame",
   "description": "The `data` of a `book` topic message on the panel socket: a full snapshot of the aggregated book for one venue, instrument and aggregation rung. Prices and sizes are decimal strings. Mirrors src/panel/model/frames.ts (BookFrame). See decision 0007 §2.4.",
   "type": "object",
   "additionalProperties": false,

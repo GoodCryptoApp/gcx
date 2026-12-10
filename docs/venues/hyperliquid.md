@@ -2,7 +2,7 @@
 
 goodcryptoX trades your Hyperliquid account through an **API wallet**, Hyperliquid's version of an API key: goodcryptoX makes it on your machine, your wallet approves it once, and it can place orders but never withdraw. Your main wallet's key never reaches goodcryptoX. Connecting takes a few clicks and two free signatures, no gas.
 
-Though fully on-chain, Hyperliquid trades like a centralized exchange, and goodcryptoX adds to it: conditional [stop orders](../trading/stop-orders.md) that don't freeze your balance until triggered, [trailing orders](../trading/trailing-stops.md), and the [DCA](../bots/dca.md) and [Grid](../bots/grid.md) bots.
+Though fully on-chain, Hyperliquid trades like a centralized exchange. With goodcryptoX you can place [stop orders](../trading/stop-orders.md) and [trailing orders](../trading/trailing-stops.md) or run [DCA](../bots/dca.md) and [Grid](../bots/grid.md) bots.
 
 ## How to connect
 
@@ -12,9 +12,9 @@ You need the wallet that controls your Hyperliquid account: a browser wallet (Me
 
 <!-- Picture placeholder: Hyperliquid's Settings with Export email wallet, MH's hands -->
 
-**1.** In goodcryptoX, open **Settings › Exchanges › Hyperliquid**:
+**1.** In goodcryptoX, open **Settings › Accounts › Hyperliquid**:
 
-<figure><img src="../pictures/hyperliquid/hl-1-exchanges.webp" alt="Settings, Exchanges, the arrow at Hyperliquid" width="563"><figcaption></figcaption></figure>
+<figure><img src="../pictures/hyperliquid/hl-1-exchanges.webp" alt="Settings, Accounts, the arrow at Hyperliquid" width="563"><figcaption></figcaption></figure>
 
 **2.** Press **Connect automatically** (**Add Hyperliquid account** for the next ones):
 
@@ -86,9 +86,24 @@ Join as our referral through <https://app.hyperliquid.xyz/join/GOODCRYPTOX> and 
 
 If your main Hyperliquid account has no referrer yet, goodcryptoX offers the discount when you connect (step 4). You can also enter the code yourself: open <https://app.hyperliquid.xyz/referrals>, click "ENTER CODE" and enter `GOODCRYPTOX`.
 
+## Stops on Hyperliquid
+
+On perpetuals, including HIP-3 markets, Hyperliquid can hold stop-market and stop-limit orders, market take-profits and stop-losses. They fire on the mark price and set aside no margin while they wait. Hyperliquid stops accepting new trigger orders once the account has 1,000 open orders. A stop can fire as soon as you place it if the mark has already passed its trigger.
+
+For a native stop-market that opens a position, goodcryptoX sets a limit 1% beyond the trigger. A gap past that limit can leave the order unfilled.
+
+The form starts with goodcryptoX for those stops. You can choose Hyperliquid in the field. Spot stops rest in goodcryptoX. On perpetuals a trailing stop can also rest on Hyperliquid.
+
+goodcryptoX tells you if the mark passes a Stop Market resting on Hyperliquid and it hasn't fired. It has no such check for a trailing stop there.
+
+If goodcryptoX takes over a stop from Hyperliquid, it watches the last trade from then on. It can fire only while goodcryptoX runs.
+
+See [Where a stop rests](../trading/take-profit-stop-loss.md#where-a-stop-rests) for how to choose.
+
 ## Good to know
 
 * goodcryptoX keeps every connected account's orders, fills and positions up to date while it runs, including what you do in Hyperliquid's own app.
+* A coin shows what you hold of it: your spot balance and the money in your perp accounts, without your open positions' profit or loss. Total balance and the account include that profit or loss.
 * The smallest order on Hyperliquid is 10 USDC.
 * On spot, while you have other orders on the same coin, your bots place their limit orders as post-only and check your balance before a market buy. So a bot's order your balance doesn't cover is refused instead of canceling your other orders. Stops and closes go as they are.
 * How goodcryptoX reads Hyperliquid, its limits and its maintenance windows: the [Hyperliquid reference](../reference/hyperliquid.md).

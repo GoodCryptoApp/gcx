@@ -4,6 +4,54 @@
   "title": "Runtime API request bodies",
   "description": "The request bodies of the local API (decision 0008 §4.6) that no other schema defines. The order command is order-command.schema.json; the cancel body and the bot command are in lists-api.schema.json. Money uses decimal strings. Counts, timestamps and transient demo generations use JSON integers where declared. See docs/reference/runtime/api.md.",
   "$defs": {
+    "pressTicket": {
+      "type": "object", "additionalProperties": false, "required": ["ticket", "boundMs", "refreshMs"],
+      "properties": {
+        "ticket": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "boundMs": { "type": "integer", "minimum": 1 },
+        "refreshMs": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "pressRecent": {
+      "type": "object", "additionalProperties": false, "required": ["complete", "cursor", "more", "presses"],
+      "properties": {
+        "complete": { "type": "boolean" },
+        "retryAfterMs": { "type": "integer", "minimum": 0 },
+        "cursor": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "more": { "type": "boolean" },
+        "presses": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/pressListed" } }
+      }
+    },
+    "pressListed": {
+      "type": "object", "additionalProperties": false, "required": ["requestId", "path", "state"],
+      "properties": {
+        "requestId": { "type": "string" },
+        "path": { "type": "string" },
+        "state": { "enum": ["underWay", "done"] },
+        "answer": {},
+        "sourceId": { "type": "string" },
+        "instrumentId": { "type": "string" },
+        "action": { "type": "string" },
+        "proposalId": { "type": "string" },
+        "botId": { "type": "string" }
+      }
+    },
+    "pressVerdict": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false, "required": ["state", "status", "body"],
+          "properties": { "state": { "const": "done" }, "status": { "type": "integer", "minimum": 100, "maximum": 599 }, "body": {} }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["state", "finalAfterMs"],
+          "properties": { "state": { "const": "underWay" }, "finalAfterMs": { "type": "integer", "minimum": 0 } }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["state"],
+          "properties": { "state": { "enum": ["notSent", "unknown"] } }
+        }
+      ]
+    },
     "decimalRange": { "type": "object", "additionalProperties": false, "required": ["low", "high"], "properties": { "low": { "$ref": "#/$defs/decimal" }, "high": { "$ref": "#/$defs/decimal" } } },
     "orderFeeEvent": {
       "type": "object",
@@ -60,6 +108,22 @@
         "supplemental": {
           "const": true,
           "description": "Add to booked fill fees in order projections. Absent preserves the existing replacement total, including old settled rows."
+        },
+        "rate": {
+          "$ref": "#/$defs/decimal",
+          "description": "0071 d13: a Grid set by market cap: the pay coin per US dollar when the row was made, the conversion its dollar figure is booked at. Absent (every older row, every other order): the Grid's last recorded rate."
+        },
+        "amm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "costs"
+          ],
+          "properties": {
+            "costs": {
+              "$ref": "amm-costs.schema.json"
+            }
+          }
         }
       },
       "description": "Journal reader contract only, no API writer. One authoritative total per account/family/UUID and durable serialized read generation. Repeats and older generations do nothing; late revisions replace totals. Absence retains fill-fee accounting. Production writers wait one release after this reader."
@@ -104,7 +168,7 @@
       "additionalProperties": false,
       "required": ["coin", "selected"],
       "properties": {
-        "coin": { "description": "The coin's code as the exchange writes it, from the account's `perCoinCollateral.coins`", "type": "string", "pattern": "^[A-Z0-9]{1,30}$" },
+        "coin": { "description": "The coin's code as the exchange writes it, from the account's `perCoinCollateral.coins`", "type": "string", "pattern": "^[\\p{L}\\p{N}\\p{Sc}._+-]{1,30}$" },
         "selected": { "description": "true: use the coin as collateral; false: do not", "type": "boolean" }
       }
     },
@@ -182,6 +246,7 @@
         "GBP",
         "BTC",
         "ETH",
+        "SOL",
         "AED",
         "ALL",
         "AUD",
@@ -222,10 +287,10 @@
         "VND",
         "ZAR"
       ],
-      "description": "Added with 0050 (base currency): one of the 44 base currencies, goodcryptoX's 43 in its order and EGP; BTC and ETH are coins, valued at a venue's price, the rest fiat at a published rate per USD."
+      "description": "Added with 0050 (base currency): one of the 45 base currencies, goodcryptoX's 43 in its order, EGP and SOL; BTC, ETH and SOL are coins, valued at a venue's price, the rest fiat at a published rate per USD."
     },
     "rates": {
-      "description": "GET /api/v1/rates (0050 §5): the base currency's rate held now, units of it per 1 USD. `date` is the source's day for a fiat, `at` when the rate was fetched (a fiat) or read (BTC, ETH), `source` where from (`frankfurter`, `currency-api`, or the venue that priced the coin). With base USD, and with no rate held, it answers only `{currency: \"USD\", rate: \"1\"}` and fetches nothing.",
+      "description": "GET /api/v1/rates (0050 §5): the base currency's rate held now, units of it per 1 USD. `date` is the source's day for a fiat, `at` when the rate was fetched (a fiat) or read (BTC, ETH, SOL), `source` where from (`frankfurter`, `currency-api`, or the venue that priced the coin). With base USD, and with no rate held, it answers only `{currency: \"USD\", rate: \"1\"}` and fetches nothing.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -253,7 +318,7 @@
       }
     },
     "botCreated": {
-      "description": "DCA or Grid create answer. warning is additive: absent on older runtimes or when no warning applies. The bot was created; this changes no journal row or trading effect. A retry retains the durable {id} answer, as before.",
+      "description": "DCA or Grid create answer. warning is additive: absent on older runtimes or when no warning applies. The bot was created; it changes no trading effect. The same request again, and its verdict (`GET /api/v1/requests/{requestId}`), answer the whole answer, its warning included (since row 723; a bot created before answers {id}).",
       "type": "object",
       "required": [
         "id"
@@ -283,6 +348,18 @@
       },
       "additionalProperties": true
     },
+    "botSignalPeriodRefusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rejected", "key", "field", "period", "text"],
+      "properties": {
+        "rejected": { "const": "settings" },
+        "key": { "const": "signal.periodNotServed" },
+        "field": { "const": "periods" },
+        "period": { "enum": ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d", "3d", "1w", "1M"], "description": "The first period asked for that the instrument's exchange does not serve." },
+        "text": { "type": "string", "description": "The first period the exchange does not serve. For example, Solana has no 30m candles." }
+      }
+    },
     "botCreate": {
       "oneOf": [
         {
@@ -296,6 +373,7 @@
             "settings"
           ],
           "properties": {
+            "ticket": { "type": "string", "maxLength": 200, "pattern": "^t1\\.[0-9a-f]{32}\\.\\d{1,15}\\.[0-9a-f]{32}\\.[0-9a-f]{64}$", "description": "Added 2026-11-29 (0076): from GET /api/v1/requests/ticket. Absent: unfenced." },
             "requestId": {
               "type": "string",
               "minLength": 1,
@@ -308,7 +386,8 @@
             },
             "instrumentId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 256
             },
             "marginMode": {
               "enum": [
@@ -338,12 +417,20 @@
               "description": "The person's note on the bot (catalogue E11; 500 characters as 0007 d22's notes). Added in B8."
             },
             "notify": {
-              "$ref": "lists-api.schema.json#/$defs/notify",
-              "description": "The bot's notification switches from the start (0009 d2), journaled with it; absent, every switch on from the entry. Added in B8."
+              "allOf": [{ "$ref": "lists-api.schema.json#/$defs/notify" }, { "type": "object", "properties": { "fromLevel": { "type": "integer", "maximum": 100 } } }],
+              "description": "The bot's notification switches from the start (0009 d2), journaled with it; absent, every switch on from the entry. Added in B8. Since 3.3.0 fromLevel is at most 100, the form's range (a bot has at most 100 averaging orders); a bot stored with more keeps it."
             },
             "anyway": {
               "const": true,
               "description": "Additive (MH 2026-10-05, audit line 14): a venue read the create needs failed (the API wallet's expiry; on spot, the coin a short bot sells), or, since MH 690 (d), an order of the ladder is beyond the venue's price band or a spot short lacks the coin, and the person saw the warning: the bot is created anyway. Without it a person's create is answered 422 `unread` with the warning and nothing is set or journaled; a trading key's create is never asked and carries the warning in its answer."
+            },
+            "seen": {"type": "array", "maxItems": 16, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 2000}, "description": "Added 2026-12-06 (0087 F4): with `anyway`, the 422 `unread` texts the person was shown; another is asked again. Absent: `anyway` answers all, as before."},
+            "coinFee": {"$ref": "#/$defs/coinFeeShown"},
+            "approvedKeep": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Additive (xformbounds R2 H2): the number of averaging orders kept by Max loss that the person saw and approved at Launch. When fresh fee rates or price at create change the kept count from this in either direction, a person's create answers 422 `unread` with the updated cutoff line (even with `anyway: true`) instead of silently launching a different cutoff."
             },
             "kind": {
               "const": "dca",
@@ -363,6 +450,7 @@
             "kind"
           ],
           "properties": {
+            "ticket": { "type": "string", "maxLength": 200, "pattern": "^t1\\.[0-9a-f]{32}\\.\\d{1,15}\\.[0-9a-f]{32}\\.[0-9a-f]{64}$", "description": "Added 2026-11-29 (0076): from GET /api/v1/requests/ticket. Absent: unfenced." },
             "requestId": {
               "type": "string",
               "minLength": 1,
@@ -375,7 +463,8 @@
             },
             "instrumentId": {
               "type": "string",
-              "minLength": 1
+              "minLength": 1,
+              "maxLength": 256
             },
             "marginMode": {
               "enum": [
@@ -422,6 +511,8 @@
               "const": true,
               "description": "Additive (MH 2026-10-05, audit line 14): a venue read the create needs failed (the API wallet's expiry; on spot, the coin a short bot sells), or, since MH 690 (d), an order of the ladder is beyond the venue's price band or a spot short lacks the coin, and the person saw the warning: the bot is created anyway. Without it a person's create is answered 422 `unread` with the warning and nothing is set or journaled; a trading key's create is never asked and carries the warning in its answer."
             },
+            "seen": {"type": "array", "maxItems": 16, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 300}, "description": "Added 2026-12-05 (0087 W3, F4): with `anyway`, the codes (else texts) of the 422 warnings the person was shown; another is asked again. Absent: `anyway` answers all, as before."},
+            "coinFee": {"$ref": "#/$defs/coinFeeShown"},
             "kind": {
               "const": "grid"
             }
@@ -605,6 +696,80 @@
               }
             }
           ]
+        },
+        "solanaGas": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "freeLamports", "neededLamports", "sendAnyway"],
+          "description": "0042 §8.3 with amendment 3 §9: optional read-only SOL fee data beside a validated Solana receipt, including with automatic top-up off. `top-up-first`: the wallet cannot pay this swap's network fee and the app will first buy the SOL in `topUp` with that coin. `sol-required`: nothing can pay; the swap will be refused for lack of SOL. `low-sol`: it can pay and is low. It authorizes nothing and never vetoes the swap. A failed live-cost read leaves this absent and retains the original preview.",
+          "properties": {
+            "code": { "enum": ["ready", "low-sol", "top-up-first", "sol-required"] },
+            "freeLamports": { "type": "string", "pattern": "^[0-9]+$" },
+            "neededLamports": { "type": "string", "pattern": "^[0-9]+$" },
+            "sendAnyway": { "const": true },
+            "topUp": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["lamports", "coin", "spend", "usd", "networkRecoveredLamports"],
+              "description": "What the app buys first: `lamports` of SOL left in the wallet, `spend` of the coin `coin` (its mint), its value in dollars by that coin's own price (`usd`), and the estimated `network-recovered` (zero when the wallet pays for that purchase itself).",
+              "properties": {
+                "lamports": { "type": "string", "pattern": "^[0-9]+$" },
+                "coin": { "type": "string", "minLength": 1 },
+                "spend": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" },
+                "usd": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" },
+                "networkRecoveredLamports": { "type": "string", "pattern": "^[0-9]+$" }
+              }
+            },
+            "aside": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["coin", "spend", "usd"],
+              "description": "With `top-up-first` and `sol-required`: what the order's 100% leaves aside, the purchase as if this swap spent all the rest of the wallet's spare coin: `spend` of the coin `coin` (its mint), worth `usd` dollars by that coin's price. Absent: no purchase would come first.",
+              "properties": {
+                "coin": { "type": "string", "minLength": 1 },
+                "spend": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" },
+                "usd": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" },
+                "account": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$", "description": "The same purchase valued as the account a bot sizes from is valued (its own prices), when that account is read: what a bot's % of the account leaves aside." }
+              }
+            },
+            "lineLamports": { "type": "string", "pattern": "^[0-9]+$", "description": "The wallet's low-SOL line by its latest read, in lamports: what a bot on % of the account leaves of SOL, once, when it spends SOL. Absent: not stated in this answer." },
+            "swapLamports": { "type": "string", "pattern": "^[0-9]+$", "description": "One swap's network fee at this order's own settings (the signature plus the tip in Jito mode, else the expected priority fee under the Maximum), in lamports: what a bot on % of the account keeps for each swap of a cycle when it spends SOL. Absent: not stated in this answer." },
+            "swapInQuote": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$", "description": "Added 2026-11-30 (row 801): `swapLamports` in the pair's quote coin, valued by the runtime from the prices it holds: the network cost a Grid's PnL per level counts twice (the buy and the sell) once a level size is known. Absent: not valued (a price not held, or an older runtime)." }
+          }
+        },
+        "available": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["asset", "amount"],
+          "description": "0065 d24 (added 2026-11-16): what the account can spend now of the coin this order spends, named as `funds` names it (`base` on a sell, `quote` on a buy): held less this account's pending spends. On Solana, when that coin is SOL, also less what a swap needs to go through (0042 §8.3's C: network fee, priority fee or tip, the rent of an account the swap opens, the wallet's own rent-exempt minimum), never below 0. The cost taken off is the one of the wallet's latest read: without `solanaGas` in the same answer it may be another pair's, or none before the wallet's first read. When `solanaGas.aside.coin` is the coin spent, leave `aside.spend` aside too: the SOL purchase that comes first is paid from it. Absent for a perpetual (it spends margin), a close, or a balance that could not be read.",
+          "properties": {
+            "asset": { "enum": ["base", "quote"] },
+            "amount": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" },
+            "atoms": { "type": "string", "pattern": "^[0-9]+$", "description": "On a chain venue: `amount` in the coin's base units (lamports for SOL)." },
+            "decimals": { "type": "integer", "minimum": 0, "description": "On a chain venue: the coin's decimals; `amount` = `atoms` ÷ 10^`decimals`." }
+          }
+        },
+        "amm": {
+          "$ref": "amm-quote.schema.json"
+        },
+        "ammState": {
+          "enum": [
+            "empty",
+            "failed"
+          ]
+        },
+        "ammFailure": {
+          "description": "A known class of swap preview failure. Older responses may omit this detail.",
+          "enum": ["rate", "route", "timeout", "unavailable"]
+        },
+        "ammErrorKey": {
+          "description": "The swap preview failure's decoded message key.",
+          "type": "string",
+          "pattern": "^amm\\.(error\\.[A-Za-z]+|priceChanged)$"
+        },
+        "solanaGasPending": {
+          "description": "Added 2026-11-29 (row 634): a manual preview (requestId `manual-preview`) answers its quote without waiting for the wallet's read; this says that read is still out. The same command with requestId `manual-preview-gas` answers `solanaGas` alone (no swap quote) once the read ends, or without it at the round's deadline. Absent: no word is coming for this answer.",
+          "const": true
         }
       }
     },
@@ -639,14 +804,52 @@
       ]
     },
     "gridStopLoss": {
-      "description": "One range stop's Max loss. `loss` in the settlement currency (rounded up to the cent), `lossPct` a percent of the orders' value, the Investment (rounded up to 0.01), as the DCA preview's stop and as both bot forms' Max loss line shows it. `by`: what ends the grid at that loss (the stop; Stop loss or Max drawdown first; the exchange's liquidation first on isolated margin); `kept`: Close position on stop is off, the position stays open. `by: none`: no most exists, `reason` says why (a follow away from the stop with no limit whose loss grows with every move, both follows on, Reinvest on a short, a round trip that loses after fees, a trailing distance past the profit per level).",
+      "description": "One range stop's Max loss. `loss` in the settlement currency (rounded up to the cent), `lossPct` a percent of the orders' value, the Investment (rounded up to 0.01), as the DCA preview's stop and as both bot forms' Max loss line shows it. `by`: what ends the grid at that loss (the stop; Stop loss or Max drawdown first; the exchange's liquidation first on isolated margin); `kept`: Close position on stop is off, the position stays open. `by: none`: no most exists, `reason` says why (a follow away from the stop with no limit whose loss grows with every move, both follows on, Reinvest on a short, a round trip that loses after fees, a trailing distance past the profit per level; `units`, added 2026-12-09 (0087 A1, D46): a follow away from the stop on a spot coin of few places, where one whole unit is a share of a level and no figure is certain not to be under the truth).",
       "oneOf": [
         { "type": "object", "additionalProperties": false, "required": ["loss", "lossPct", "by"], "properties": { "loss": { "$ref": "#/$defs/decimal" }, "lossPct": { "$ref": "#/$defs/decimal" }, "by": { "enum": ["stop", "loss", "drawdown", "liquidation"] }, "kept": { "const": true } } },
-        { "type": "object", "additionalProperties": false, "required": ["by", "reason"], "properties": { "by": { "const": "none" }, "reason": { "enum": ["follow", "both", "reinvest", "fees", "trailing"] } } }
+        { "type": "object", "additionalProperties": false, "required": ["by", "reason"], "properties": { "by": { "const": "none" }, "reason": { "enum": ["follow", "both", "reinvest", "fees", "trailing", "units"] } } }
       ]
     },
+    "coinFeeShown": {
+      "description": "Added 2026-12-06 (0087 C3): the coin fees shown at the press; another fee held now answers 422 `coin-fee`. Absent: no comparison.",
+      "type": "object", "additionalProperties": false, "required": ["base", "quote"],
+      "properties": { "base": { "$ref": "coin-fee-frame.schema.json#/$defs/slot" }, "quote": { "$ref": "coin-fee-frame.schema.json#/$defs/slot" } }
+    },
+    "botLaunchCoinFeeRefusal": {
+      "description": "Added 2026-12-06 (0087 C3): no bot is created; `coinFee` is the fee now, to be shown and asked again.",
+      "type": "object", "additionalProperties": false, "required": ["rejected", "coinFee"],
+      "properties": {
+        "rejected": { "const": "coin-fee" },
+        "coinFee": { "$ref": "#/$defs/coinFeeShown" }
+      }
+    },
+    "gridLaunchWarningRefusal": {
+      "type": "object", "additionalProperties": false, "required": ["rejected", "warnings"],
+      "properties": {
+        "rejected": { "const": "warning" },
+        "warnings": { "type": "array", "minItems": 1, "items": { "enum": ["step-under-tick", "duplicate-levels"] } }
+      }
+    },
+    "gridLaunchCheckRefusal": {
+      "type": "object", "additionalProperties": false, "required": ["rejected", "text", "warnings"],
+      "properties": {
+        "rejected": { "const": "unread" },
+        "text": { "type": "string" },
+        "key": { "const": "amm.highImpact" },
+        "warnings": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["code", "text"],
+            "properties": {
+              "code": { "enum": ["amm.error.funds", "amm.routeUnavailable", "amm.highImpact", "amm.solRequired"] },
+              "text": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
     "gridPreviewAnswer": {
-      "description": "A Grid bot's preview: its row as the `bots` topic would carry it once created (bot-row.schema.json, `type: grid`), the account's fee rates the form's figures use, and the warnings of its levels.",
+      "description": "A Grid bot's preview with its planned row (`type: grid`), fee rates, level warnings and Est. liquidation.",
       "allOf": [
         {
           "$ref": "bot-row.schema.json"
@@ -675,11 +878,30 @@
               },
               "description": "The levels' warnings: a step under the price tick, levels that round to the same price."
             },
+            "liquidation": {
+              "description": "The Grid form's Est. liquidation. Cross uses Available and assumes nothing else in the account changes as the planned orders fill. With Available unread, Cross uses the planned orders' margin. Isolated follows the planned opening orders. Neutral shows the side selected by the form. Null for spot, portfolio margin or no planned position. Omitted when an estimate is unavailable or the runtime predates this field.",
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["side", "price"],
+                  "properties": {
+                    "side": { "enum": ["buy", "sell"], "description": "The planned position's side. Buy means long. Sell means short." },
+                    "price": { "$ref": "#/$defs/decimal", "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$", "description": "Liquidation price in the market's quote currency. \"0\" means the position has no liquidation price." }
+                  }
+                }
+              ]
+            },
             "maxLoss": {
               "type": "object",
               "additionalProperties": false,
               "description": "0040 amendment 9: the most the grid can lose at each range stop, fees included (the Grid form's Max loss line), at the runtime's price now; a stop with no line is absent (off, reached in profit, or a Neutral grid's follow away from it). An estimate: gaps can make it larger, funding is not counted.",
               "properties": { "below": { "$ref": "#/$defs/gridStopLoss" }, "above": { "$ref": "#/$defs/gridStopLoss" } }
+            },
+            "coinFee": {
+              "$ref": "#/$defs/coinFeePair",
+              "description": "Added 2026-12-07 (0087 Amendment 1): Token-2022 transfer-fee slot status for Solana pairs so API/MCP callers can tell active transfer fees from \"reading\" / \"unread\" fallback. Absent on non-Solana pairs."
             }
           }
         }
@@ -715,7 +937,58 @@
               "$ref": "#/$defs/botReceipt"
             }
           }
+        },
+        "coinFee": {
+          "$ref": "#/$defs/coinFeePair",
+          "description": "Added 2026-12-07 (0087 Amendment 1): Token-2022 transfer-fee slot status for Solana pairs so API/MCP callers can tell active transfer fees from \"reading\" / \"unread\" fallback. Absent on non-Solana pairs."
         }
+      }
+    },
+    "coinFeeRate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pct", "max"],
+      "properties": {
+        "pct": { "type": "string", "pattern": "^(?:0|[1-9][0-9]?)(?:\\.[0-9]{1,2})?$|^100$" },
+        "max": { "type": "string", "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$" }
+      }
+    },
+    "coinFee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["buy", "sell", "capBinds"],
+      "properties": {
+        "buy": { "$ref": "#/$defs/coinFeeRate" },
+        "sell": { "$ref": "#/$defs/coinFeeRate" },
+        "pending": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["buy", "sell", "epoch", "at"],
+          "properties": {
+            "buy": { "$ref": "#/$defs/coinFeeRate" },
+            "sell": { "$ref": "#/$defs/coinFeeRate" },
+            "epoch": { "type": "integer", "minimum": 0 },
+            "at": { "type": "integer", "minimum": 0 },
+            "capBinds": { "type": "boolean" }
+          }
+        },
+        "canChange": { "type": "boolean" },
+        "capBinds": { "type": "boolean" }
+      }
+    },
+    "coinFeeSlot": {
+      "oneOf": [
+        { "$ref": "#/$defs/coinFee" },
+        { "enum": ["none", "reading", "unread"] }
+      ]
+    },
+    "coinFeePair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "quote"],
+      "properties": {
+        "base": { "$ref": "#/$defs/coinFeeSlot" },
+        "quote": { "$ref": "#/$defs/coinFeeSlot" }
       }
     },
     "botReceipt": {
@@ -1025,14 +1298,13 @@
       "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
     },
     "restoreEstimate": {
-      "description": "GET /api/v1/bots/{id}/restore (decision 0016 Amendment 2 d6): \"The bot is right\"'s market order for the difference between the bots' records on the coin and the exchange's position, estimated from one book read (ruling 141). price: its average on the book; worst: the price its bound allows (the larger of 10% and 1.5 x the book's reach, no ceiling for a person); cost and fee in the quote; warn: the bound passes 25% or the book shows less than the size, so the choice needs `anyway`; reduceOnly: it only reduces the exchange's position (perpetuals).",
+      "description": "Market order estimate for a DCA or Grid repair. The figures are decimal strings; `cost` and `fee` are in the quote currency. Price is the estimated average on the orderbook or the current price on a swap market. Worst is the price the estimate's bound allows, on a book market only: the larger of 10% and 1.5 times the book's reach. On a swap market there is no orderbook to measure and no worst: a buy spends a fixed amount of the quote and a sell sells a fixed number of coins, so what can vary is what comes back; `price` is the current price, `cost` the size at it, `fee` goodcryptoX's swap fee on the cost, and `warn` is never set; the swap itself is sent under the bot's own slippage setting. `warn` indicates a bound above 25% or insufficient book depth. `reduceOnly` indicates an order that only reduces the exchange's position on perpetuals.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "side",
         "size",
         "price",
-        "worst",
         "cost",
         "fee",
         "warn",
@@ -1065,6 +1337,10 @@
         },
         "reduceOnly": {
           "type": "boolean"
+        },
+        "exchange": {
+          "$ref": "#/$defs/decimal",
+          "description": "Added 2026-11-29 (row 191): on Make the exchange match the bot, the exchange's figure the estimate was worked out on; the confirmation shows it and sends it as the command's `exchange`. Absent on a Retry and from an older runtime."
         }
       }
     },
@@ -1213,6 +1489,9 @@
                   "type": "string",
                   "pattern": "^\\d+(\\.\\d+)?$"
                 },
+                "custody": {
+                  "$ref": "order-command.schema.json#/$defs/modifyCustody"
+                },
                 "triggerTimeout": {
                   "type": "string",
                   "pattern": "^\\d+$",
@@ -1235,6 +1514,21 @@
                 },
                 "improveOnly": {
                   "type": "boolean"
+                },
+                "amm": {
+                  "$ref": "#/$defs/ammPatch"
+                },
+                "caps": {
+                  "$ref": "order-command.schema.json#/$defs/caps",
+                  "description": "Change an existing market cap level using the same field as on placement. A parent's planned take-profit takes one cap per target in order. You can change the parent's planned take-profit and stop-loss until they arm."
+                },
+                "turned": {
+                  "$ref": "order-command.schema.json#/$defs/changesTurned"
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "description": "Added 2026-11-19 (0007 amendment 13 d7): the order's note, shared with its take-profits and stop-loss; empty removes it. Alone, it changes the note only, on an order the caller may change."
                 }
               }
             },
@@ -1244,22 +1538,29 @@
               "required": [
                 "bracket"
               ],
-              "description": "Decision 0004 amendment 2 v4.3 d7 (added 2026-10-18): one Save of the order's Modify form that changes the order and its take-profit and stop-loss is one request. `bracket` is the whole TP/SL block after the Save (exits-command.schema.json, edit), null when both are switched off; `overrides` the exits' warnings sent anyway. The runtime judges the change, then the exits against the order as changed, and journals both in one step, or refuses the request and changes nothing. A person's only: a trading key's request carrying it is refused (key.order). Absent: the change alone, as before; an earlier runtime refuses a body with it.",
+              "description": "Decision 0004 amendment 2 v4.3 d7 (added 2026-10-18): one Save of the order's Modify form that changes the order and its take-profit and stop-loss is one request. `bracket` is the whole TP/SL block after the Save (exits-command.schema.json, edit), null when both are switched off; `overrides` the exits' warnings sent anyway. The runtime judges the change, then the exits against the order as changed, and journals both in one step, or refuses the request and changes nothing. A trading key's on an order it placed, as its change of that order; on another order refused (key.order). Absent: the change alone, as before; an earlier runtime refuses a body with it.",
               "properties": {
                 "bracket": {
                   "oneOf": [
                     {
-                      "$ref": "order-command.schema.json#/$defs/bracket"
+                      "$ref": "order-command.schema.json#/$defs/orderBracket"
                     },
                     {
                       "type": "null"
                     }
                   ]
                 },
+                "turned": {
+                  "$ref": "order-command.schema.json#/$defs/exitsTurned"
+                },
                 "overrides": {
                   "$ref": "exits-command.schema.json#/$defs/overrides"
                 }
               }
+            },
+            "overrides": {
+              "$ref": "exits-command.schema.json#/$defs/overrides",
+              "description": "Added 2026-11-20 (0071 d5): the warnings sent anyway with a change of `changes.caps.takeProfit` or `changes.caps.stopLoss`, as Edit TP/SL takes them. A person's only."
             }
           }
         }
@@ -1304,7 +1605,7 @@
       }
     },
     "margin": {
-      "description": "POST /api/v1/margin (decision 0013 S10; 0003 §2.14; BN-ACCOUNT-CAPS): isolated margin added to (positive) or removed from (negative) the account's position on one perpetual, in the position's margin coin (USDC on Hyperliquid, on its 0.000001 grid). `amount` names it on every venue; `usdc`, its first name, is still taken; one of the two. Sent once, never again without an answer. The answer is 200 {accepted: true} or 422 {rejected, text}.",
+      "description": "POST /api/v1/margin (decision 0013 S10; 0003 §2.14; BN-ACCOUNT-CAPS): isolated margin added to (positive) or removed from (negative) the account's position on one perpetual, in the position's margin coin (USDC on Hyperliquid, on its 0.000001 grid). `amount` names it on every venue; `usdc`, its first name, is still taken; or `target`, the margin wanted; one of the three. Sent once, never again without an answer. The answer is 200 {accepted: true} or 422 {rejected, text}.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1321,6 +1622,11 @@
         {
           "required": [
             "usdc"
+          ]
+        },
+        {
+          "required": [
+            "target"
           ]
         }
       ],
@@ -1347,6 +1653,11 @@
           "type": "string",
           "pattern": "^-?\\d+(\\.\\d{1,6})?$",
           "description": "The first name of `amount` (Hyperliquid's USDC), still taken; a decimal string, never a JSON number."
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^\\d{1,18}(\\.\\d{1,18})?$",
+          "description": "Target margin in margin coin; moves live-read difference (422 trade.msgPositionNotReady if unread)."
         }
       }
     },
@@ -1381,7 +1692,7 @@
       }
     },
     "updates": {
-      "description": "GET /api/v1/updates (0008 amendment 1 d6, amendment 2 d6; roadmap I7): the updater's state. The runtime reads the latest release from GitHub when it starts and at a read of this route (the panel reads it at each connection) when there is no answer, the last one failed more than a minute ago, or the last is more than 6 hours old; no timer. It keeps the answer in <data>/updates/check.json, so a start serves the last answer at once. Where a helper swaps (gcx.app), a newer build is downloaded and checked by itself (staged) and installed once no panel page has been on screen for 5 minutes. A person's, never an access key's; 404 where the runtime has no updater (the development runtimes).",
+      "description": "GET /api/v1/updates (0008 amendment 1 d6, amendment 2 d6; roadmap I7): the updater's state. The runtime reads the latest release from GitHub when it starts, on its own timer while it runs (every 5 minutes on Internal, every hour elsewhere) and at a read of this route when the answer is older than that (a failed one after a minute). It keeps the answer in <data>/updates/check.json, so a start serves the last answer at once. Where a helper swaps (gcx.app, the Windows app, the Linux desktop), a newer build is downloaded and checked by itself (staged) and installed in the quiet time: no stop or trail goodcryptoX watches itself within 1% of its coin's last price. A person's, never an access key's; 404 where the runtime has no updater (the development runtimes). The same object, without `reason` for an access key's socket, is the `update` of every frame of the socket's `runtime` topic (0008 amendment 5 d6).",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1411,7 +1722,7 @@
             "failed",
             "updating"
           ],
-          "description": "checking: a check has not answered yet; failed: the last check did not reach an answer (see reason); updating: the runtime is downloading and verifying a newer build (by itself, or after Try again), or draining before it exits 75."
+          "description": "checking: a check has not answered yet; failed: the last check did not reach an answer (see reason); updating: the runtime is downloading and verifying a newer build by itself, checking a staged build again before it installs, or installing (from a press, a going back, a tier switch or the quiet time's yes to the exit; then `installing` is true). From a press to the exit it reads updating throughout, as the press's answer says."
         },
         "checkedAt": {
           "type": [
@@ -1422,15 +1733,31 @@
         },
         "canUpdate": {
           "type": "boolean",
-          "description": "A press installs at once (POST /api/v1/updates/apply, the panel's Try again): a newer release, a helper that swaps the app (gcx.app) or, on a server, the updater beside gcx in the compose file, and not a development build, which reports a release but is never updated by gcx. Also true for a build the helper could not install or put back (refused: never installed again by itself)."
+          "description": "A press installs at once (POST /api/v1/updates/apply, the panel's Update and Try again): a newer release, a helper that swaps the app (gcx.app) or, on a server, the updater beside gcx in the compose file, and not a development build, which reports a release but is never updated by gcx. Also true for a build the helper could not install or put back (refused: never installed again by itself). Since 0008 amendment 5 d3 also true during a check and during the silent download (a press joins it); false while `installing`."
+        },
+        "manualUpdate": {
+          "const": true,
+          "description": "Added by 0008 amendment 5 (S8): in Docker with no updater beside goodcryptoX, a newer release that opens this data folder. It is installed by hand on the machine, in the folder of compose.yaml, with docker compose pull && docker compose up -d. Absent otherwise, and then no page shows that line."
         },
         "reason": {
           "type": "string",
-          "description": "With failed: why the check failed. With available: why the last update did not install (the download, the checksum, the app's version or signature, the helper's swap, or a put-back of the previous version)."
+          "description": "With failed: why the check failed. With available: why the last update did not install (the download, the checksum, the app's version or signature, the helper's swap, or a put-back of the previous version), as the runtime words it: it can name a file or a path, so no page draws it (0008 amendment 5 d8: `cause` is what a page words); an access key's socket never receives it."
+        },
+        "cause": {
+          "enum": ["download", "checksum", "signature", "notTheBuild", "disk", "withdrawn", "dataFolder", "replace", "putBack", "restart", "server"],
+          "description": "Added by 0008 amendment 5 d8: why the last update did not install, beside its `reason`: download (the download did not finish), checksum (it did not match its signed checksum), signature (the manifest's or the app's signature did not verify), notTheBuild (the app is not the build that was released: its version, build, tier or files), disk (no disk space), withdrawn (the build was withdrawn, or no longer offered when a press checked it), dataFolder (the build cannot open this data folder), replace (the helper could not replace the app), putBack (the new version did not start and the previous one is back), restart (no restart within 2 minutes of the install's start), server (the updater beside goodcryptoX could not install it). With available; with withdrawn also while upToDate, until the next check. Absent: none, and on an older runtime."
+        },
+        "installing": {
+          "const": true,
+          "description": "Added by 0008 amendment 5 d2: a restart for an update is committed, from a press (POST /api/v1/updates/apply), a going back, a tier switch, the quiet time's yes, or on a server the updater's yes, until the exit; cleared, with the offer back, on every way out without one (at most 2 minutes after the install's start, cause restart). Absent: none (the silent download and the checks before an install never set it), and on an older runtime."
+        },
+        "held": {
+          "const": true,
+          "description": "Added by 0008 amendment 5 d2: the staged build (on a server, the build its updater holds) waits because the quiet time said no: a stop or trail goodcryptoX watches itself is within 1% of its coin's last price, or that price is unread. Cleared at the quiet time's yes and at a press. Absent: not waiting, and on an older runtime."
         },
         "staged": {
           "type": "string",
-          "description": "Added by 0008 amendment 2 V4: the stamp of the build downloaded and checked (on a server, the image its updater pulled: ruling 28 of 2026-10-18), which installs in the quiet time: no panel page on screen for 5 minutes and no open order within 1% of its price; absent when none waits."
+          "description": "Added by 0008 amendment 2 V4: the stamp of the build downloaded and checked (on a server, the image its updater pulled: ruling 28 of 2026-10-18), which installs in the quiet time: no stop or trail goodcryptoX watches itself within 1% of its coin's last price (an open page does not hold it; MH 2026-10-28); absent when none waits."
         },
         "withdrawn": {
           "const": true,
@@ -1469,6 +1796,24 @@
           "description": "Added by 0030 amendment 1 TR1b: the tiers POST /api/v1/updates/tier installs, those at or below the install's ceiling (install.json updates.ceiling, the highest tier it ever ran), highest first. Settings › For developers shows Updates from where it holds more than one. Served where goodcryptoX swaps its own program (the Mac's and the Windows helper, the Linux desktop) and in Docker (the compose line); absent elsewhere, on a development build and on an older runtime."
         }
       }
+    },
+    "updatesKey": {
+      "description": "GET /api/v1/updates for an access key (scope=read): tells a key only whether a newer update is waiting and which version; starts no check, changes nothing, and exposes no local paths, tier, shell or failure text.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["current", "waiting", "version"],
+      "properties": {
+        "current": { "type": "string", "description": "The running build's stamp." },
+        "waiting": { "type": "boolean", "description": "True when a newer update is waiting (available, staged or awaiting manual update); false otherwise." },
+        "version": { "type": ["string", "null"], "description": "The waiting update's version stamp when waiting is true, else null." }
+      }
+    },
+    "updatesAnswer": {
+      "description": "GET /api/v1/updates: full updater state for a signed-in person, or the minimal waiting/version summary for an access key.",
+      "oneOf": [
+        { "$ref": "#/$defs/updates" },
+        { "$ref": "#/$defs/updatesKey" }
+      ]
     },
     "updateTier": {
       "description": "POST /api/v1/updates/tier (0030 amendment 1 §2.4, rulings 114, 114 (a)): Settings › For developers › Updates from, gcx tier; a person's only. The runtime reads the tier's repository, stages that tier's own copy of its latest build, or of the build named (one of its published builds), newer or older or the same number, answers {target, warning}, then drains and exits 75 for gcx.app's helper to swap it in; the data folder is kept as it is. Going down it writes <data>/updates/switched (the build left), and the second warning line says what waits. Automatic updates then follow that tier, upward only. In Docker nothing is downloaded: the answer is the compose file's image line (updateTierAnswer). 403 {error} above the install's ceiling; 400 {error} for a tier that is none or a build that is not one of the tier's published builds (a withdrawn one is not); 409 {error} where it cannot (no helper, a development build, an update under way, a read, download or check that failed: nothing changed); 503 {error} while gcx is stopping; 404 where the runtime has no updater.",
@@ -1699,12 +2044,16 @@
       "properties": {}
     },
     "settings": {
-      "description": "GET /api/v1/settings answers every field; POST /api/v1/settings writes the fields it carries (the selector writes favorites and recents).",
+      "description": "Ordinary preferences and the fields accepted by the ordinary personal settings handler. The GET response is defined by settingsRead.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "favorites": {
           "$ref": "#/$defs/idsPerVenue"
+        },
+        "coinFavorites": {
+          "$ref": "#/$defs/coinIdsPerVenue",
+          "description": "Starred coin ids per venue, in the person's order, a newly starred coin first. A venue never written reads goodcryptoX's starting coins (Solana: GOOD, SOL, USDC, USDT, WBTC); a written list, empty included, is kept. Pair favorites are unchanged."
         },
         "recents": {
           "$ref": "#/$defs/idsPerVenue"
@@ -1726,11 +2075,13 @@
             "null"
           ],
           "maxLength": 64,
-          "description": "Added with ruling 41: the Telegram bot (its @name) whose optional Turn on topics card the person closed. While it names the linked bot the card is closed (one row under the Telegram switches instead); another bot's card is open. A panel setting only: the runtime makes the topics whenever Threaded Mode turns on, closed or not. Absent reads as null: open."
+          "description": "Kept for compatibility; it has no effect. The runtime makes the topics whenever Threaded Mode turns on. A value written is kept and returned as written. Absent reads as null."
         },
         "notifyManual": {
           "$ref": "notify-settings.schema.json#/properties/notifyManual"
         },
+        "notifyArrivals": { "$ref": "notify-settings.schema.json#/properties/notifyArrivals" },
+        "notifyArrivalsOff": { "$ref": "notify-settings.schema.json#/properties/notifyArrivalsOff" },
         "notifyOutside": {
           "$ref": "notify-settings.schema.json#/properties/notifyOutside"
         },
@@ -1745,12 +2096,40 @@
               "bring",
               "agent",
               "move",
-              "freeVolume"
+              "freeVolume",
+              "helius"
             ]
           },
           "uniqueItems": true,
           "default": [],
           "description": "Dismissed Dashboard setup cards on this installation, shared by every device. Absent reads as an empty list."
+        },
+        "setupFoldedKinds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "default": 3,
+          "description": "How many kinds the Dashboard's setup ring had when its block was folded; a ring with more kinds shows the block open again until it is folded again. Absent reads 3."
+        },
+        "setupFoldedSteps": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "bring",
+              "agent",
+              "move",
+              "freeVolume",
+              "helius"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "bring",
+            "agent",
+            "move",
+            "freeVolume"
+          ],
+          "description": "The optional Dashboard setup cards its block showed when it was folded; an optional card not among them shows the block open until it is folded again or that card is closed. Absent reads the optional cards before the Solana keys card: bring, agent, move, freeVolume."
         },
         "newsCard": {
           "enum": [
@@ -1772,9 +2151,22 @@
             }
           }
         },
+        "stopCustody": {
+          "type": "object",
+          "propertyNames": { "pattern": "^(hyperliquid|binance|bybit|bybit-eu|solana):(spot|futures)$" },
+          "additionalProperties": { "enum": ["venue", "internal"] },
+          "description": "Added 2026-11-20 (0004 amendment 5 d7): where the person last put a stop or take profit, per exchange and market (\"binance:futures\"): venue, the exchange holds it; internal, goodcryptoX does. Every order form starts from it and writes it; a key never written starts where the exchange's order works like goodcryptoX's (the exchange where it fires on the last price and holds nothing, else goodcryptoX). A write replaces the whole object. Absent reads as {}."
+        },
+        "stopCustodyPick": {
+          "type": "object",
+          "writeOnly": true,
+          "propertyNames": { "pattern": "^(hyperliquid|binance|bybit|bybit-eu|solana):(spot|futures)$" },
+          "additionalProperties": { "enum": ["venue", "internal"] },
+          "description": "Added 2026-11-20 (0004 amendment 5 d7): write only, never served. The keys sent are merged into stopCustody and every other key is kept, so two pages that each pick one exchange and market never erase each other's pick. Checked as stopCustody is."
+        },
         "nativeStops": {
           "type": "boolean",
-          "description": "Added in P12 (0004 d1): a perpetual's stop-loss with no trigger timeout rests on Hyperliquid as Hyperliquid's own stop order (it fires on the mark price, with Hyperliquid's own slippage); gcx still watches it. Off, the default: gcx watches the last price and sends the stop when it is reached. The panel saves true only after the person confirms the warning. Absent reads as false. An order keeps the choice it was placed with."
+          "description": "Deprecated: replaced by stopCustody; no effect. A value written is kept and returned as written. Absent reads as false."
         },
         "profile": {
           "type": "object",
@@ -1904,11 +2296,92 @@
           "type": "integer",
           "minimum": 50,
           "description": "Added by decision 0020 amendment 1: Settings › Storage › Logs › at most … MB. The most the logs (`logs/`, a quarter) and the exchange traffic log (`wire/`, three quarters) take together, in MB (a million bytes); the oldest whole file goes first; applied at once and at each sweep. At least 50. Absent reads as 200."
+        },
+        "solanaAutoTopUp": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatic SOL top-up for Solana wallets. On by default. When a wallet runs low, goodcryptoX aims to buy the amount in `solanaTopUpSol`. It buys more when waiting orders need more, or less when the wallet cannot spare the full amount. Eligible funds are spare USDC or USDT, or the coin a manual swap sells. If the wallet cannot pay for the purchase’s network fee, goodcryptoX pays it and takes it back from the SOL bought, plus 5% of that fee. Off means no automatic purchase; a wallet cannot swap once its SOL runs out."
+        },
+        "solanaTopUpSol": {
+          "type": "string",
+          "default": "0.02",
+          "description": "The target amount for an automatic SOL top-up, written as a decimal string in SOL. Defaults to \"0.02\". The purchase may be larger when waiting orders need more, or smaller when spare funds are limited. Refused at the door with 422 {rejected: \"solanaTopUpSol\", text: \"Enter an amount in SOL, such as 0.02\"}, nothing stored: anything but a decimal text (a JSON number too), zero or negative, more than 9 decimal places, more than a lamport count (u64) holds. A space around it is dropped and the amount is kept without trailing zeros. The person's setting: an agent reads it with settings and tells the person to change it in Settings › Trading."
         }
       }
     },
+    "settingsRead": {
+      "type": "object",
+      "required": [
+        "favorites",
+        "coinFavorites",
+        "recents",
+        "defaultTimeInForce",
+        "telegramButtons",
+        "telegramConfirm",
+        "telegramTopicsClosed",
+        "notifyManual",
+        "notifyOutside",
+        "notifyBotDefaults",
+        "setupClosed",
+        "setupFoldedKinds",
+        "setupFoldedSteps",
+        "newsCard",
+        "reports",
+        "stopCustody",
+        "nativeStops",
+        "profile",
+        "liquidationAlert",
+        "liquidationAlertPct",
+        "bracketReduceOnly",
+        "baseCurrency",
+        "language",
+        "keepAwake",
+        "network",
+        "localPasskey",
+        "proxy",
+        "logsMaxMb",
+        "solanaAutoTopUp",
+        "solanaTopUpSol"
+      ],
+      "additionalProperties": false,
+      "description": "Preferences served by GET /api/v1/settings. stopCustody contains the saved choices after applying any personal writes, and defaults to an empty map.",
+      "properties": {
+        "favorites": { "$ref": "#/$defs/settings/properties/favorites" },
+        "coinFavorites": { "$ref": "#/$defs/settings/properties/coinFavorites" },
+        "recents": { "$ref": "#/$defs/settings/properties/recents" },
+        "defaultTimeInForce": { "$ref": "#/$defs/settings/properties/defaultTimeInForce" },
+        "telegramButtons": { "$ref": "#/$defs/settings/properties/telegramButtons" },
+        "telegramConfirm": { "$ref": "#/$defs/settings/properties/telegramConfirm" },
+        "telegramTopicsClosed": { "$ref": "#/$defs/settings/properties/telegramTopicsClosed" },
+        "notifyManual": { "$ref": "#/$defs/settings/properties/notifyManual" },
+        "notifyArrivals": { "$ref": "notify-settings.schema.json#/properties/notifyArrivals" },
+        "notifyArrivalsOff": { "$ref": "notify-settings.schema.json#/properties/notifyArrivalsOff" },
+        "notifyOutside": { "$ref": "#/$defs/settings/properties/notifyOutside" },
+        "notifyBotDefaults": { "$ref": "#/$defs/settings/properties/notifyBotDefaults" },
+        "setupClosed": { "$ref": "#/$defs/settings/properties/setupClosed" },
+        "setupFoldedKinds": { "$ref": "#/$defs/settings/properties/setupFoldedKinds" },
+        "setupFoldedSteps": { "$ref": "#/$defs/settings/properties/setupFoldedSteps" },
+        "newsCard": { "$ref": "#/$defs/settings/properties/newsCard" },
+        "reports": { "$ref": "#/$defs/settings/properties/reports" },
+        "stopCustody": { "$ref": "#/$defs/settings/properties/stopCustody" },
+        "nativeStops": { "$ref": "#/$defs/settings/properties/nativeStops" },
+        "profile": { "$ref": "#/$defs/settings/properties/profile" },
+        "liquidationAlert": { "$ref": "#/$defs/settings/properties/liquidationAlert" },
+        "liquidationAlertPct": { "$ref": "#/$defs/settings/properties/liquidationAlertPct" },
+        "bracketReduceOnly": { "$ref": "#/$defs/settings/properties/bracketReduceOnly" },
+        "baseCurrency": { "$ref": "#/$defs/settings/properties/baseCurrency" },
+        "language": { "$ref": "#/$defs/settings/properties/language" },
+        "keepAwake": { "$ref": "#/$defs/settings/properties/keepAwake" },
+        "network": { "$ref": "#/$defs/settings/properties/network" },
+        "localPasskey": { "$ref": "#/$defs/settings/properties/localPasskey" },
+        "proxy": { "$ref": "#/$defs/settings/properties/proxy" },
+        "logsMaxMb": { "$ref": "#/$defs/settings/properties/logsMaxMb" },
+        "solanaAutoTopUp": { "$ref": "#/$defs/settings/properties/solanaAutoTopUp" },
+        "solanaTopUpSol": { "$ref": "#/$defs/settings/properties/solanaTopUpSol" }
+      }
+    },
     "note": {
-      "description": "POST /api/v1/notes (added with P16, 0007 d22): your note on one order (`order:<id>`, the id its row keeps across a change) or one position (`position:<sourceId>:<instrument>`), plain text of at most 500 characters; empty text removes it. A bot's note is the bot's own (its name and note). A person's only. 200 {}.",
+      "description": "POST /api/v1/notes (added with P16, 0007 d22): your note on one order (`order:<id>`, the id its row keeps across a change) or one position (`position:<sourceId>:<instrument>`), plain text of at most 500 characters; empty text removes it. An order's take-profits, stop-loss and rest sends share their order's note: write it under the order's subject (0007 amendment 13 d4). A bot's note is the bot's own (its name and note). A person's only. 200 {}.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -1962,6 +2435,10 @@
             "coins"
           ],
           "properties": {
+            "estimated": {
+              "description": "0042 A6: true for a current-value estimate where wallet history has no recorded base; absent means recorded. Never a zero opening balance or persisted daily snapshot.",
+              "const": true
+            },
             "at": {
               "type": "integer"
             },
@@ -1987,9 +2464,18 @@
                   },
                   "value": {
                     "$ref": "#/$defs/decimal"
+                  },
+                  "since": {
+                    "description": "Added with 0003a amendment 2: a coin whose figure became the coin held at the update (coinsHeldSince) and whose base is older takes as its base the account's first point after it, at this moment (ms); null: no such point yet, the coin's start is not recorded. Absent: the base's own moment.",
+                    "type": ["integer", "null"]
                   }
                 }
               }
+            },
+            "account": {
+              "description": "Added with 0003a amendment 2: the account's own value at the base, its equity in USD (the open positions' PnL included), where the account's and the Total's change start: the portfolio history's point at that moment, else that day's coins as stored. Absent on older answers: the coins' sum.",
+              "type": "object", "additionalProperties": false, "required": ["at", "usd"],
+              "properties": { "at": { "type": "integer" }, "usd": { "$ref": "#/$defs/decimal" } }
             }
           }
         },
@@ -2003,7 +2489,7 @@
       "type": "object", "additionalProperties": false, "required": ["accounts", "pnl"],
       "properties": {
         "assets": {
-          "description": "0056: registry identities or venue-scoped exchange assets; values sum each holding at its own venue price. Missing prices retain amounts and contribute zero. Absent on older runtimes.",
+          "description": "0056: registry identities or venue-scoped exchange assets; values sum each holding at its own venue price. Missing prices retain amounts and contribute zero. Since 0003a amendment 2 (2026-11-19) amount and value are the coins held, which move only when money moves into or out of the coin, never with an open position's price (before, a futures coin gave the exchange's equity); the open positions' part is `accounts[].open`. Absent on older runtimes.",
           "type": "array",
           "items": {
             "type": "object",
@@ -2034,7 +2520,20 @@
               "name": {
                 "type": "string"
               },
+              "evidence": {
+                "description": "0068 d12 (additive; absent on older runtimes): how this coin's codes were found to be one coin: correction (goodcryptoX's reviewed list), contract (the same contract on the same chain), price (the exchanges' prices agree), ticker (the same ticker on curated exchanges, no price to compare yet), own (one exchange's code alone).",
+                "enum": ["correction", "contract", "price", "ticker", "own"]
+              },
+              "confirmed": {
+                "description": "0068 d12 (additive; absent on older runtimes): false while a join rests on the ticker alone, with no price or name to confirm it.",
+                "type": "boolean"
+              },
+              "kind": {
+                "description": "0068 amendment 1 d4.4 (additive; absent on older runtimes): crypto, or what a company's or a fund's tokens follow (stock, ETF, pre-IPO company, index, yield, currency pair, commodity).",
+                "enum": ["crypto", "stock", "ETF", "pre-IPO company", "index", "yield", "currency pair", "commodity"]
+              },
               "amount": {
+                "description": "In the coin's own units: each holding's amount times its per, summed. Null for a value-only wallet, and where the holdings' prices per unit of the coin are more than twice apart (the sum has no meaning). Size an order from a holding, never from an asset's amount.",
                 "type": [
                   "string",
                   "null"
@@ -2076,6 +2575,10 @@
                         "null"
                       ]
                     },
+                    "per": {
+                      "description": "0068 amendment 1 d4.4 (additive; absent on older runtimes): how many units of the asset one unit of this code is, a decimal string (\"1\" where the code is the coin itself). `amount` stays in the code's own units, as the exchange holds it.",
+                      "type": "string"
+                    },
                     "price": {
                       "type": "string"
                     },
@@ -2084,10 +2587,47 @@
                     },
                     "unpriced": {
                       "type": "boolean"
+                    },
+                    "hidden": {
+                      "description": "0067 d15 (additive; absent: the holding counts): why the holding counts nothing in the Total: you (you hid it), scam, lowLiquidity (no real market and not bought with this wallet), frozen, noPrice, dust (under 0.10 USD), unjudged (not judged yet). `value` is then 0; `amount` and `price` stay the venue's.",
+                      "enum": ["you", "scam", "lowLiquidity", "frozen", "noPrice", "dust", "unjudged"]
+                    },
+                    "factor": {
+                      "description": "0067 d15 (additive; absent: 1): what a sale would get for the holding against its listed price, a decimal string; `value` counts the units it covers at that factor.",
+                      "type": "string"
+                    },
+                    "pending": {
+                      "description": "0067 d15 (additive; absent: none): the units whose value waits for a sale quote, a positive decimal string; `value` counts only the rest.",
+                      "type": "string"
+                    },
+                    "hiddenValue": {
+                      "description": "0067 d15 (additive): what a Dust holding or one you hid would count, in USD; absent on other hidden holdings. Never part of the Total.",
+                      "type": "string"
+                    },
+                    "from": {
+                      "description": "0068 slice 2 (additive; absent: from the start): when the listing this code names now began, in ms, where the exchange changed the code's contract. The holding's change over a period starts there, even under the same assetId.",
+                      "type": "integer",
+                      "minimum": 0
                     }
                   }
                 }
+              },
+              "hidden": {
+                "description": "0067 d15 (additive; absent: false): every holding of this coin is hidden, so `amount` and `value` are 0; each holding keeps its own amount and venue price.",
+                "const": true
               }
+            }
+          }
+        },
+        "last": {
+          "description": "Added with dashboard-load-40531 (MH 2026-12-04): by account id, each shown account's newest recorded point of the portfolio history: `at` its moment (ms), `usd` the account's value then, `coins` the coins it held then with their amounts and USD values, as recorded. An account never recorded has no entry. Served only to a request with `Prefer: gcx-recorded-first` (the Dashboard's), which is also answered within a second whatever a vault or staking read does; absent otherwise and on older runtimes, where the Dashboard waits for every account's fresh read, as before.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false, "required": ["at", "usd", "coins"],
+            "properties": {
+              "at": { "type": "integer" },
+              "usd": { "type": "string" },
+              "coins": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["token", "amount", "usd"], "properties": { "token": { "type": "string" }, "amount": { "type": "string" }, "usd": { "type": "string" } } } }
             }
           }
         },
@@ -2126,18 +2666,66 @@
             "partial"
           ],
           "properties": {
-            "percent": { "type": "object", "additionalProperties": false, "required": ["day", "week", "month", "allTime"], "properties": { "day": { "$ref": "#/$defs/startValue" }, "week": { "$ref": "#/$defs/startValue" }, "month": { "$ref": "#/$defs/startValue" }, "allTime": { "$ref": "#/$defs/startValue" } } },
+            "percent": { "deprecated": true, "type": "object", "additionalProperties": false, "required": ["day", "week", "month", "allTime"], "properties": { "day": { "$ref": "#/$defs/startValue" }, "week": { "$ref": "#/$defs/startValue" }, "month": { "$ref": "#/$defs/startValue" }, "allTime": { "$ref": "#/$defs/startValue" }, "ytd": { "description": "Added with 0066 d11, and the four years with its amendment: the window from its start (00:00 local on 1 January, or today's date 1, 2, 5 or 10 years back). Absent on older answers.", "$ref": "#/$defs/startValue" }, "year": { "$ref": "#/$defs/startValue" }, "twoYears": { "$ref": "#/$defs/startValue" }, "fiveYears": { "$ref": "#/$defs/startValue" }, "tenYears": { "$ref": "#/$defs/startValue" } } },
             "day": { "$ref": "#/$defs/startValue" }, "week": { "$ref": "#/$defs/startValue" }, "month": { "$ref": "#/$defs/startValue" }, "allTime": { "$ref": "#/$defs/startValue" },
+            "ytd": { "description": "Added with 0066 d11: the realised PnL since 1 January, 00:00 local time. Absent on older answers.", "$ref": "#/$defs/startValue" },
+            "year": { "description": "Added with 0066 d11's amendment: the realised PnL since today's date one year back, 00:00 local time (a window counts whole local days). A window longer than an account's record holds the whole record, as allTime does. Absent on older answers.", "$ref": "#/$defs/startValue" },
+            "twoYears": { "description": "Added with 0066 d11's amendment: as year, two years back. Absent on older answers.", "$ref": "#/$defs/startValue" },
+            "fiveYears": { "description": "Added with 0066 d11's amendment: as year, five years back. Absent on older answers.", "$ref": "#/$defs/startValue" },
+            "tenYears": { "description": "Added with 0066 d11's amendment: as year, ten years back. Absent on older answers.", "$ref": "#/$defs/startValue" },
             "since": { "oneOf": [{ "type": "object", "additionalProperties": false, "required": ["at", "value"], "properties": { "at": { "type": "integer" }, "value": { "type": "string", "pattern": "^-?(0|[1-9]\\d*)(\\.\\d*[1-9])?$" } } }, { "type": "null" }] },
             "partial": { "type": "object", "additionalProperties": false, "required": ["ok", "of"], "properties": { "ok": { "type": "integer", "minimum": 0 }, "of": { "type": "integer", "minimum": 0 }, "reading": { "description": "Added with 0007 Amendment 8: the counted accounts still reading their past trades. Always 0 from 0007 Amendment 11: nothing before an account's connection is read. Absent on older answers.", "type": "integer", "minimum": 0 } } },
             "from": { "description": "Added with 0007 Amendment 8: the latest start of a hole the exchange could no longer serve (ms; Hyperliquid's 10,000 fills); a window starting before it counts since it. Null when every record is whole; absent on older answers.", "oneOf": [{ "type": "integer" }, { "type": "null" }] },
-            "percentSince": { "description": "Added with 0007 Amendment 8: a window whose first sample is more than 15 minutes after its start, that sample's time (ms); its percentage counts since it.", "type": "object", "additionalProperties": false, "properties": { "day": { "type": "integer" }, "week": { "type": "integer" }, "month": { "type": "integer" } } },
-            "percentOut": { "description": "Added with 0007 Amendment 8: the counted accounts not in the percentage (in portfolio margin, or with no samples of their own; 0007 Amendment 11); their amounts are counted.", "type": "array", "items": { "type": "string" } }
+            "percentSince": { "description": "Added with 0007 Amendment 8: a window whose first sample is more than 15 minutes after its start, that sample's time (ms); its percentage counts since it.", "type": "object", "additionalProperties": false, "properties": { "day": { "type": "integer" }, "week": { "type": "integer" }, "month": { "type": "integer" }, "ytd": { "description": "Added with 0066 d11; the four years with its amendment.", "type": "integer" }, "year": { "type": "integer" }, "twoYears": { "type": "integer" }, "fiveYears": { "type": "integer" }, "tenYears": { "type": "integer" } } },
+            "percentOut": { "description": "Added with 0007 Amendment 8: the counted accounts not in the percentage (in portfolio margin, or with no samples of their own; 0007 Amendment 11); their amounts are counted.", "type": "array", "items": { "type": "string" } },
+            "coverage": {
+              "description": "Optional on older runtimes. Included local wallet sources only; history stays incomplete from connection. missingBasis/missingCosts count economic events with unresolved basis/cost valuations; cashflows count retained outside transfers, never profit. Freshness remains partial.ok. A key sees only allowed sources. Percentages are null while a counted local wallet has no comparable return series.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sourceId",
+                  "venue",
+                  "connectedAt",
+                  "history",
+                  "missingBasis",
+                  "missingCosts",
+                  "cashflows"
+                ],
+                "properties": {
+                  "sourceId": {
+                    "type": "string"
+                  },
+                  "venue": {
+                    "const": "solana"
+                  },
+                  "connectedAt": {
+                    "type": "integer"
+                  },
+                  "history": {
+                    "const": "incomplete"
+                  },
+                  "missingBasis": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "missingCosts": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "cashflows": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
           }
         },
         "accounts": {
           "type": "array",
-          "items": { "type": "object", "additionalProperties": false, "required": ["sourceId"], "properties": { "connected": { "description": "Added with 0007 Amendment 11: the moment the account's PnL counts from, its first connection to goodcryptoX (ms). Absent on older answers.", "type": "integer" }, "vaults": { "$ref": "#/$defs/startValue" }, "led": { "description": "Added with 757 (b): of vaults, the USDC equity in vaults the account leads, which are never part of its balances; a failed read retains its last value (null before its first success); absent on older answers.", "$ref": "#/$defs/startValue" }, "staked": { "$ref": "#/$defs/startValue" }, "states": { "description": "Optional holdings read states; a failed read retains its last value, or null before its first success. Absent means live for present values.", "type": "object", "additionalProperties": false, "properties": { "vaults": { "enum": ["live", "stale", "unread"] }, "led": { "enum": ["live", "stale", "unread"] }, "staked": { "enum": ["live", "stale", "unread"] } } }, "sourceId": { "type": "string" } } }
+          "items": { "type": "object", "additionalProperties": false, "required": ["sourceId"], "properties": { "connected": { "description": "Added with 0007 Amendment 11: the moment the account's PnL counts from, its first connection to goodcryptoX (ms). Absent on older answers.", "type": "integer" }, "vaults": { "$ref": "#/$defs/startValue" }, "led": { "description": "Added with 757 (b): of vaults, the USDC equity in vaults the account leads, which are never part of its balances; a failed read is null (0013 amendment 9 N2); absent on older answers.", "$ref": "#/$defs/startValue" }, "staked": { "$ref": "#/$defs/startValue" }, "holdingsKey": { "description": "Added with 0013 amendment 9 W5: the Hyperliquid account's Perp cash and Spot amounts, as one opaque key, that vaults, led and staked were read beside; a balances frame with another key is not current with them. Absent: not keyed.", "type": "string" }, "open": { "description": "Added with 0003a amendment 2: the account's open part in USD, its open positions' unrealised PnL (and a Bybit option's value) beside the coins held, so the Total is the sum of assets[].value and of these. Absent: the account has no balance rows yet.", "$ref": "#/$defs/decimal" }, "states": { "description": "Optional holdings read states; a failed read is null with its state unread (0013 amendment 9 N2). Absent means live for present values.", "type": "object", "additionalProperties": false, "properties": { "vaults": { "enum": ["live", "stale", "unread"] }, "led": { "enum": ["live", "stale", "unread"] }, "staked": { "enum": ["live", "stale", "unread"] } } }, "sourceId": { "type": "string" } } }
         },
         "snapshots": {
           "description": "Added with 757 (d): by account id, each period's base from the runtime's daily snapshots (one a day of each account: each coin's amount and value in USD, at the day's first Dashboard view in which the account's value is wholly known). The base is the snapshot nearest the period's start (24 hours, 7 days and 30 days back; all time: the first snapshot); `whole` when it lies within half a day of that start, an hour for 24 hours (all time: never), else the change counts since `at`. Null: the account has no snapshot yet. Absent on older answers.",
@@ -2163,7 +2751,12 @@
               },
               "allTime": {
                 "$ref": "#/$defs/snapshotBase"
-              }
+              },
+              "ytd": { "description": "Added with 0066 d11, the four years with its amendment: the snapshot nearest 00:00 local on the window's first date (1 January, or today's date 1, 2, 5 or 10 years back), whole within half a day of it. Absent on older answers.", "$ref": "#/$defs/snapshotBase" },
+              "year": { "$ref": "#/$defs/snapshotBase" },
+              "twoYears": { "$ref": "#/$defs/snapshotBase" },
+              "fiveYears": { "$ref": "#/$defs/snapshotBase" },
+              "tenYears": { "$ref": "#/$defs/snapshotBase" }
             }
           }
         }
@@ -2468,6 +3061,10 @@
           "minimum": 0,
           "description": "Actual installed build transition time in milliseconds; absent on older installs"
         },
+        "updatedFrom": {
+          "type": "string",
+          "description": "Added by 0008 amendment 5 d7: the build stamp that ran before this one (install.json installedFrom, written with installedAt); absent on a first install, an install from before this field and an older runtime"
+        },
         "dataFolder": {
           "type": "string"
         },
@@ -2539,7 +3136,7 @@
         },
         "laptop": {
           "type": "boolean",
-          "description": "Added with 0044 amendment 2: this installation runs on a laptop (macOS: an internal battery; Windows: a portable chassis or a battery; Linux: a portable chassis or a system battery; never in Docker), read once at the start, false until it answers or when the read fails. The Home network card's warning line. Absent from older runtimes means false."
+          "description": "Added with 0044 amendment 2: this installation runs on a laptop (macOS: an internal battery; Windows: a portable chassis or a battery; Linux: a portable chassis or a system battery; never in Docker), read once at the start, false when the read fails. Absent until the read has answered (a moment after the start; the `runtime` topic's frame carries it as soon as it does) and from older runtimes: absent reads false. The Home network card's warning line and the Dashboard's Move to another machine card."
         },
         "programRelay": {
           "$ref": "program-device.schema.json#/$defs/target",
@@ -2593,6 +3190,14 @@
               "minimum": 0
             }
           }
+        },
+        "walletStore": {
+          "enum": [
+            "none",
+            "locked",
+            "ready"
+          ],
+          "description": "Wallet key-store setup/unlock state; omitted by older runtimes"
         }
       }
     },
@@ -2620,6 +3225,24 @@
         }
       },
       "description": "Instrument ids per venue id."
+    },
+    "coinIdsPerVenue": {
+      "type": "object",
+      "maxProperties": 32,
+      "propertyNames": {
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "type": "array",
+        "maxItems": 1000,
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "description": "Starred coin ids per venue id, in the order they were starred: a venue id of 1 to 64 characters, at most 1,000 coin ids a venue, each at most 128 characters."
     },
     "demoBybitViewRequest": {
       "description": "Person session only. Transient, shared in this runtime, targeting by-main. Initial choice resets progress. Recovery and reset require the acknowledged positive safe-integer generation. Restart forgets it; last demo-topic release discards it. No stored Settings member, no MCP tool or access-key capability.",
@@ -2661,7 +3284,8 @@
                 "collateral",
                 "collateral-refused",
                 "collateral-unconfirmed",
-                "collateral-unread"
+                "collateral-unread",
+                "wallet-total"
               ]
             }
           }
@@ -2785,7 +3409,8 @@
                 "collateral",
                 "collateral-refused",
                 "collateral-unconfirmed",
-                "collateral-unread"
+                "collateral-unread",
+                "wallet-total"
               ]
             },
             "stage": {
@@ -2896,6 +3521,22 @@
         }
       }
     },
+    "solanaTopUpRefusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rejected",
+        "text"
+      ],
+      "properties": {
+        "rejected": {
+          "const": "solanaTopUpSol"
+        },
+        "text": {
+          "const": "Enter an amount in SOL, such as 0.02"
+        }
+      }
+    },
     "settingsPostRequest": {
       "description": "Optional demoBybitView is consumed separately from ordinary preferences. Absent: unchanged settings path and zero demo work. Scene-only: zero ordinary settings/backend/store/proxy/awake work. Invalid, unavailable or stale selection changes neither half. Invalid ordinary fields never change the scene. A valid mixed patch completes ordinary work first, preserving its acknowledgement/status/failures, then publishes the scene; no rollback across ordinary effects.",
       "type": "object",
@@ -2903,6 +3544,10 @@
       "properties": {
         "favorites": {
           "$ref": "#/$defs/idsPerVenue"
+        },
+        "coinFavorites": {
+          "$ref": "#/$defs/coinIdsPerVenue",
+          "description": "Starred coin ids per venue, in the person's order, a newly starred coin first. A venue never written reads goodcryptoX's starting coins (Solana: GOOD, SOL, USDC, USDT, WBTC); a written list, empty included, is kept. Pair favorites are unchanged."
         },
         "recents": {
           "$ref": "#/$defs/idsPerVenue"
@@ -2924,11 +3569,13 @@
             "null"
           ],
           "maxLength": 64,
-          "description": "Added with ruling 41: the Telegram bot (its @name) whose optional Turn on topics card the person closed. While it names the linked bot the card is closed (one row under the Telegram switches instead); another bot's card is open. A panel setting only: the runtime makes the topics whenever Threaded Mode turns on, closed or not. Absent reads as null: open."
+          "description": "Kept for compatibility; it has no effect. The runtime makes the topics whenever Threaded Mode turns on. A value written is kept and returned as written. Absent reads as null."
         },
         "notifyManual": {
           "$ref": "notify-settings.schema.json#/properties/notifyManual"
         },
+        "notifyArrivals": { "$ref": "notify-settings.schema.json#/properties/notifyArrivals" },
+        "notifyArrivalsOff": { "$ref": "notify-settings.schema.json#/properties/notifyArrivalsOff" },
         "notifyOutside": {
           "$ref": "notify-settings.schema.json#/properties/notifyOutside"
         },
@@ -2943,12 +3590,40 @@
               "bring",
               "agent",
               "move",
-              "freeVolume"
+              "freeVolume",
+              "helius"
             ]
           },
           "uniqueItems": true,
           "default": [],
           "description": "Dismissed Dashboard setup cards on this installation, shared by every device. Absent reads as an empty list."
+        },
+        "setupFoldedKinds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "default": 3,
+          "description": "How many kinds the Dashboard's setup ring had when its block was folded; a ring with more kinds shows the block open again until it is folded again. Absent reads 3."
+        },
+        "setupFoldedSteps": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "bring",
+              "agent",
+              "move",
+              "freeVolume",
+              "helius"
+            ]
+          },
+          "uniqueItems": true,
+          "default": [
+            "bring",
+            "agent",
+            "move",
+            "freeVolume"
+          ],
+          "description": "The optional Dashboard setup cards its block showed when it was folded; an optional card not among them shows the block open until it is folded again or that card is closed. Absent reads the optional cards before the Solana keys card: bring, agent, move, freeVolume."
         },
         "newsCard": {
           "enum": [
@@ -2970,9 +3645,22 @@
             }
           }
         },
+        "stopCustody": {
+          "type": "object",
+          "propertyNames": { "pattern": "^(hyperliquid|binance|bybit|bybit-eu|solana):(spot|futures)$" },
+          "additionalProperties": { "enum": ["venue", "internal"] },
+          "description": "Added 2026-11-20 (0004 amendment 5 d7): where the person last put a stop or take profit, per exchange and market (\"binance:futures\"): venue, the exchange holds it; internal, goodcryptoX does. Every order form starts from it and writes it; a key never written starts where the exchange's order works like goodcryptoX's (the exchange where it fires on the last price and holds nothing, else goodcryptoX). A write replaces the whole object. Absent reads as {}."
+        },
+        "stopCustodyPick": {
+          "type": "object",
+          "writeOnly": true,
+          "propertyNames": { "pattern": "^(hyperliquid|binance|bybit|bybit-eu|solana):(spot|futures)$" },
+          "additionalProperties": { "enum": ["venue", "internal"] },
+          "description": "Added 2026-11-20 (0004 amendment 5 d7): write only, never served. The keys sent are merged into stopCustody and every other key is kept, so two pages that each pick one exchange and market never erase each other's pick. Checked as stopCustody is."
+        },
         "nativeStops": {
           "type": "boolean",
-          "description": "Added in P12 (0004 d1): a perpetual's stop-loss with no trigger timeout rests on Hyperliquid as Hyperliquid's own stop order (it fires on the mark price, with Hyperliquid's own slippage); gcx still watches it. Off, the default: gcx watches the last price and sends the stop when it is reached. The panel saves true only after the person confirms the warning. Absent reads as false. An order keeps the choice it was placed with."
+          "description": "Deprecated: replaced by stopCustody; no effect. A value written is kept and returned as written. Absent reads as false."
         },
         "profile": {
           "type": "object",
@@ -3103,6 +3791,16 @@
           "minimum": 50,
           "description": "Added by decision 0020 amendment 1: Settings › Storage › Logs › at most … MB. The most the logs (`logs/`, a quarter) and the exchange traffic log (`wire/`, three quarters) take together, in MB (a million bytes); the oldest whole file goes first; applied at once and at each sweep. At least 50. Absent reads as 200."
         },
+        "solanaAutoTopUp": {
+          "type": "boolean",
+          "default": true,
+          "description": "0042 §8.3/§13.2 and amendment 3: the automatic SOL top-up, for Solana wallets only. Absent reads as true. On: when a wallet runs low on SOL for network fees, goodcryptoX buys it `solanaTopUpSol` SOL from its USDC or USDT, or from a little of the coin a swap sells; if the wallet has no SOL even for that purchase, goodcryptoX pays the purchase's network fee and takes it back from the SOL bought, plus 5% of that fee. Off: no automatic purchase; a low-SOL check warns before Send with Send anyway available, and a wallet without SOL cannot swap."
+        },
+        "solanaTopUpSol": {
+          "type": "string",
+          "default": "0.02",
+          "description": "The target amount for an automatic SOL top-up, written as a decimal string in SOL. Defaults to \"0.02\". The purchase may be larger when waiting orders need more, or smaller when spare funds are limited. Refused at the door with 422 {rejected: \"solanaTopUpSol\", text: \"Enter an amount in SOL, such as 0.02\"}, nothing stored: anything but a decimal text (a JSON number too), zero or negative, more than 9 decimal places, more than a lamport count (u64) holds. A space around it is dropped and the amount is kept without trailing zeros. The person's setting: an agent reads it with settings and tells the person to change it in Settings › Trading."
+        },
         "demoBybitView": {
           "$ref": "#/$defs/demoBybitViewRequest"
         }
@@ -3126,6 +3824,107 @@
         }
       },
       "additionalProperties": true
+    },
+    "walletStoreState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "walletStore"
+      ],
+      "properties": {
+        "walletStore": {
+          "enum": [
+            "none",
+            "locked",
+            "ready"
+          ]
+        }
+      }
+    },
+    "ammPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "An omitted field is unchanged; set updates only its named fields; unset removes explicit overrides. revision, when supplied, must match the current global revision.",
+      "properties": {
+        "set": {
+          "$ref": "#/$defs/ammOverrides"
+        },
+        "unset": {
+          "$ref": "#/$defs/ammUnset"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^\\d+$"
+        }
+      }
+    },
+    "ammOverrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "slippage": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+            },
+            {
+              "const": "auto"
+            }
+          ]
+        },
+        "broadcast": {
+          "enum": [
+            "priority",
+            "jito"
+          ]
+        },
+        "priority": {
+          "enum": [
+            "auto",
+            "medium",
+            "high",
+            "veryHigh"
+          ]
+        },
+        "maximumPrioritySol": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+        },
+        "tipSol": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+        },
+        "fallback": {
+          "type": "boolean",
+          "deprecated": true,
+          "description": "Deprecated (MH 2026-11-21): it governed Jupiter's managed route at 0.5%, which is now always the last resort; accepted, stored and read by nothing. Fallback routing is `titan`."
+        },
+        "priceProtection": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+        },
+        "titan": {
+          "type": "boolean",
+          "description": "Fallback routing (MH 2026-11-21): Titan as the second router, used only while a Titan key is saved. Default true, which follows the key: saving one turns it on; false keeps it off. `GET /api/v1/settings/dex/solana:mainnet` answers `titanKey` (whether a key is saved)."
+        }
+      }
+    },
+    "ammUnset": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "slippage",
+          "broadcast",
+          "priority",
+          "maximumPrioritySol",
+          "tipSol",
+          "fallback",
+          "priceProtection",
+          "titan"
+        ]
+      }
     }
   }
 }

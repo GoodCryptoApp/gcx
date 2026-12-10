@@ -36,3 +36,10 @@ A spot market buy given in the quote coin (**Max** included) is not warned: it i
 ## Not changed yet
 
 - The 10% is fixed for now; a setting comes later.
+
+
+## Solana swaps
+
+On Solana, a market order swaps one selected token for another through Jupiter. A buy entered as 100 USDC authorizes that input amount; the received CAT amount depends on execution. Spending 100 USDC for 9.9 CAT is one fill at an average of 100 ÷ 9.9, rather than an unfilled 0.1 CAT order: a swap that landed whole reads Filled, and a partial one only when the chain says it took less than you gave. For a buy entered in a quote amount, the order's `size` stays the estimate that amount buys at the reference price; for a sell it stays the base amount you asked to sell. `terminalOutcome` carries the chain's word, and the amount `filled` is the base coin: what came in on a buy, what was spent on a sell. A Stop Market or Trailing order waits in goodcryptoX and sends a swap when it fires.
+
+The default slippage tolerance is 15%. Priority broadcast uses medium priority with a maximum priority fee of 0.01 SOL. Jito's default tip is 0.001 SOL when that broadcast choice is configured. If a send's answer is lost, goodcryptoX reconciles its transaction before preparing a replacement; a restart retains the same protection.

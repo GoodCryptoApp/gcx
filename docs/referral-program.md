@@ -12,13 +12,13 @@ Settings › Referral program shows **all three codes** under **Invite friends**
 | 5% | 5% |
 | 10% | 0% |
 
-Your friend saves on goodcryptoX's trading fee. On Hyperliquid, a 5/5 code charges **0.028%** of the trade's value.
+With a 5/5 code, your friend pays **0.028%** of the trade's value on Hyperliquid and usually **0.28%** on Solana. Some Solana swaps require a **0.5%** fee, Jupiter's minimum for those swaps, with no referral discount. The swap details show the fee charged.
 
 Your friend pastes it under **Become a referral** and presses **Join**, which turns on once the field holds a code. goodcryptoX's server checks the code and the page says what your friend gets. If the server gives no answer, the page says "No confirmation. Try again", nothing is saved, and your friend presses Join again.
 
 An installation can join **one code**, permanently. Your own code is refused.
 
-You earn your code's share of the full goodcryptoX trading fee before discounts, and of your referrals' credit purchases. On Hyperliquid, a 5/5 code earns 0.15 USD per 10,000 traded. Spending credits earns no further share. Earnings come from what goodcryptoX actually receives: a trade that brings no fee, such as a spot buy on Hyperliquid, earns nothing, and buying credits with $GOOD earns nothing (the $GOOD used is burned). Existing partner earnings keep their agreed terms.
+You earn your code's share of the full goodcryptoX trading fee before discounts, and of your referrals' credit purchases. On Hyperliquid, a 5/5 code earns 0.15 USD per 10,000 traded. Spending credits earns no further share. Earnings come from what goodcryptoX actually receives: a trade that brings no fee, such as a spot buy on Hyperliquid, earns nothing, and buying credits with $GOOD earns nothing (the $GOOD used is burned). Bonus credits on a bigger payment earn no share: your share is of what was paid. Existing partner earnings keep their agreed terms.
 
 ## Request payout
 
@@ -78,9 +78,19 @@ If the page says “Your partner key is no longer valid. Ask goodcryptoX for a n
 
 On the goodcryptoX that holds your key, your own trades pay goodcryptoX's fee less your maximum (with a 50% key, half of it), from your next order on and while your key is valid, and the section says so: “You get 50% off the goodcryptoX fee”. No share is paid on them. If a code was joined on that goodcryptoX, before or after the key, its discount applies instead.
 
-What you earn is set by your agreement with goodcryptoX. Earnings come from what goodcryptoX actually receives: a trade that brings no fee, such as a spot buy on Hyperliquid, earns nothing, and buying credits with $GOOD earns nothing (the $GOOD used is burned). After your key is entered, request payout from the app as above. A partner whose key has not been entered is paid by hand under the existing agreement. With the payment goodcryptoX can send you the week's statement: per code, your users' trades, volume, goodcryptoX's fee and your share. It names none of your users' addresses. Its figures are in each market's own currency, which is USDC on most markets.
+What you earn is set by your agreement with goodcryptoX. Earnings come from what goodcryptoX actually receives: a trade that brings no fee, such as a spot buy on Hyperliquid, earns nothing, and buying credits with $GOOD earns nothing (the $GOOD used is burned). Bonus credits on a bigger payment earn no share: your share is of what was paid. After your key is entered, request payout from the app as above. A partner whose key has not been entered is paid by hand under the existing agreement. With the payment goodcryptoX can send you the week's statement: per code, your users' trades, volume, goodcryptoX's fee and your share. It names none of your users' addresses. Its figures are in each market's own currency, which is USDC on most markets.
 
 See the [privacy policy](legal/privacy.md) for what goodcryptoX records and sends.
+
+## Solana swap receipts
+
+Your share is based on goodcryptoX's full fee before your friend's discount. On a 1,000 USDC swap with a 5/5 code, your friend pays 2.80 USDC and you earn 0.15 USDC. A waived fee earns nothing.
+
+Verified earnings in SOL, USDC or USDT count toward your USD payout at their dollar value when recorded. Earnings in other coins don't count toward the payout. Neither does an earning we can't yet price or tie to your code; your friend's swap goes through either way. Swaps sent through Fallback routing and automatic SOL top-ups earn no share.
+
+Solana swaps never use credits or free volume. The [API reference](reference/runtime/api.md) describes the fee records.
+
+If you joined a referral or partner code, goodcryptoX sends our server your Solana wallet address, transaction signature, token addresses, authorized amount and fee details. We check the public transaction to calculate referral earnings. These records are separate from optional error reports and contain no wallet private key or signed transaction bytes. See the [Privacy policy](legal/privacy.md).
 
 ## Questions
 

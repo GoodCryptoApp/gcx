@@ -1,0 +1,484 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/solana-tools-api.schema.json",
+  "title": "Solana wallet tools",
+  "description": "Set or check the API keys for your Solana providers. Saved keys stay private.",
+  "$ref": "#/$defs/providerSave",
+  "$defs": {
+    "incidentCursor": {"oneOf": [{"type": "string", "maxLength": 192, "pattern": "^[A-Za-z0-9_-]+$"}, {"type": "null"}]},
+    "incidentAction": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["kind", "target"], "properties": {"kind": {"const": "add"}, "target": {"enum": ["helius", "alchemy", "jupiter", "titan", "coingecko", "jupiter-second", "titan-second"]}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "target", "what"], "properties": {"kind": {"const": "fix"}, "target": {"enum": ["helius", "alchemy", "jupiter", "coingecko"]}, "what": {"enum": ["key"]}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "target", "what"], "properties": {"kind": {"const": "fix"}, "target": {"enum": ["titan"]}, "what": {"enum": ["key", "plan", "turn-on"]}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "target", "what"], "properties": {"kind": {"const": "fix"}, "target": {"enum": ["custom-rpc"]}, "what": {"enum": ["address"]}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "target"], "properties": {"kind": {"const": "upgrade"}, "target": {"enum": ["jupiter", "titan", "coingecko"]}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "target"], "properties": {"kind": {"const": "wait"}, "target": {"enum": ["helius", "alchemy", "custom-rpc", "jupiter", "titan", "coingecko", "geckoterminal"]}}}]},
+    "nextStep": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["cause", "action"], "properties": {"cause": {"enum": ["p-busy", "p-silent", "p-limit", "p-reserve", "p-paced", "p-unknown", "o1", "o2", "o3", "v2-key", "v2-address", "setup-prices", "setup-orders", "order-wait", "wallet-public-limit", "chart-public-limit", "chart-keyed-limit", "rpc-trade-limit"]}, "action": {"$ref": "#/$defs/incidentAction"}, "provider": {"enum": ["jupiter", "helius", "alchemy", "custom-rpc", "public-rpc", "geckoterminal", "coingecko", "titan"]}}}, {"type": "null"}]},
+    "nextByJob": {"type": "object", "additionalProperties": false, "required": ["prices", "orders", "wallet", "charts"], "properties": {"prices": {"$ref": "#/$defs/nextStep"}, "orders": {"$ref": "#/$defs/nextStep"}, "wallet": {"$ref": "#/$defs/nextStep"}, "charts": {"$ref": "#/$defs/nextStep"}}},
+    "incidentRow": {"type": "object", "additionalProperties": false, "required": ["id", "family", "cause", "provider", "status", "since", "lastAt", "closedAt", "closeReason", "count", "countUnit", "countCapped", "onset", "next"], "properties": {"id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "family": {"enum": ["price", "order", "access"]}, "cause": {"enum": ["p-busy", "p-silent", "p-limit", "p-reserve", "p-paced", "p-unknown", "o1", "o2", "o3", "v2-key", "v2-address"]}, "provider": {"oneOf": [{"enum": ["jupiter", "helius", "alchemy", "custom-rpc", "public-rpc", "geckoterminal", "coingecko", "titan"]}, {"type": "null"}]}, "status": {"enum": ["active", "closed"]}, "since": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"}, "lastAt": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"}, "closedAt": {"oneOf": [{"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"}, {"type": "null"}]}, "closeReason": {"oneOf": [{"enum": ["price-recovered", "released", "cause-switched", "credential-retired", "quiet", "accepted", "day-ended"]}, {"type": "null"}]}, "count": {"type": "integer", "minimum": 0, "maximum": 2147483647}, "countUnit": {"enum": ["pairs", "attempts", "refusals"]}, "countCapped": {"type": "boolean"}, "onset": {"enum": ["recorded", "suppressed"]}, "next": {"$ref": "#/$defs/nextStep"}}, "allOf": [{"if": {"properties": {"status": {"const": "active"}}}, "then": {"properties": {"closedAt": {"type": "null"}, "closeReason": {"type": "null"}}}, "else": {"properties": {"closedAt": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"}, "closeReason": {"enum": ["price-recovered", "released", "cause-switched", "credential-retired", "quiet", "accepted", "day-ended"]}}}}, {"if": {"properties": {"cause": {"const": "p-unknown"}}}, "then": {"properties": {"provider": {"type": "null"}}}}, {"if": {"properties": {"cause": {"const": "v2-key"}}}, "then": {"properties": {"provider": {"enum": ["helius", "alchemy", "jupiter", "coingecko", "titan"]}}}}, {"if": {"properties": {"cause": {"const": "v2-address"}}}, "then": {"properties": {"provider": {"const": "custom-rpc"}}}}, {"if": {"properties": {"family": {"const": "price"}}}, "then": {"properties": {"cause": {"enum": ["p-busy", "p-silent", "p-limit", "p-reserve", "p-paced", "p-unknown"]}, "countUnit": {"const": "pairs"}}}}, {"if": {"properties": {"family": {"const": "order"}}}, "then": {"properties": {"cause": {"enum": ["o1", "o2", "o3"]}, "countUnit": {"const": "attempts"}}}}, {"if": {"properties": {"family": {"const": "access"}}}, "then": {"properties": {"cause": {"enum": ["v2-key", "v2-address"]}, "countUnit": {"const": "refusals"}}}}]},
+    "incidentPage": {"type": "object", "additionalProperties": false, "required": ["incidents", "nextCursor"], "properties": {"incidents": {"type": "array", "maxItems": 100, "items": {"$ref": "#/$defs/incidentRow"}}, "nextCursor": {"$ref": "#/$defs/incidentCursor"}}},
+    "wrapRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requestId", "sourceId", "direction", "amount"],
+      "properties": {
+        "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ticket": { "type": "string", "maxLength": 200, "pattern": "^t1\\.[0-9a-f]{32}\\.\\d{1,15}\\.[0-9a-f]{32}\\.[0-9a-f]{64}$" },
+        "sourceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "direction": { "enum": ["wrap", "unwrap"] },
+        "amount": { "type": "string", "pattern": "^(?=.*[1-9])[0-9]{1,20}(?:\\.[0-9]{1,9})?$" }
+      }
+    },
+    "wrapResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "direction", "amount", "state", "signature"],
+      "properties": {
+        "id": { "type": "string" },
+        "direction": { "enum": ["wrap", "unwrap"] },
+        "amount": { "type": "string" },
+        "state": { "enum": ["landed", "unknown"] },
+        "signature": { "type": "string" },
+        "gasLamports": { "type": "string", "pattern": "^[0-9]+$" },
+        "rentLamports": { "type": "string", "pattern": "^[0-9]+$" }
+      }
+    },
+    "providerSave": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "key"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "helius",
+            "jupiter",
+            "titan",
+            "coingecko",
+            "birdeye",
+            "solanatracker",
+            "codex",
+            "mobula"
+          ]
+        },
+        "key": {
+          "type": "string"
+        },
+        "anyway": {
+          "type": "boolean"
+        },
+        "remove": {
+          "type": "boolean"
+        }
+      },
+      "description": "A save (key, with anyway after a limited or unanswered check) or a removal (remove true with an empty key and no anyway), one a request (the second judge's finding 7).",
+      "if": {
+        "required": [
+          "remove"
+        ],
+        "properties": {
+          "remove": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 0
+          }
+        },
+        "not": {
+          "required": [
+            "anyway"
+          ]
+        }
+      }
+    },
+    "providerState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "helius",
+        "jupiter",
+        "titan",
+        "coingecko",
+        "birdeye",
+        "historyNext"
+      ],
+      "properties": {
+        "next": { "$ref": "#/$defs/nextByJob" },
+        "incidents": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/incidentRow" } },
+        "incidentsNextCursor": { "$ref": "#/$defs/incidentCursor" },
+        "helius": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "saved",
+            "checked"
+          ],
+          "properties": {
+            "saved": {
+              "type": "boolean"
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "state": {
+              "enum": [
+                "working",
+                "limit",
+                "key",
+                "silent",
+                "checking"
+              ]
+            }
+          },
+          "description": "Additive (0042 amendment 9 d3): state is the Helius key's node state (working, limit, key, silent or checking), absent from an older runtime and before the node list is written. Never the key"
+        },
+        "jupiter": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "saved",
+            "checked"
+          ],
+          "properties": {
+            "saved": {
+              "type": "boolean"
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "rates": {
+              "type": "object",
+              "description": "Observed quotas for the saved Jupiter key. Each bucket appears after an ordinary reply states its quota.",
+              "additionalProperties": false,
+              "properties": {
+                "main": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "requests",
+                    "windowMs"
+                  ],
+                  "properties": {
+                    "requests": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 999999
+                    },
+                    "windowMs": {
+                      "type": "integer",
+                      "enum": [
+                        10000,
+                        60000
+                      ]
+                    }
+                  }
+                },
+                "execute": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "requests",
+                    "windowMs"
+                  ],
+                  "properties": {
+                    "requests": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 999999
+                    },
+                    "windowMs": {
+                      "type": "integer",
+                      "enum": [
+                        1000
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "titan": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "saved",
+            "checked"
+          ],
+          "properties": {
+            "saved": {
+              "type": "boolean"
+            },
+            "checked": {
+              "type": "boolean"
+            }
+          }
+        },
+        "coingecko": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Additive (0042 amendment 8 §16): the CoinGecko key that GeckoTerminal's charts and pool reads take. plan: demo (the free key) or paid, as its check found it; null when saved without a check. refused: CoinGecko refused the saved key (invalid) or said its allowance is used up (limited) since the app started; the charts read keyless meanwhile and the key is tried again after an hour. Never the key",
+          "required": [
+            "saved",
+            "checked",
+            "plan",
+            "refused"
+          ],
+          "properties": {
+            "saved": {
+              "type": "boolean"
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "plan": {
+              "enum": [
+                "demo",
+                "paid",
+                null
+              ]
+            },
+            "refused": {
+              "enum": [
+                "invalid",
+                "limited",
+                null
+              ]
+            }
+          }
+        },
+        "birdeye": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Additive (0042 amendment 12 d15): the Birdeye key the chart's older history takes, past GeckoTerminal's six months. state, absent until the key has answered since the app started: working (it served candles), limit (its allowance is used up: set aside an hour, the chart ends where the last answer ended), key (Birdeye refused the key), plan (saved anyway after its check said its plan has no charts). Never the key",
+          "required": [
+            "saved",
+            "checked"
+          ],
+          "properties": {
+            "saved": {
+              "type": "boolean"
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "state": {
+              "enum": [
+                "working",
+                "limit",
+                "key",
+                "plan"
+              ]
+            }
+          }
+        },
+        "solanatracker": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Additive (0042 amendment 12 d15): the Solana Tracker key the chart's older history takes, after the services before it in the card's order. state as birdeye's. Never the key",
+          "required": [
+            "saved",
+            "checked"
+          ],
+          "properties": {
+            "saved": {
+              "type": "boolean"
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "state": {
+              "enum": [
+                "working",
+                "limit",
+                "key",
+                "plan"
+              ]
+            }
+          }
+        },
+        "codex": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Additive (0042 amendment 12 d15): the Codex key the chart's older history takes, after the services before it in the card's order. state as birdeye's. Never the key",
+          "required": [
+            "saved",
+            "checked"
+          ],
+          "properties": {
+            "saved": {
+              "type": "boolean"
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "state": {
+              "enum": [
+                "working",
+                "limit",
+                "key",
+                "plan"
+              ]
+            }
+          }
+        },
+        "mobula": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Additive (0042 amendment 12 d15): the Mobula key the chart's older history takes, after the services before it in the card's order. state as birdeye's. Never the key",
+          "required": [
+            "saved",
+            "checked"
+          ],
+          "properties": {
+            "saved": {
+              "type": "boolean"
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "state": {
+              "enum": [
+                "working",
+                "limit",
+                "key",
+                "plan"
+              ]
+            }
+          }
+        },
+        "historyNext": {
+          "description": "Additive (0042 amendment 12 d12): while a saved history key is used up, the first history service in the card's order with no key saved (the one to add next); null otherwise",
+          "enum": [
+            "birdeye",
+            "solanatracker",
+            "codex",
+            "mobula",
+            null
+          ]
+        },
+        "toAdd": {
+          "description": "Additive (0075 d9), absent from an older runtime: the keys Power up Solana shows to add, at most three, in the order Helius, Jupiter, CoinGecko, Titan, Birdeye, the suggested one first unless an unsaved Helius, Jupiter or CoinGecko key stands before it; never the custom RPC address",
+          "type": "array",
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "helius",
+              "jupiter",
+              "coingecko",
+              "titan",
+              "birdeye"
+            ]
+          }
+        },
+        "suggest": {
+          "description": "Additive (0075 d8, d9), absent from an older runtime: the key a real wait asks for (an order, a bot's price, a trading wallet's read or a chart's first frame held on the provider's own limit, or on its documented free limit while no key of it is saved), with what it waited on and when that was last seen; it stands until that key is saved or 24 hours after lastSeen; null otherwise",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "provider",
+                "waitingOn",
+                "lastSeen"
+              ],
+              "properties": {
+    "origin": {"enum": ["chart", "prices", "build"]},
+                "provider": {
+                  "enum": [
+                    "helius",
+                    "jupiter",
+                    "coingecko",
+                    "titan",
+                    "birdeye"
+                  ]
+                },
+                "waitingOn": {
+                  "enum": [
+                    "public-nodes",
+                    "geckoterminal",
+                    "helius",
+                    "jupiter",
+                    "coingecko",
+                    "titan",
+                    "birdeye"
+                  ]
+                },
+                "lastSeen": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "providerResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "saved",
+            "checked"
+          ],
+          "properties": {
+            "saved": {
+              "const": true
+            },
+            "checked": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "saved",
+            "code",
+            "saveAnyway"
+          ],
+          "properties": {
+            "saved": {
+              "const": false
+            },
+            "code": {
+              "enum": [
+                "invalid",
+                "limited",
+                "unavailable",
+                "plan"
+              ]
+            },
+            "saveAnyway": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "saved",
+            "removed"
+          ],
+          "properties": {
+            "saved": {
+              "const": false
+            },
+            "removed": {
+              "const": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

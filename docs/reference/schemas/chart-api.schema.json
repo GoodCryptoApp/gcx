@@ -2,41 +2,259 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/chart-api.schema.json",
   "title": "Chart API",
-  "description": "What the runtime serves the panel's chart (decision 0005 §1.4, 0006 §2.4): GET /api/v1/chart/config, GET /api/v1/chart/symbol/{instrumentId}, GET /api/v1/chart/candles?instrument=&resolution=&from=&to=&countBack=, and the forming bar on the panel socket topic candles/{instrument}/{resolution}. Prices and volumes are decimal strings, times epoch milliseconds. Mirrors src/panel/model/chart/candles.ts.",
+  "description": "What the runtime serves the panel's chart (decision 0005 \u00a71.4, 0006 \u00a72.4): GET /api/v1/chart/config, GET /api/v1/chart/symbol/{instrumentId}, GET /api/v1/chart/candles?instrument=&resolution=&from=&to=&countBack=, and the forming bar on the panel socket topic candles/{instrument}/{resolution}. Prices and volumes are decimal strings, times epoch milliseconds. Mirrors src/panel/model/chart/candles.ts. Solana adds pool-scoped identity, currency and provenance (0042 \u00a710); sampled volume is null. An AMM pair's chart has four views (0065 amendment 1): view= on the candles and the symbol, and on the panel socket the topic candles/{instrument}#{view}/{resolution} for a view other than coin-usd.",
   "$defs": {
     "candleTime": { "type": "integer", "minimum": 0, "maximum": 9007199254740991, "description": "Exact safe epoch milliseconds; planning clamps the range to the venue horizon and now." },
     "candleCount": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
     "candlesQuery": {
       "type": "object", "additionalProperties": false, "required": ["from", "to", "countBack"],
-      "properties": { "from": { "$ref": "#/$defs/candleTime" }, "to": { "$ref": "#/$defs/candleTime" }, "countBack": { "$ref": "#/$defs/candleCount" } }
+      "properties": { "sourceId": { "type": "string", "description": "Optional selected account; prices and candles still come from shared market data." }, "from": { "$ref": "#/$defs/candleTime" }, "to": { "$ref": "#/$defs/candleTime" }, "countBack": { "$ref": "#/$defs/candleCount" }, "view": { "$ref": "#/$defs/view" }, "measure": { "$ref": "#/$defs/measure" } }
     },
-    "decimal": { "type": "string", "pattern": "^-?(\\d+\\.?\\d*|\\.\\d+)$" },
+    "measure": { "enum": ["price", "market-cap"], "description": "Additive (0065 amendment 1 d16, d19): what a Solana pair's view that draws a coin in dollars draws. price: the price (the default when absent, the answer before market cap existed); market-cap: the view's dollar candles times its coin's supply as the coin's mint record states it today (else its circulating supply), the same figure for the whole history; volume stays in dollars. Only on a view that draws a coin in dollars (coin-usd and pay-usd; on a pair paid in USDC or USDT, pair, or pair-turned where the coin is the stablecoin): a market cap on a view that divides two coins is refused. A venue with no views answers 404." },
+    "view": { "enum": ["coin-usd", "pair", "pair-turned", "pay-usd"], "description": "An AMM pair's chart view. coin-usd (default) and pay-usd draw the respective coin in USD. pair draws the coin in the pay coin and pair-turned reverses it. Pair views divide two dollar series period by period unless USDC or USDT counts as one dollar, in which case they use only the other coin's dollar series, turned where applicable. Volume is in USD on every Solana view, including crossed views. A venue without views answers 404 to a view request." },
+    "historyRevision": { "type": "string", "minLength": 1, "description": "Opaque Solana history revision for this interval. Compare it for equality between a history read, a forming snapshot, and a revision update. When it changes, reread the range you hold with the same instrument, view, measure and interval. A correction or a runtime restart can change it. A correction to another Solana series at the same interval can also change it. Absent where the runtime does not report revisions." },
+    "candleUpdate": {
+      "description": "A forming bar or a Solana market-cap history revision sent when no forming bar is available.",
+      "oneOf": [
+        { "$ref": "#/$defs/bar" },
+        {
+          "type": "object",
+          "required": ["kind", "historyRevision"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "const": "historyRevision" },
+            "historyRevision": { "$ref": "#/$defs/historyRevision" }
+          }
+        }
+      ]
+    },
+    "decimal": { "type": "string", "pattern": "^-?(\\d+(?:\\.\\d*)?|\\.\\d+)$" },
     "resolution": { "enum": ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d", "3d", "1w", "1M"], "description": "The shared interval union. Each symbol declares its venue's own periods; Hyperliquid omits 6h. Binance spot's 1s chart remains held (0037 R6)." },
     "config": {
-      "type": "object", "additionalProperties": false, "required": ["resolutions"],
-      "properties": { "resolutions": { "type": "array", "items": { "$ref": "#/$defs/resolution" }, "minItems": 1 } }
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resolutions"
+      ],
+      "properties": {
+        "resolutions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/resolution"
+          },
+          "minItems": 1
+        }
+      }
     },
     "symbol": {
-      "description": "The instrument id is opaque (a HIP-3 id holds a colon). priceDecimals is 6 − szDecimals on Hyperliquid perps and 8 − szDecimals on spot, from the domain's precision rule; the chart's price scale is 10^priceDecimals.",
-      "type": "object", "additionalProperties": false, "required": ["instrumentId", "venue", "name", "description", "kind", "quote", "priceDecimals"],
+      "description": "Chart metadata for the instrument id, optional sourceId and requested view. The id is opaque and may contain colons. The chart's price scale is 10^priceDecimals. Hyperliquid uses 6 minus szDecimals on perps and 8 minus szDecimals on spot. Solana supplies 12 price decimals and the periods 1m, 5m, 15m, 1h, 4h, 12h and 1d. Read the symbol's resolutions before choosing an interval.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instrumentId",
+        "venue",
+        "name",
+        "description",
+        "kind",
+        "quote",
+        "priceDecimals"
+      ],
       "properties": {
-        "instrumentId": { "type": "string" }, "venue": { "type": "string" }, "name": { "type": "string" }, "description": { "type": "string" },
-        "kind": { "enum": ["perp", "spot"] }, "quote": { "type": "string" }, "priceDecimals": { "type": "integer", "minimum": 0, "maximum": 8 },
-        "resolutions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/resolution" }, "description": "Additive (0037 B4): this symbol's venue periods, including Binance 6h. Absent on older runtimes: use chart/config's periods. Stocks may declare only 5m, 1h, 1d, 1w and 1M; no historical availability is inferred." }
+        "instrumentId": {
+          "type": "string"
+        },
+        "venue": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "perp",
+            "spot"
+          ]
+        },
+        "quote": {
+          "type": "string"
+        },
+        "priceDecimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "resolutions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/resolution"
+          },
+          "description": "Additive (0037 B4): this symbol's venue periods, including Binance 6h. Absent on older runtimes: use chart/config's periods. Stocks may declare only 5m, 1h, 1d, 1w and 1M; no historical availability is inferred."
+        }
       }
     },
     "bar": {
-      "description": "One bar, opened at t. Also the data of a candles/{instrument}/{resolution} message (the forming bar).",
-      "type": "object", "additionalProperties": false, "required": ["t", "o", "h", "l", "c", "v"],
+      "description": "One bar, opened at t. Also the data of a candles/{instrument}/{resolution} message (the forming bar). The hover change in percent is 100 × (c − o) / o when o is nonzero, using the selected view and measure.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "t",
+        "o",
+        "h",
+        "l",
+        "c",
+        "v"
+      ],
       "properties": {
-        "t": { "type": "integer" }, "o": { "$ref": "#/$defs/decimal" }, "h": { "$ref": "#/$defs/decimal" }, "l": { "$ref": "#/$defs/decimal" },
-        "c": { "$ref": "#/$defs/decimal" }, "v": { "$ref": "#/$defs/decimal" }
-      }
+        "t": {
+          "type": "integer"
+        },
+        "o": {
+          "$ref": "#/$defs/decimal"
+        },
+        "h": {
+          "$ref": "#/$defs/decimal"
+        },
+        "l": {
+          "$ref": "#/$defs/decimal"
+        },
+        "c": {
+          "$ref": "#/$defs/decimal"
+        },
+        "v": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "provenance": {
+          "enum": [
+            "sampled",
+            "geckoterminal",
+            "crossed",
+            "birdeye",
+            "solanatracker",
+            "codex",
+            "mobula",
+            "unknown"
+          ],
+          "description": "On Solana, geckoterminal identifies a GeckoTerminal dollar candle and sampled denotes a bar updated from the live price. crossed denotes a pair view derived from the plotted dollar series. Older candles name the service that supplied them, with unknown for cached candles whose source was never recorded. Volume is null if unobserved. A volume of zero is an observed zero."
+        },
+        "currency": {
+          "enum": [
+            "usd",
+            "token"
+          ]
+        },
+        "check": {
+          "enum": ["as_traded", "shortened", "pending"],
+          "description": "The Solana candle check (0065 amendment 1a d31). as_traded means judged as drawn, shortened means confirmation reduced a wick, and pending means a check has not settled or the bar has not been judged. Pending candles may come back different. On a cross, pending takes precedence over shortened, and either source can supply that state. Older frames may omit the check."
+        },
+        "traded": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["high", "low"],
+          "description": "The original high and low where the chart drew different extremes and a corresponding pool candle exists. In the same units as h and l, including on inverse and market-cap views. Absent when those extremes are unknown or the bar was crossed from two pools.",
+          "properties": { "high": { "$ref": "#/$defs/decimal" }, "low": { "$ref": "#/$defs/decimal" } }
+        },
+        "historyRevision": { "$ref": "#/$defs/historyRevision", "description": "Present on Solana live frames. In a history response see the page's historyRevision." }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "v"
+            ],
+            "properties": {
+              "v": {
+                "type": "null"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "provenance"
+            ],
+            "properties": {
+              "provenance": {
+                "enum": ["sampled", "crossed"]
+              }
+            }
+          }
+        }
+      ]
     },
     "candles": {
-      "description": "Oldest first, no duplicate t. noData once the range lies beyond what the venue serves (its most recent 5,000 bars per interval).",
-      "type": "object", "additionalProperties": false, "required": ["bars", "noData"],
-      "properties": { "bars": { "type": "array", "items": { "$ref": "#/$defs/bar" } }, "noData": { "type": "boolean" } }
+      "description": "Oldest first, no duplicate t. noData reports that no bars are available for the requested range under the venue's history contract. Provider history reach depends on the venue. The reusable local window normally retains 5,000 closed bars per series; this is not a provider-history or response-size limit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bars",
+        "noData"
+      ],
+      "properties": {
+        "bars": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bar"
+          }
+        },
+        "noData": {
+          "type": "boolean"
+        },
+        "partial": {
+          "const": true,
+          "description": "The bars returned leave part of the requested range unanswered: the venue could not be read for it yet. Ask again for the whole range. Absent when the range is whole."
+        },
+        "identity": {
+          "type": "string"
+        },
+        "historyRevision": { "$ref": "#/$defs/historyRevision" },
+        "attribution": {
+          "const": "coingecko"
+        },
+        "volumeCurrency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The unit for v where known. Solana uses USD in every view and measure, including crossed views. A two-pool cross takes the base pool's volume. A pair view with USDC or USDT counting as one dollar takes the other pool's volume. Hyperliquid, Binance spot and USD-M and Bybit spot and linear use the base coin. Bybit inverse uses the quote coin and Binance COIN-M uses contracts. Absent or null where unknown."
+        },
+        "older": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Additive (0042 amendment 12 d11, d15), Solana only: the chart's history is not whole and a key would show more. add-key: no older-history key is saved; add: add the service `next`; check: every saved key is used up or refused. Absent when the history is whole, will go on, or the venue is not Solana.",
+          "required": ["state"],
+          "properties": { "state": { "enum": ["add-key", "add", "check"] }, "next": { "enum": ["birdeye", "solanatracker", "codex", "mobula"] } }
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "integer"
+              },
+              "to": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -28,6 +28,7 @@
           "trade.msgNoPrice",
           "trade.msgLimitBand",
           "trade.bracket.msgExpiryTooLong",
+          "error.NoLiquidity",
           "exits.msgBotRuns",
           "exits.msgBotPart"
         ]
@@ -47,19 +48,78 @@
             }
           ]
         },
-        "bracket": { "$ref": "order-command.schema.json#/$defs/bracket" },
+        "bracket": { "$ref": "order-command.schema.json#/$defs/orderBracket" },
+        "turned": { "$ref": "order-command.schema.json#/$defs/exitsTurned" },
+        "transferFees": { "$ref": "#/$defs/transferFeesChain", "description": "0087 Amendment 1: optional active pair transfer fees carried on attach for pure-domain Profit in coin sizing." },
         "overrides": { "$ref": "#/$defs/overrides" }
       }
     },
     "edit": {
-      "description": "Edit TP/SL: the whole block again. Targets are positional: target i of the block is take-profit i, filled ones included, in their place; a take-profit or stop-loss that was cancelled has left the block and is never made again unless sent as a new one. A filled target is never sent again; the rest are re-sized from what is still held. `bracket.reduceOnly` absent: an order's TP/SL keep what they have; sent: it wins; a position's keep the choice made at attach (MH 520).",
+      "description": "Edit TP/SL: the whole block again. Targets are positional: target i of the block is take-profit i, filled ones included, in their place; a take-profit or stop-loss that was cancelled has left the block and is never made again unless sent as a new one. A filled target is never sent again; the rest are re-sized from what is still held. `bracket.reduceOnly` absent: an order's TP/SL keep what they have; sent: it wins; a position's keep the choice made at attach (MH 520). `bracket.profitInCoin` absent with a take profit: the TP/SL keep the choice they have; `false` switches it off.",
       "type": "object", "additionalProperties": false, "required": ["requestId", "bracket", "overrides"],
-      "properties": { "requestId": { "$ref": "#/$defs/requestId" }, "bracket": { "$ref": "order-command.schema.json#/$defs/bracket" }, "overrides": { "$ref": "#/$defs/overrides" } }
+      "properties": { "requestId": { "$ref": "#/$defs/requestId" }, "bracket": { "$ref": "order-command.schema.json#/$defs/orderBracket" }, "turned": { "$ref": "order-command.schema.json#/$defs/exitsTurned" }, "transferFees": { "$ref": "#/$defs/transferFeesChain" }, "overrides": { "$ref": "#/$defs/overrides" } }
     },
     "cancel": {
       "description": "End every take-profit and stop-loss of these exits that is still working.",
       "type": "object", "additionalProperties": false, "required": ["requestId"],
       "properties": { "requestId": { "$ref": "#/$defs/requestId" } }
+    },
+    "coinFeeRate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pct", "max"],
+      "properties": {
+        "pct": { "type": "string", "pattern": "^(?:0|[1-9][0-9]?)(?:\\.[0-9]{1,2})?$|^100$" },
+        "max": { "type": "string", "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$" }
+      }
+    },
+    "coinFee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["buy", "sell", "capBinds"],
+      "properties": {
+        "buy": { "$ref": "#/$defs/coinFeeRate" },
+        "sell": { "$ref": "#/$defs/coinFeeRate" },
+        "pending": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["buy", "sell", "epoch", "at"],
+          "properties": {
+            "buy": { "$ref": "#/$defs/coinFeeRate" },
+            "sell": { "$ref": "#/$defs/coinFeeRate" },
+            "epoch": { "type": "integer", "minimum": 0 },
+            "at": { "type": "integer", "minimum": 0 },
+            "capBinds": { "type": "boolean" }
+          }
+        },
+        "canChange": { "type": "boolean" },
+        "capBinds": { "type": "boolean" }
+      }
+    },
+    "coinFeeSlot": {
+      "oneOf": [
+        { "$ref": "#/$defs/coinFee" },
+        { "enum": ["none", "reading", "unread"] }
+      ]
+    },
+    "coinFeePair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "quote"],
+      "properties": {
+        "base": { "$ref": "#/$defs/coinFeeSlot" },
+        "quote": { "$ref": "#/$defs/coinFeeSlot" }
+      }
+    },
+    "transferFeesChain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fees", "base", "quote"],
+      "properties": {
+        "fees": { "$ref": "#/$defs/coinFeePair" },
+        "base": { "type": "integer", "minimum": 0, "maximum": 255 },
+        "quote": { "type": "integer", "minimum": 0, "maximum": 255 }
+      }
     }
   }
 }

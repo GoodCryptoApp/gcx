@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/pulse.schema.json",
   "title": "Pulse",
-  "description": "One install's daily usage record (decision 0020 d16; RULINGS_FOR_MH section 21): one per install per UTC day, sent to our reports server through the same Worker, the same switch (reports.auto) and the same install reference as cases. Two closed shapes: the record (reports on) and the heartbeat (reports off: the install reference and the date, nothing else). Never a balance, an address, an order or gcx's version. Passes the last check of d4.5 like a case. Version 1; a new field is additive and optional and needs a schema addition, never a policy.",
+  "description": "One install's daily usage record (decision 0020 d16; RULINGS_FOR_MH section 21): one per install per UTC day, sent to our reports server through the same Worker, the same switch (reports.auto) and the same install reference as cases. Two closed shapes: the record (reports on) and the heartbeat (reports off: the install reference and the date, nothing else). Never a balance, an address, an order or a coin; build numbers only inside `limits` and the optional execution set-up. Passes the last check of d4.5 like a case. Version 1; a new field is additive and optional and needs a schema addition, never a policy.",
   "oneOf": [
     {
       "type": "object",
@@ -27,7 +27,59 @@
             "browser": { "enum": ["chrome", "safari", "firefox", "edge", "other"], "description": "The family of the browser that last opened the Dashboard that day, reduced at once from its User-Agent (the agent is never stored or sent); absent on a day the Dashboard did not open." }
           }
         },
+        "limits": { "$ref": "#/$defs/limits" },
+        "execution": { "$ref": "#/$defs/execution" },
         "keyStoreLocked": { "const": true, "description": "A start that day went on with gcx's key store not yet open (unlock-retry): its unlock was slow or failed. Optional, absent on a day every start opened it in time; under the same switch as the rest of the record, and sent only after the Worker's deploy that learns it." },
+        "solanaNodes": {
+          "description": "Anonymous Solana node totals for the UTC day, in calls, connections and decimal kilobytes",
+          "type": "array",
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["price", "trade", "other"],
+            "properties": {
+              "price": { "$ref": "#/$defs/nodeTotals" },
+              "trade": { "$ref": "#/$defs/nodeTotals" },
+              "other": { "$ref": "#/$defs/nodeTotals" }
+            }
+          }
+        },
+        "solanaWork": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["calls", "streams", "prices"],
+          "properties": {
+            "calls": {
+              "type": "array", "maxItems": 80, "uniqueItems": true,
+              "items": {
+                "type": "array", "minItems": 4, "items": false,
+                "prefixItems": [
+                  { "enum": ["helius", "own-node", "solana-public", "publicnode", "jupiter", "titan", "gecko", "other"] },
+                  { "enum": ["snapshot", "node-read", "partner", "minute", "five-minute", "reopened", "handoff", "send", "candidate", "mark", "landing", "read", "optional", "public", "setup", "price", "trading", "reference", "fallback", "other"] },
+                  { "enum": ["getMultipleAccounts", "getAccountInfo", "getTokenAccountsByOwner", "getGenesisHash", "getHealth", "getBalance", "getLatestBlockhash", "getBlockHeight", "getBlock", "getSlot", "getSupply", "getTransaction", "getSignatureStatuses", "getSignaturesForAddress", "getRecentPrioritizationFees", "getFeeForMessage", "minimumLedgerSlot", "isBlockhashValid", "simulateTransaction", "sendTransaction", "price", "tokens", "build", "order", "execute", "quote", "info", "429", "other"] },
+                  { "type": "integer", "minimum": 0, "maximum": 1000000000 }
+                ]
+              }
+            },
+            "streams": {
+              "type": "object",
+              "propertyNames": { "enum": ["price", "witness", "wallet", "tracking", "landing", "setup"] },
+              "additionalProperties": {
+                "type": "object", "additionalProperties": false, "required": ["connections", "kilobytes"],
+                "properties": {
+                  "connections": { "type": "integer", "minimum": 0, "maximum": 1000000000 },
+                  "kilobytes": { "type": "integer", "minimum": 0, "maximum": 1000000000 }
+                }
+              }
+            },
+            "prices": {
+              "type": "object",
+              "propertyNames": { "enum": ["streamed", "moved", "easedMinutes", "disagreements"] },
+              "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 1000000000 }
+            }
+          }
+        },
         "resources": {
           "type": "object",
           "additionalProperties": false,
@@ -48,35 +100,39 @@
             "additionalProperties": false,
             "required": ["venue", "live", "created"],
             "properties": {
-              "venue": { "type": "string", "pattern": "^[a-z0-9-]{1,32}$", "description": "hyperliquid today; solana and others when built." },
+              "venue": { "type": "string", "pattern": "^[a-z0-9-]{1,32}$", "description": "The venue the instrument id names: hyperliquid, binance or solana; others when built." },
               "live": { "type": "boolean", "description": "A bot ran or an order of gcx's rested on this venue at any moment of the day (active trader, wide)." },
               "created": { "type": "boolean", "description": "The person or their agent created a bot or an order on this venue that day; a bot's own orders do not count (active sender, narrow)." },
               "added": { "type": "integer", "minimum": 1, "maximum": 1000000, "description": "Accounts this installation connected on this venue that UTC day, including a removed account added again; never a key replacement or renewal. Optional, absent at zero and on older records; demo and testnet excluded." },
               "volume": {
                 "type": "array",
-                "maxItems": 8,
+                "maxItems": 64,
                 "description": "Per quote currency: the sum of price x size of the day's fills of orders gcx placed on this venue, summed with Dec, exact, fees excluded.",
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": ["quote", "amount"],
                   "properties": {
-                    "quote": { "type": "string", "pattern": "^[A-Z0-9]{1,16}$", "description": "The instruments' quote asset, e.g. USDC." },
-                    "amount": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }
+                    "quote": { "type": "string", "pattern": "^[\\p{L}\\p{N}\\p{Sc}._+-]{1,16}$", "description": "The instruments' quote asset, e.g. USDC." },
+                    "amount": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+                    "folded": { "const": true },
+                    "clipped": { "const": true }
                   }
                 }
               },
               "feeVolume": {
                 "type": "array",
-                "maxItems": 8,
+                "maxItems": 64,
                 "description": "Per quote currency: the part of volume whose fills carried gcx's builder fee (the venue charged it; a spot buy carries none), summed the same way. Optional, additive, added in the build that follows the reports server's deploy: absent on a day no fill carried it, and on a record from an older build, which says nothing about a split.",
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
                   "required": ["quote", "amount"],
                   "properties": {
-                    "quote": { "type": "string", "pattern": "^[A-Z0-9]{1,16}$", "description": "The instruments' quote asset, e.g. USDC." },
-                    "amount": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }
+                    "quote": { "type": "string", "pattern": "^[\\p{L}\\p{N}\\p{Sc}._+-]{1,16}$", "description": "The instruments' quote asset, e.g. USDC." },
+                    "amount": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+                    "folded": { "const": true },
+                    "clipped": { "const": true }
                   }
                 }
               },
@@ -93,14 +149,16 @@
                     "fills": { "type": "integer", "minimum": 1 },
                     "volume": {
                       "type": "array",
-                      "maxItems": 8,
+                      "maxItems": 64,
                       "items": {
                         "type": "object",
                         "additionalProperties": false,
                         "required": ["quote", "amount"],
                         "properties": {
-                          "quote": { "type": "string", "pattern": "^[A-Z0-9]{1,16}$" },
-                          "amount": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }
+                          "quote": { "type": "string", "pattern": "^[\\p{L}\\p{N}\\p{Sc}._+-]{1,16}$" },
+                          "amount": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+                          "folded": { "const": true },
+                          "clipped": { "const": true }
                         }
                       }
                     }
@@ -128,6 +186,669 @@
     }
   ],
   "$defs": {
+    "execution": {
+      "type": "object",
+      "description": "Optional coarse execution measurements for the UTC day. No order identities, price or amount fields, node addresses, URLs or pair names.",
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": [
+          "solana",
+          "hyperliquid",
+          "binance",
+          "bybit",
+          "bybit-eu"
+        ]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/executionVenue"
+      }
+    },
+    "executionVenue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ordersFired",
+        "waitCounts",
+        "errorSignatureCounts",
+        "setupCounts",
+        "timingMs",
+        "gapPct"
+      ],
+      "properties": {
+        "ordersFired": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "waitCounts": {
+          "type": "object",
+          "anyOf": [
+            {
+              "propertyNames": {
+                "enum": [
+                  "rpc-failover",
+                  "account-queue",
+                  "jupiter-titan-walk",
+                  "stream-quiet-fallback",
+                  "candle-close-seal",
+                  "watcher-poll-gap",
+                  "managed-signature-history",
+                  "balance-reconcile",
+                  "mark-blocks-candidate",
+                  "amm-exclusion-retry",
+                  "pre-send-backoff",
+                  "broadcast-ingress-walk",
+                  "sol-topup-tx",
+                  "sol-topup-check",
+                  "post-sim-anchor-chain",
+                  "cache-height-miss",
+                  "landing-read-proof",
+                  "route-account-reads",
+                  "fee-account-gate",
+                  "titan-route-preparation",
+                  "transaction-shape-retry",
+                  "route-fallback",
+                  "provider-admission",
+                  "manual-press-prelude",
+                  "dca-cycle-wake",
+                  "wallet-reconcile-cadence",
+                  "journal-sync-commit",
+                  "simulation-and-signing",
+                  "response-decode",
+                  "confirmation-finality"
+                ]
+              }
+            },
+            {
+              "propertyNames": {
+                "enum": [
+                  "quote-refused",
+                  "simulation",
+                  "provider",
+                  "unresolved",
+                  "retry",
+                  "resting"
+                ]
+              }
+            }
+          ],
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          }
+        },
+        "errorSignatureCounts": {
+          "type": "object",
+          "maxProperties": 24,
+          "propertyNames": {
+            "pattern": "^e[a-f0-9]{24}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          }
+        },
+        "setupCounts": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "$ref": "#/$defs/executionCohort"
+          }
+        },
+        "timingMs": {
+          "$ref": "#/$defs/executionTiming"
+        },
+        "gapPct": {
+          "$ref": "#/$defs/executionGap"
+        }
+      }
+    },
+    "executionCohort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "setup",
+        "ordersFired",
+        "timingMs",
+        "gapPct"
+      ],
+      "properties": {
+        "setup": {
+          "$ref": "#/$defs/executionSetup"
+        },
+        "ordersFired": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "timingMs": {
+          "$ref": "#/$defs/executionTiming"
+        },
+        "gapPct": {
+          "$ref": "#/$defs/executionGap"
+        }
+      }
+    },
+    "executionTiming": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "typical",
+        "worst",
+        "within2s",
+        "within5s",
+        "within10s",
+        "samples"
+      ],
+      "properties": {
+        "typical": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 31622400000
+        },
+        "worst": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 31622400000
+        },
+        "within2s": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "within5s": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "within10s": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        }
+      }
+    },
+    "executionGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "typical",
+        "worst",
+        "samples"
+      ],
+      "properties": {
+        "typical": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$"
+        },
+        "worst": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,6})?$"
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        }
+      }
+    },
+    "executionSetup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "providerTiers": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "jupiter": {
+              "enum": [
+                "keyless",
+                "free",
+                "paid"
+              ]
+            },
+            "pricing": {
+              "enum": [
+                "keyless",
+                "free",
+                "paid"
+              ]
+            },
+            "titan": {
+              "enum": [
+                "keyless",
+                "free",
+                "paid"
+              ]
+            }
+          }
+        },
+        "rpcSetup": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "public-only"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "own"
+                },
+                "kind": {
+                  "enum": [
+                    "helius",
+                    "quicknode",
+                    "triton",
+                    "alchemy",
+                    "drpc",
+                    "custom"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "broadcastMode": {
+          "enum": [
+            "plain",
+            "jito"
+          ]
+        },
+        "appVersion": {
+          "type": "string",
+          "pattern": "^(?:\\d{1,6}\\.){2}\\d{1,6}(?:-(?:alpha|beta|rc|dev)(?:[.-]\\d{1,8})?)?(?:\\+\\d{1,10})?$"
+        },
+        "hostKind": {
+          "enum": [
+            "computer",
+            "server",
+            "docker"
+          ]
+        }
+      }
+    },
+    "limits": {
+      "type": "object", "additionalProperties": false, "required": ["version", "calls"],
+      "description": "The providers' limits (decision 0020 amendment 4): for each service the app called that day (UTC) and each kind of request, with or without the person's own key, the requests made, each counted on the day its answer came or it failed; how many the service turned away for its own stated rate limit; the longest a request waited before it went out; how many waited over 5 s. Absent on a day nothing was counted, on a copy without a build number and on every older record: not measured, never zero. Never an address, a key, a coin, an account, an order or an id. The reports server stores it apart from the record (limits/<day>/<signer>.json, 30 days).",
+      "properties": {
+        "version": { "type": "string", "maxLength": 20, "pattern": "^\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}$", "description": "The gcx version of the run that first counted the day." },
+        "mixed": { "const": true, "description": "Another build of gcx counted part of the day too (an update that day): the day is whole, named by the build running at the day's end." },
+        "calls": {
+          "type": "array", "minItems": 1, "maxItems": 80, "description": "One entry a code with at least one request, sorted by code, each code once; past 80, the smallest fold into x.",
+          "items": {
+            "type": "array", "minItems": 5, "maxItems": 5, "items": false,
+            "prefixItems": [
+              { "$ref": "#/$defs/limitCode" },
+              { "type": "integer", "minimum": 1, "maximum": 20000000, "description": "sent: the attempts made, each retry one." },
+              { "type": "integer", "minimum": 0, "maximum": 20000000, "description": "refused: those the service answered with its own stated limit, at most sent." },
+              { "type": "integer", "minimum": 0, "maximum": 86400000, "description": "waitMs: the longest time, in ms, from a request's first ask to an attempt leaving (our gate's queue, our waits between retries, the earlier attempts)." },
+              { "type": "integer", "minimum": 0, "maximum": 20000000, "description": "over5s: the requests one of whose attempts left more than 5 s after the ask, each once, on the day of its first such attempt; above 0 only when waitMs is over 5000 (a request already counted the day before can wait over 5 s again with 0 here)." }
+            ]
+          }
+        }
+      }
+    },
+    "limitCode": {
+      "description": "A code: the service, the kind of request and whether the person's own key was used (src/domain/cases/limits.ts, LIMIT_CODES). A code is never removed or reused.",
+      "oneOf": [
+        {"const": "hw", "description": "hyperliquid write, no key"},
+        {"const": "hwk", "description": "hyperliquid write, with the person's own key"},
+        {"const": "hp", "description": "hyperliquid press, no key"},
+        {"const": "hpk", "description": "hyperliquid press, with the person's own key"},
+        {"const": "hv", "description": "hyperliquid view, no key"},
+        {"const": "hvk", "description": "hyperliquid view, with the person's own key"},
+        {"const": "hr", "description": "hyperliquid read, no key"},
+        {"const": "hrk", "description": "hyperliquid read, with the person's own key"},
+        {"const": "hb", "description": "hyperliquid backstop, no key"},
+        {"const": "hbk", "description": "hyperliquid backstop, with the person's own key"},
+        {"const": "hi", "description": "hyperliquid idle, no key"},
+        {"const": "hik", "description": "hyperliquid idle, with the person's own key"},
+        {"const": "hm", "description": "hyperliquid md, no key"},
+        {"const": "hmk", "description": "hyperliquid md, with the person's own key"},
+        {"const": "hl", "description": "hyperliquid list, no key"},
+        {"const": "hlk", "description": "hyperliquid list, with the person's own key"},
+        {"const": "hs", "description": "hyperliquid stream, no key"},
+        {"const": "hsk", "description": "hyperliquid stream, with the person's own key"},
+        {"const": "ha", "description": "hyperliquid artwork, no key"},
+        {"const": "hak", "description": "hyperliquid artwork, with the person's own key"},
+        {"const": "hz", "description": "hyperliquid other, no key"},
+        {"const": "hzk", "description": "hyperliquid other, with the person's own key"},
+        {"const": "bp", "description": "binance protective, no key"},
+        {"const": "bpk", "description": "binance protective, with the person's own key"},
+        {"const": "bo", "description": "binance order, no key"},
+        {"const": "bok", "description": "binance order, with the person's own key"},
+        {"const": "br", "description": "binance read, no key"},
+        {"const": "brk", "description": "binance read, with the person's own key"},
+        {"const": "bi", "description": "binance idle, no key"},
+        {"const": "bik", "description": "binance idle, with the person's own key"},
+        {"const": "ba", "description": "binance artwork, no key"},
+        {"const": "bak", "description": "binance artwork, with the person's own key"},
+        {"const": "bs", "description": "binance stream, no key"},
+        {"const": "bsk", "description": "binance stream, with the person's own key"},
+        {"const": "bz", "description": "binance other, no key"},
+        {"const": "bzk", "description": "binance other, with the person's own key"},
+        {"const": "yp", "description": "bybit protective, no key"},
+        {"const": "ypk", "description": "bybit protective, with the person's own key"},
+        {"const": "yo", "description": "bybit order, no key"},
+        {"const": "yok", "description": "bybit order, with the person's own key"},
+        {"const": "ye", "description": "bybit press, no key"},
+        {"const": "yek", "description": "bybit press, with the person's own key"},
+        {"const": "yv", "description": "bybit view, no key"},
+        {"const": "yvk", "description": "bybit view, with the person's own key"},
+        {"const": "yr", "description": "bybit read, no key"},
+        {"const": "yrk", "description": "bybit read, with the person's own key"},
+        {"const": "yi", "description": "bybit idle, no key"},
+        {"const": "yik", "description": "bybit idle, with the person's own key"},
+        {"const": "ys", "description": "bybit stream, no key"},
+        {"const": "ysk", "description": "bybit stream, with the person's own key"},
+        {"const": "yz", "description": "bybit other, no key"},
+        {"const": "yzk", "description": "bybit other, with the person's own key"},
+        {"const": "y1p", "description": "bybit-eu protective, no key"},
+        {"const": "y1pk", "description": "bybit-eu protective, with the person's own key"},
+        {"const": "y1o", "description": "bybit-eu order, no key"},
+        {"const": "y1ok", "description": "bybit-eu order, with the person's own key"},
+        {"const": "y1e", "description": "bybit-eu press, no key"},
+        {"const": "y1ek", "description": "bybit-eu press, with the person's own key"},
+        {"const": "y1v", "description": "bybit-eu view, no key"},
+        {"const": "y1vk", "description": "bybit-eu view, with the person's own key"},
+        {"const": "y1r", "description": "bybit-eu read, no key"},
+        {"const": "y1rk", "description": "bybit-eu read, with the person's own key"},
+        {"const": "y1i", "description": "bybit-eu idle, no key"},
+        {"const": "y1ik", "description": "bybit-eu idle, with the person's own key"},
+        {"const": "y1s", "description": "bybit-eu stream, no key"},
+        {"const": "y1sk", "description": "bybit-eu stream, with the person's own key"},
+        {"const": "y1z", "description": "bybit-eu other, no key"},
+        {"const": "y1zk", "description": "bybit-eu other, with the person's own key"},
+        {"const": "jp", "description": "jupiter protective, no key"},
+        {"const": "jpk", "description": "jupiter protective, with the person's own key"},
+        {"const": "js", "description": "jupiter send, no key"},
+        {"const": "jsk", "description": "jupiter send, with the person's own key"},
+        {"const": "jc", "description": "jupiter candidate, no key"},
+        {"const": "jck", "description": "jupiter candidate, with the person's own key"},
+        {"const": "jf", "description": "jupiter confirmation, no key"},
+        {"const": "jfk", "description": "jupiter confirmation, with the person's own key"},
+        {"const": "jq", "description": "jupiter required, no key"},
+        {"const": "jqk", "description": "jupiter required, with the person's own key"},
+        {"const": "jn", "description": "jupiter person, no key"},
+        {"const": "jnk", "description": "jupiter person, with the person's own key"},
+        {"const": "jr", "description": "jupiter reference, no key"},
+        {"const": "jrk", "description": "jupiter reference, with the person's own key"},
+        {"const": "jh", "description": "jupiter history, no key"},
+        {"const": "jhk", "description": "jupiter history, with the person's own key"},
+        {"const": "jo", "description": "jupiter optional, no key"},
+        {"const": "jok", "description": "jupiter optional, with the person's own key"},
+        {"const": "jz", "description": "jupiter other, no key"},
+        {"const": "jzk", "description": "jupiter other, with the person's own key"},
+        {"const": "tp", "description": "titan protective, no key"},
+        {"const": "tpk", "description": "titan protective, with the person's own key"},
+        {"const": "ts", "description": "titan send, no key"},
+        {"const": "tsk", "description": "titan send, with the person's own key"},
+        {"const": "tc", "description": "titan candidate, no key"},
+        {"const": "tck", "description": "titan candidate, with the person's own key"},
+        {"const": "tf", "description": "titan confirmation, no key"},
+        {"const": "tfk", "description": "titan confirmation, with the person's own key"},
+        {"const": "tq", "description": "titan required, no key"},
+        {"const": "tqk", "description": "titan required, with the person's own key"},
+        {"const": "tn", "description": "titan person, no key"},
+        {"const": "tnk", "description": "titan person, with the person's own key"},
+        {"const": "tr", "description": "titan reference, no key"},
+        {"const": "trk", "description": "titan reference, with the person's own key"},
+        {"const": "th", "description": "titan history, no key"},
+        {"const": "thk", "description": "titan history, with the person's own key"},
+        {"const": "to", "description": "titan optional, no key"},
+        {"const": "tok", "description": "titan optional, with the person's own key"},
+        {"const": "tz", "description": "titan other, no key"},
+        {"const": "tzk", "description": "titan other, with the person's own key"},
+        {"const": "gp", "description": "geckoterminal protective, no key"},
+        {"const": "gpk", "description": "geckoterminal protective, with the person's own key"},
+        {"const": "gs", "description": "geckoterminal send, no key"},
+        {"const": "gsk", "description": "geckoterminal send, with the person's own key"},
+        {"const": "gc", "description": "geckoterminal candidate, no key"},
+        {"const": "gck", "description": "geckoterminal candidate, with the person's own key"},
+        {"const": "gf", "description": "geckoterminal confirmation, no key"},
+        {"const": "gfk", "description": "geckoterminal confirmation, with the person's own key"},
+        {"const": "gq", "description": "geckoterminal required, no key"},
+        {"const": "gqk", "description": "geckoterminal required, with the person's own key"},
+        {"const": "gn", "description": "geckoterminal person, no key"},
+        {"const": "gnk", "description": "geckoterminal person, with the person's own key"},
+        {"const": "gr", "description": "geckoterminal reference, no key"},
+        {"const": "grk", "description": "geckoterminal reference, with the person's own key"},
+        {"const": "gh", "description": "geckoterminal history, no key"},
+        {"const": "ghk", "description": "geckoterminal history, with the person's own key"},
+        {"const": "go", "description": "geckoterminal optional, no key"},
+        {"const": "gok", "description": "geckoterminal optional, with the person's own key"},
+        {"const": "gz", "description": "geckoterminal other, no key"},
+        {"const": "gzk", "description": "geckoterminal other, with the person's own key"},
+        {"const": "cp", "description": "coingecko protective, no key"},
+        {"const": "cpk", "description": "coingecko protective, with the person's own key"},
+        {"const": "cs", "description": "coingecko send, no key"},
+        {"const": "csk", "description": "coingecko send, with the person's own key"},
+        {"const": "cc", "description": "coingecko candidate, no key"},
+        {"const": "cck", "description": "coingecko candidate, with the person's own key"},
+        {"const": "cf", "description": "coingecko confirmation, no key"},
+        {"const": "cfk", "description": "coingecko confirmation, with the person's own key"},
+        {"const": "cq", "description": "coingecko required, no key"},
+        {"const": "cqk", "description": "coingecko required, with the person's own key"},
+        {"const": "cn", "description": "coingecko person, no key"},
+        {"const": "cnk", "description": "coingecko person, with the person's own key"},
+        {"const": "cr", "description": "coingecko reference, no key"},
+        {"const": "crk", "description": "coingecko reference, with the person's own key"},
+        {"const": "ch", "description": "coingecko history, no key"},
+        {"const": "chk", "description": "coingecko history, with the person's own key"},
+        {"const": "co", "description": "coingecko optional, no key"},
+        {"const": "cok", "description": "coingecko optional, with the person's own key"},
+        {"const": "cz", "description": "coingecko other, no key"},
+        {"const": "czk", "description": "coingecko other, with the person's own key"},
+        {"const": "dp", "description": "dexscreener protective, no key"},
+        {"const": "dpk", "description": "dexscreener protective, with the person's own key"},
+        {"const": "ds", "description": "dexscreener send, no key"},
+        {"const": "dsk", "description": "dexscreener send, with the person's own key"},
+        {"const": "dc", "description": "dexscreener candidate, no key"},
+        {"const": "dck", "description": "dexscreener candidate, with the person's own key"},
+        {"const": "df", "description": "dexscreener confirmation, no key"},
+        {"const": "dfk", "description": "dexscreener confirmation, with the person's own key"},
+        {"const": "dq", "description": "dexscreener required, no key"},
+        {"const": "dqk", "description": "dexscreener required, with the person's own key"},
+        {"const": "dn", "description": "dexscreener person, no key"},
+        {"const": "dnk", "description": "dexscreener person, with the person's own key"},
+        {"const": "dr", "description": "dexscreener reference, no key"},
+        {"const": "drk", "description": "dexscreener reference, with the person's own key"},
+        {"const": "dh", "description": "dexscreener history, no key"},
+        {"const": "dhk", "description": "dexscreener history, with the person's own key"},
+        {"const": "do", "description": "dexscreener optional, no key"},
+        {"const": "dok", "description": "dexscreener optional, with the person's own key"},
+        {"const": "dz", "description": "dexscreener other, no key"},
+        {"const": "dzk", "description": "dexscreener other, with the person's own key"},
+        {"const": "mp", "description": "coinmarketcap protective, no key"},
+        {"const": "mpk", "description": "coinmarketcap protective, with the person's own key"},
+        {"const": "ms", "description": "coinmarketcap send, no key"},
+        {"const": "msk", "description": "coinmarketcap send, with the person's own key"},
+        {"const": "mc", "description": "coinmarketcap candidate, no key"},
+        {"const": "mck", "description": "coinmarketcap candidate, with the person's own key"},
+        {"const": "mf", "description": "coinmarketcap confirmation, no key"},
+        {"const": "mfk", "description": "coinmarketcap confirmation, with the person's own key"},
+        {"const": "mq", "description": "coinmarketcap required, no key"},
+        {"const": "mqk", "description": "coinmarketcap required, with the person's own key"},
+        {"const": "mn", "description": "coinmarketcap person, no key"},
+        {"const": "mnk", "description": "coinmarketcap person, with the person's own key"},
+        {"const": "mr", "description": "coinmarketcap reference, no key"},
+        {"const": "mrk", "description": "coinmarketcap reference, with the person's own key"},
+        {"const": "mh", "description": "coinmarketcap history, no key"},
+        {"const": "mhk", "description": "coinmarketcap history, with the person's own key"},
+        {"const": "mo", "description": "coinmarketcap optional, no key"},
+        {"const": "mok", "description": "coinmarketcap optional, with the person's own key"},
+        {"const": "mz", "description": "coinmarketcap other, no key"},
+        {"const": "mzk", "description": "coinmarketcap other, with the person's own key"},
+        {"const": "ns", "description": "node send, no key"},
+        {"const": "nsk", "description": "node send, with the person's own key"},
+        {"const": "nc", "description": "node candidate, no key"},
+        {"const": "nck", "description": "node candidate, with the person's own key"},
+        {"const": "nm", "description": "node mark, no key"},
+        {"const": "nmk", "description": "node mark, with the person's own key"},
+        {"const": "nr", "description": "node read, no key"},
+        {"const": "nrk", "description": "node read, with the person's own key"},
+        {"const": "no", "description": "node optional, no key"},
+        {"const": "nok", "description": "node optional, with the person's own key"},
+        {"const": "nw", "description": "node stream, no key"},
+        {"const": "nwk", "description": "node stream, with the person's own key"},
+        {"const": "nl", "description": "node solana, no key"},
+        {"const": "nlk", "description": "node solana, with the person's own key"},
+        {"const": "nz", "description": "node other, no key"},
+        {"const": "nzk", "description": "node other, with the person's own key"},
+        {"const": "ws", "description": "own-node send, no key"},
+        {"const": "wsk", "description": "own-node send, with the person's own key"},
+        {"const": "wc", "description": "own-node candidate, no key"},
+        {"const": "wck", "description": "own-node candidate, with the person's own key"},
+        {"const": "wm", "description": "own-node mark, no key"},
+        {"const": "wmk", "description": "own-node mark, with the person's own key"},
+        {"const": "wr", "description": "own-node read, no key"},
+        {"const": "wrk", "description": "own-node read, with the person's own key"},
+        {"const": "wo", "description": "own-node optional, no key"},
+        {"const": "wok", "description": "own-node optional, with the person's own key"},
+        {"const": "ww", "description": "own-node stream, no key"},
+        {"const": "wwk", "description": "own-node stream, with the person's own key"},
+        {"const": "wz", "description": "own-node other, no key"},
+        {"const": "wzk", "description": "own-node other, with the person's own key"},
+        {"const": "is", "description": "jito send, no key"},
+        {"const": "isk", "description": "jito send, with the person's own key"},
+        {"const": "iz", "description": "jito other, no key"},
+        {"const": "izk", "description": "jito other, with the person's own key"},
+        {"const": "kr", "description": "kyberswap route, no key"},
+        {"const": "krk", "description": "kyberswap route, with the person's own key"},
+        {"const": "kt", "description": "kyberswap tokens, no key"},
+        {"const": "ktk", "description": "kyberswap tokens, with the person's own key"},
+        {"const": "kp", "description": "kyberswap prices, no key"},
+        {"const": "kpk", "description": "kyberswap prices, with the person's own key"},
+        {"const": "kz", "description": "kyberswap other, no key"},
+        {"const": "kzk", "description": "kyberswap other, with the person's own key"},
+        {"const": "b1h", "description": "birdeye history, no key"},
+        {"const": "b1hk", "description": "birdeye history, with the person's own key"},
+        {"const": "b1c", "description": "birdeye check, no key"},
+        {"const": "b1ck", "description": "birdeye check, with the person's own key"},
+        {"const": "b1z", "description": "birdeye other, no key"},
+        {"const": "b1zk", "description": "birdeye other, with the person's own key"},
+        {"const": "s1h", "description": "solanatracker history, no key"},
+        {"const": "s1hk", "description": "solanatracker history, with the person's own key"},
+        {"const": "s1c", "description": "solanatracker check, no key"},
+        {"const": "s1ck", "description": "solanatracker check, with the person's own key"},
+        {"const": "s1r", "description": "solanatracker credits, no key"},
+        {"const": "s1rk", "description": "solanatracker credits, with the person's own key"},
+        {"const": "s1z", "description": "solanatracker other, no key"},
+        {"const": "s1zk", "description": "solanatracker other, with the person's own key"},
+        {"const": "c2h", "description": "codex history, no key"},
+        {"const": "c2hk", "description": "codex history, with the person's own key"},
+        {"const": "c2c", "description": "codex check, no key"},
+        {"const": "c2ck", "description": "codex check, with the person's own key"},
+        {"const": "c2p", "description": "codex pair, no key"},
+        {"const": "c2pk", "description": "codex pair, with the person's own key"},
+        {"const": "c2z", "description": "codex other, no key"},
+        {"const": "c2zk", "description": "codex other, with the person's own key"},
+        {"const": "m1h", "description": "mobula history, no key"},
+        {"const": "m1hk", "description": "mobula history, with the person's own key"},
+        {"const": "m1c", "description": "mobula check, no key"},
+        {"const": "m1ck", "description": "mobula check, with the person's own key"},
+        {"const": "m1z", "description": "mobula other, no key"},
+        {"const": "m1zk", "description": "mobula other, with the person's own key"},
+        {"const": "t1m", "description": "telegram message, no key"},
+        {"const": "t1mk", "description": "telegram message, with the person's own key"},
+        {"const": "t1p", "description": "telegram poll, no key"},
+        {"const": "t1pk", "description": "telegram poll, with the person's own key"},
+        {"const": "t1z", "description": "telegram other, no key"},
+        {"const": "t1zk", "description": "telegram other, with the person's own key"},
+        {"const": "fr", "description": "frankfurter rates, no key"},
+        {"const": "frk", "description": "frankfurter rates, with the person's own key"},
+        {"const": "fz", "description": "frankfurter other, no key"},
+        {"const": "fzk", "description": "frankfurter other, with the person's own key"},
+        {"const": "c1r", "description": "currency-api rates, no key"},
+        {"const": "c1rk", "description": "currency-api rates, with the person's own key"},
+        {"const": "c1z", "description": "currency-api other, no key"},
+        {"const": "c1zk", "description": "currency-api other, with the person's own key"},
+        {"const": "rf", "description": "rugcheck facts, no key"},
+        {"const": "rfk", "description": "rugcheck facts, with the person's own key"},
+        {"const": "rz", "description": "rugcheck other, no key"},
+        {"const": "rzk", "description": "rugcheck other, with the person's own key"},
+        {"const": "g1u", "description": "github updates, no key"},
+        {"const": "g1uk", "description": "github updates, with the person's own key"},
+        {"const": "g1z", "description": "github other, no key"},
+        {"const": "g1zk", "description": "github other, with the person's own key"},
+        {"const": "pe", "description": "public-nodes ethereum, no key"},
+        {"const": "pek", "description": "public-nodes ethereum, with the person's own key"},
+        {"const": "pa", "description": "public-nodes arbitrum, no key"},
+        {"const": "pak", "description": "public-nodes arbitrum, with the person's own key"},
+        {"const": "pb", "description": "public-nodes base, no key"},
+        {"const": "pbk", "description": "public-nodes base, with the person's own key"},
+        {"const": "po", "description": "public-nodes optimism, no key"},
+        {"const": "pok", "description": "public-nodes optimism, with the person's own key"},
+        {"const": "py", "description": "public-nodes polygon, no key"},
+        {"const": "pyk", "description": "public-nodes polygon, with the person's own key"},
+        {"const": "ps", "description": "public-nodes bsc, no key"},
+        {"const": "psk", "description": "public-nodes bsc, with the person's own key"},
+        {"const": "pv", "description": "public-nodes avalanche, no key"},
+        {"const": "pvk", "description": "public-nodes avalanche, with the person's own key"},
+        {"const": "pl", "description": "public-nodes solana, no key"},
+        {"const": "plk", "description": "public-nodes solana, with the person's own key"},
+        {"const": "pt", "description": "public-nodes tron, no key"},
+        {"const": "ptk", "description": "public-nodes tron, with the person's own key"},
+        {"const": "pz", "description": "public-nodes other, no key"},
+        {"const": "pzk", "description": "public-nodes other, with the person's own key"},
+        {"const": "t2r", "description": "trongrid read, no key"},
+        {"const": "t2rk", "description": "trongrid read, with the person's own key"},
+        {"const": "t2t", "description": "trongrid tron, no key"},
+        {"const": "t2tk", "description": "trongrid tron, with the person's own key"},
+        {"const": "t2z", "description": "trongrid other, no key"},
+        {"const": "t2zk", "description": "trongrid other, with the person's own key"},
+        {"const": "ai", "description": "artwork icon, no key"},
+        {"const": "aik", "description": "artwork icon, with the person's own key"},
+        {"const": "az", "description": "artwork other, no key"},
+        {"const": "azk", "description": "artwork other, with the person's own key"},
+        {"const": "oz", "description": "other other, no key"},
+        {"const": "ozk", "description": "other other, with the person's own key"},
+        {"const": "x", "description": "the folded remainder: the entries with the fewest requests past the 80th, summed, their longest wait the longest"}
+      ]
+    },
+    "nodeTotals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requests", "connections", "kilobytes"],
+      "properties": {
+        "requests": { "type": "integer", "minimum": 0, "maximum": 1000000000 },
+        "connections": { "type": "integer", "minimum": 0, "maximum": 1000000000 },
+        "kilobytes": { "type": "integer", "minimum": 0, "maximum": 1000000000 }
+      }
+    },
     "tier": { "enum": ["internal", "beta", "everyone"], "description": "The tier the copy says it is (0030 amendments 1 and 2), as case.schema.json header.tier, so a record from an internal tester is told from one that touches production. Optional: absent when the copy reads none; on the heartbeat too." },
     "install": { "type": "string", "pattern": "^[0-9a-f]{32}$", "description": "The install reference of case.schema.json header.install: the first 32 hex digits of SHA-256(\"gcx-case-install:\" + installId)." },
     "day": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "The UTC day the record covers." }

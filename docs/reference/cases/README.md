@@ -41,7 +41,7 @@ Unless you turn reports off (Settings › General › Reports to goodcryptoX), g
 | `trigger.kind` | What happened | About |
 |---|---|---|
 | `rejected` | The exchange refused an order, or goodcryptoX refused to send it (a coin not offered, a market order it could not price); `class` and `pattern` say which refusal ([the answers](errors.md)) | the order |
-| `unknown`, `not-placed` | an order's answer never came (and, two minutes on, it still needs you); the exchange proved it never placed it | the order |
+| `unknown`, `not-placed` | an order's result is not known and goodcryptoX cannot settle it by itself within two minutes; the exchange proved it never placed it (a swap goodcryptoX sends again on another route is not one) | the order |
 | `exchange-error` | a leverage or margin change, an external order's cancel or the referral line refused, with its class | the account |
 | `notify-alert`, `notify-page` | goodcryptoX sent you an alert or a page (`template`: which message) | the order, the bot, or goodcryptoX itself |
 | `journal-only` | goodcryptoX noted something it did not expect: an answer for a send it never made (`unknown-send`), a change to an order the exchange refused (`modify-rejected`), or a fill that carried no goodcryptoX fee where one was due (`fee-missing`: the first such fill of an account each UTC day; a buy on a spot market is not one) | the order |
@@ -50,9 +50,13 @@ Unless you turn reports off (Settings › General › Reports to goodcryptoX), g
 | `unreachable` | The exchange did not answer for two minutes | the account, or goodcryptoX itself |
 | `cut` | a price bound cut an order short: an immediate order filled only in part, or the rest sent again | the order |
 | `approval-error` | The exchange refused an approval your wallet signed (the API wallet, the builder fee) | the account |
+| `bot-stuck` | a bot is still Stopping or Launching five minutes after it began (`status`: which; `pattern`: the bot's kind and step) | the bot |
+| `own-connection` | this computer's own connection dropped: two or more unrelated services (exchanges and other services) did not answer at all within ten seconds of each other. One case for the drop; the reports those services' failures would have made (an exchange that did not answer for two minutes, a Solana request with no answer) are not made | goodcryptoX itself |
 
 **Joining.** The same kind, class (or reason) and pattern on the same order, bot or account joins the case while it is open: `trigger.occurrences` counts them. Of one kind, class and pattern, at most 20 cases are opened in a UTC day; past them an occurrence joins the day's last case as `trigger.more` (on one already sent, it is counted beside it in the list's `more`). A case closes 2 minutes after its last occurrence once none of its order's sends has an unknown outcome, or 30 minutes after it opened, and is then built with each row's sentence (`say`). A command the API refuses (a 422) opens no case; nor does a planned stop or update, or anything on a demo account. In `GET /api/v1/cases` a case still open has `sending: "collecting"`; a closed one waiting has `sending: "queued"` (sent by itself), `"off"` (closed while reports were off) or `"skipped"` (past the backlog of 500 or 50 MB): those last two go only when you press Send.
 
 **The daily usage record** is not a case: `GET /api/v1/usage` lists each one built (or, with reports off, the daily sign that goodcryptoX exists) with where it stands, and the random number that stands for your goodcryptoX ([pulse.schema.json](../schemas/pulse.schema.json)). Even with reports off, goodcryptoX tells us when one of its orders fills without our fee, once a day per account, without saying who you are.
 
 With reports on, each daily record also counts the accounts you added on each exchange that day (UTC), with no names or addresses.
+
+With reports on, each daily record also says, for each service goodcryptoX uses and each kind of request, how many requests it made, each counted on the day (UTC) its answer came or it failed, how many the service turned away for its rate limit, the longest a request waited before it went out, whether your own key was used, and which version of goodcryptoX made them; never an address, a key, a coin or an id.

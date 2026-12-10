@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/nodes-api.schema.json",
+  "title": "Blockchain nodes",
+  "description": "0042 amendment 4: the nodes goodcryptoX uses to read each blockchain and send your trades. A node's address is never returned: a node is its host and the last four letters or digits of its address.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/nodesChange"
+    }
+  ],
+  "$defs": {
+    "planName": {
+      "enum": ["free", "developer", "business", "professional"]
+    },
+    "renewalDay": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 31
+    },
+    "planChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "plan", "renewalDay"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 36 },
+        "plan": { "$ref": "#/$defs/planName" },
+        "renewalDay": { "$ref": "#/$defs/renewalDay" },
+        "separate": { "type": "boolean" }
+      }
+    },
+    "nodesChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family"
+      ],
+      "minProperties": 2,
+      "maxProperties": 3,
+      "properties": {
+        "family": {
+          "const": "solana"
+        },
+        "add": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "anyway": {
+          "type": "boolean"
+        },
+        "remove": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36
+        },
+        "trade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36
+        },
+        "sendToAll": {
+          "type": "boolean"
+        },
+        "plan": { "$ref": "#/$defs/planChange" }
+      },
+      "description": "One change a request (the second judge's finding 7): add (with anyway), remove, trade, sendToAll or plan. A node's id is one this route served (at most 36 characters).",
+      "oneOf": [
+        {
+          "required": [
+            "add"
+          ]
+        },
+        {
+          "required": [
+            "remove"
+          ]
+        },
+        {
+          "required": [
+            "trade"
+          ]
+        },
+        {
+          "required": [
+            "sendToAll"
+          ]
+        },
+        {
+          "required": [
+            "plan"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "anyway": [
+          "add"
+        ]
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "host",
+        "kind",
+        "state",
+        "trading"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "ending": {
+          "type": "string",
+          "description": "The last four letters or digits of the node's key (its last query value, else its last path segment), only when that value holds 16 letters or digits or more: never the whole of a short key."
+        },
+        "kind": {
+          "enum": [
+            "own",
+            "public"
+          ]
+        },
+        "state": {
+          "enum": [
+            "working",
+            "limit",
+            "key",
+            "silent",
+            "checking",
+            "not-mainnet"
+          ]
+        },
+        "trading": {
+          "type": "boolean"
+        },
+        "helius": {
+          "const": true,
+          "description": "0042 amendment 9: the Helius key's node, the first own node whose host is mainnet.helius-rpc.com. Absent on every other node"
+        },
+        "streams": {
+          "type": "boolean",
+          "description": "0042 amendment 9: own nodes only. The streaming check's last answer: true, the node keeps prices and balances live over its socket; false, it takes calls and sends trades only. Absent: not checked yet. The check runs at add, at the app's start and at most once in 30 s at a read of the nodes, never for the Helius node"
+        },
+        "priceCoins": { "type": "array", "items": { "type": "string" } },
+        "tradeWaitUntil": { "type": "integer", "minimum": 0, "description": "On an own node, the expiry in Unix milliseconds of a measured critical-path order wait on its allowance." },
+        "addressRefused": { "const": true, "description": "A retained access refusal qualifying on the current custom RPC address." },
+        "budget": {
+          "type": "object",
+          "description": "Helius only. The local plan, renewal and notices. tradesBy is a Unix timestamp in milliseconds or null.",
+          "additionalProperties": false,
+          "required": ["plan", "renewalDay", "separate", "paced", "tradesBy"],
+          "properties": {
+            "plan": { "$ref": "#/$defs/planName" },
+            "renewalDay": { "$ref": "#/$defs/renewalDay" },
+            "separate": { "type": "boolean" },
+            "paced": { "type": "boolean" },
+            "tradesBy": { "type": ["integer", "null"], "minimum": 0 },
+            "monthUse": {
+              "type": "object", "additionalProperties": false, "required": ["credits", "since"],
+              "properties": { "credits": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]{1,5})?$" }, "since": { "type": "integer", "minimum": 0 } }
+            }
+          }
+        },
+        "streaming": {
+          "type": "boolean",
+          "description": "0042 amendment 9: the node carries a wallet socket or a price stream now. A public node may be true (wallet sockets). Absent from an older runtime"
+        }
+      }
+    },
+    "family": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "nodes",
+        "sendToAll",
+        "warning"
+      ],
+      "properties": {
+        "family": {
+          "const": "solana"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "sendToAll": {
+          "type": "boolean"
+        },
+        "warning": {
+          "description": "Why the warning about trading on public nodes applies: none, public (no own node), limit (the trading node is at its limit) or key (its key was refused).",
+          "enum": [
+            "none",
+            "public",
+            "limit",
+            "key"
+          ]
+        },
+        "pacedCoins": { "type": "array", "items": { "type": "string" } },
+        "verifying": {
+          "type": "boolean",
+          "default": false,
+          "description": "True while a check of the nodes is still under way, so the states and the warning may change within about ten seconds; read again until it is false. Absent reads as false."
+        }
+      }
+    },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "families"
+      ],
+      "properties": {
+        "families": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/family"
+          }
+        }
+      }
+    },
+    "nodesResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changed"
+      ],
+      "properties": {
+        "changed": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "checked": {
+          "type": "boolean"
+        },
+        "code": {
+          "enum": [
+            "not-address",
+            "starts-https",
+            "use-https",
+            "other-address",
+            "userinfo",
+            "too-long",
+            "duplicate",
+            "not-mainnet",
+            "refused",
+            "limit",
+            "no-answer",
+            "not-checked",
+            "unknown-node",
+            "unavailable"
+          ]
+        },
+        "anyway": {
+          "type": "boolean"
+        },
+        "streams": {
+          "type": "boolean",
+          "description": "0042 amendment 9: after an add, whether the node streams (absent for a Helius key's address, which is not checked)"
+        }
+      }
+    }
+  }
+}

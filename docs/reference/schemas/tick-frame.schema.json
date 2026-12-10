@@ -2,15 +2,151 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/tick-frame.schema.json",
   "title": "Tick frame",
-  "description": "The data of the panel socket's `ticks/<instrumentId>` topic (decision 0019 d12): one instrument's last price, and its mark where the runtime has one, sent when either changes; the last one first on subscribe. It flows only while something else holds the instrument's market data (the trade screen's book, trades or price header, a bot, an armed stop): the topic opens no stream of its own. Also the data of the deprecated `ticks` topic, which carries every watched instrument (removed in the release after V1). Mirrors `formTick` in src/domain/marketdata/feed.ts.",
+  "description": "The data of the panel socket's `ticks/<instrumentId>` topic (decision 0019 d12): one instrument's last price, and its mark where the runtime has one. Initial delivery and market-data demand depend on the venue: a cached frame may be replayed, but is not guaranteed. Solana's per-instrument subscription holds polling demand and delivers observations after a poll, without immediate cache replay; its display observation is not necessarily a fresh order-engine tick. Also the data of the deprecated `ticks` topic, which carries every watched instrument without creating demand of its own (removed in the release after V1).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["venue", "instrumentId", "last"],
+  "required": [
+    "venue",
+    "instrumentId",
+    "last"
+  ],
   "properties": {
-    "venue": { "type": "string" },
-    "instrumentId": { "type": "string", "description": "The instrument's id, as in the topic." },
-    "last": { "$ref": "#/$defs/decimal", "description": "The last trade's price, else the mid." },
-    "mark": { "$ref": "#/$defs/decimal" }
+    "priceWait": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["kind", "since", "expiresAt"], "properties": {"kind": {"const": "jupiter-main"}, "since": {"type": "integer", "minimum": 0}, "expiresAt": {"type": "integer", "minimum": 0}}}, {"type": "null"}]},
+    "display": {"$ref": "instrument-stats.schema.json#/items/properties/display"},
+    "providerNotice": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["provider", "saved"], "properties": {"provider": {"enum": ["helius", "jupiter"]}, "saved": {"type": "boolean"}, "add": {"enum": ["titan"], "description": "Additive (0075 L16): the key the line asks for when it is not the notice\u2019s own provider\u2019s: Titan, while Jupiter\u2019s own limit holds an order and its key is saved with no Titan key. Absent otherwise and on older runtimes"}}}, {"type": "null"}]},
+  "change24h": {
+    "type": ["string", "null"],
+    "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+    "description": "Solana only. The pair's 24h change in percent is (100 + base) / (100 + quote) times 100 minus 100. Null when either coin's return is unavailable, the quote return is at or below -100 percent, or the calculation fails. Zero is a valid return."
   },
-  "$defs": { "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "A plain non-negative decimal string. Never a JSON number." } }
+    "usd": {"type": ["string", "null"], "pattern": "^[0-9]+(\\.[0-9]+)?$", "description": "Solana only: this observation’s base-mint reference price in USD, null when unavailable; never a symbol-based stablecoin peg"},
+    "quoteUsd": {"type": ["string", "null"], "pattern": "^[0-9]+(\\.[0-9]+)?$", "description": "Solana only (additive, 0065 amendment 1 d17): the pay coin\u2019s last USD price the runtime holds, the head and forming candle of the pay coin\u2019s dollar view; null when unknown. Absent on older runtimes"},
+    "baseSupply": {"type": ["object", "null"], "additionalProperties": false, "required": ["supply", "source"], "properties": {"supply": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$"}, "source": {"enum": ["mint", "circulating"]}}, "description": "Solana only (additive, 0065 amendment 1 d19): all the coins of the pair\u2019s coin that exist today, as its mint record states it (source mint), else its circulating supply (source circulating); while a market cap view of the coin is open, the figure it took; null when neither is known (no market cap is drawn). Absent until the mint has been asked (a figure not asked yet is never the circulating one), and on older runtimes"},
+    "quoteSupply": {"type": ["object", "null"], "additionalProperties": false, "required": ["supply", "source"], "properties": {"supply": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$"}, "source": {"enum": ["mint", "circulating"]}}, "description": "Solana only (additive, 0065 amendment 1 d19): the same for the pay coin, for its dollar view\u2019s market cap. Absent on older runtimes"},
+    "chart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["view", "measure", "price", "readiness"],
+      "description": "The Solana chart head for ticks/<instrumentId>#<view>, with #market-cap appended to request that measure. The ordinary tick omits chart and opens no supply read of its own. The market-cap view uses the same supply as an already open view of that coin, or pins the supply while this read holds demand.",
+      "properties": {
+        "view": { "enum": ["coin-usd", "pair", "pair-turned", "pay-usd"] },
+        "measure": { "enum": ["price", "market-cap"] },
+        "price": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }], "description": "The chart head's price in this view's unit, or null when it is unavailable." },
+        "readiness": { "enum": ["ready", "supply-pending", "unavailable"], "description": "ready means the requested figure is present, supply-pending means the supply read has yet to answer, and unavailable means the price or the supply is missing." },
+        "supply": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["supply", "source"],
+          "description": "The pinned supply and its source for market-cap. Null once the read answers with no supply. Omitted while the read is pending and for the price measure.",
+          "properties": { "supply": { "$ref": "#/$defs/decimal" }, "source": { "enum": ["mint", "circulating"] } }
+        },
+        "marketCap": { "oneOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }], "description": "The chart head's price times its pinned supply, in USD. Null if the completed read lacks a price or supply. Omitted while supply is pending and for the price measure." }
+      }
+    },
+    "baseChange24h": {"type": ["string", "null"], "pattern": "^-?[0-9]+(\\.[0-9]+)?$", "description": "Solana only. The coin's own 24h change in percent from Jupiter Price v3. Null when missing or unreadable. Absent on older runtimes."},
+    "quoteChange24h": {"type": ["string", "null"], "pattern": "^-?[0-9]+(\\.[0-9]+)?$", "description": "Solana only. The pay coin's own 24h change in percent from Jupiter Price v3. Null when missing or unreadable. Absent on older runtimes."},
+    "venue": {
+      "type": "string"
+    },
+    "instrumentId": {
+      "type": "string",
+      "description": "The instrument's id, as in the topic."
+    },
+    "last": {
+      "$ref": "#/$defs/decimal",
+      "description": "The last trade's price, else the mid. Solana is a reference or marginal pool observation, identified by observation.kind; it is never an executable size quote."
+    },
+    "mark": {
+      "$ref": "#/$defs/decimal"
+    },
+    "state": {
+      "enum": [
+        "LIVE",
+        "QUIET",
+        "STALE",
+        "ABSENT"
+      ]
+    },
+    "slowed": {
+      "type": "boolean"
+    },
+    "attribution": {
+      "enum": [
+        "coingecko",
+        null
+      ]
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "kind",
+        "value",
+        "receivedAt",
+        "observedAt",
+        "stamp"
+      ],
+      "properties": {
+        "origin": {
+          "enum": [
+            "jupiter",
+            "geckoterminal",
+            "helius",
+            "dexscreener"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "reference",
+            "pool"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/decimal"
+        },
+        "receivedAt": {
+          "type": "integer"
+        },
+        "observedAt": {
+          "type": "integer"
+        },
+        "stamp": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "baseBlockId": {
+              "type": "string",
+              "pattern": "^\\d+$"
+            },
+            "quoteBlockId": {
+              "type": "string",
+              "pattern": "^\\d+$"
+            },
+            "slot": {
+              "type": "string",
+              "pattern": "^\\d+$"
+            },
+            "canarySlot": {
+              "type": "string",
+              "pattern": "^\\d+$"
+            },
+            "updatedAt": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "decimal": {
+      "type": "string",
+      "pattern": "^\\d+(\\.\\d+)?$",
+      "description": "A plain non-negative decimal string. Never a JSON number."
+    }
+  }
 }

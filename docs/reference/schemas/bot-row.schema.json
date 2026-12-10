@@ -125,6 +125,11 @@
           "const": true,
           "description": "Added 2026-10-04 (ruling 73 (a)): the trading key that created the bot is suspended or revoked; the bot adds nothing (its entry and averaging orders cancelled, a new cycle waits) and keeps its take-profit, stop-loss and closes. Absent: not paused."
         },
+        "fixable": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 },
+          "description": "Added 2026-12-01 (0040 amendment 8, rows 552 and 765): the running cycle's averaging levels (1-based) that Fix failed places now: the levels the `restore-level` command takes, a level that never had an order included; empty while a pause, a repair or an order of the level that can still trade would refuse it. Fix failed is offered on the bot only when it is not empty. Absent (older runtimes): a reader falls back to the failed levels it lists."
+        },
         "repair": {
           "type": "object",
           "additionalProperties": false,
@@ -140,6 +145,7 @@
                 "enum": [
                   "entry-refused",
                   "entry-too-small",
+                  "entry-no-sol",
                   "allowance",
                   "venue-flat",
                   "wallet-expiring",
@@ -147,7 +153,7 @@
                   "differs"
                 ]
               },
-              "description": "key-limit (added 2026-10-04): the trading key that created the bot cannot start the next cycle: its limits have no room for it (the 24 hours, the largest order, the account or the market; rulings 109 2 (a), 171 (a)); the bot goes on by itself as soon as they have room (ruling 170 (b)). differs (added 2026-10-05, decision 0016 Amendment 2): the exchange's position differs from the bots' records and the item is open (`attention`). entry-too-small (added 2026-11-13, decision 0045 amendment 3 d10): the entry was not sent because at this price it is under the exchange's minimum (it rounds to no contract or coin, or a cycle scaled by the Investment is under the minimum order value); entry-refused is the exchange's own refusal; both wait for Retry or Stop."
+              "description": "key-limit (added 2026-10-04): the trading key that created the bot cannot start the next cycle: its limits have no room for it (the 24 hours, the largest order, the account or the market; rulings 109 2 (a), 171 (a)); the bot goes on by itself as soon as they have room (ruling 170 (b)). differs (added 2026-10-05, decision 0016 Amendment 2): the exchange's position differs from the bots' records and the item is open (`attention`). entry-too-small (added 2026-11-13, decision 0045 amendment 3 d10): the entry was not sent because at this price it is under the exchange's minimum (it rounds to no contract or coin, or a cycle scaled by the Investment is under the minimum order value); entry-refused is the exchange's own refusal; both wait for Retry or Stop. entry-no-sol (added 2026-11-16, decision 0040 amendment 12 D4): the cycle planned nothing because the wallet's SOL is what the bot keeps for its network fees; it waits for Retry or Stop."
             },
             "orders": {
               "type": "array",
@@ -156,6 +162,15 @@
               }
             }
           }
+        },
+        "lastPrice": {
+          "$ref": "order-row.schema.json#/$defs/decimal",
+          "description": "Added 2026-11-20. The price the row's figures are valued at: the bot's own last price, or the runtime's when that is newer (the price its unrealized P&L is valued at); on a Grid, the price of its valuation, absent while it has none. A list sorted on a money column values a bot whose settlement coin is the pair's base (a HYPE-settled inverse contract) at it, so the order never depends on another list. Absent in older rows: the position's vwap stands in."
+        },
+        "live": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Added 2026-11-23 (0071): a count that grows when what the bot's details show changed with no journal row (its entry's level set as a market cap moved with the coin's dollar price, or that price was lost or came back), so an open details panel reads them again at the same seq. Absent: not changed so in this run."
         },
         "waitingPrice": {
           "const": true,
@@ -215,14 +230,30 @@
             "marginMode": {
               "type": "string"
             },
+            "accountMarginMode": {
+              "$ref": "position-row.schema.json#/properties/accountMarginMode"
+            },
+            "unknownFields": {
+              "$ref": "position-row.schema.json#/properties/unknownFields"
+            },
             "liquidationPrice": {
               "type": "string"
             }
           }
         },
+        "pnlNotPriced": {"const":true,"description":"Some attributed AMM charges have no known valuation; display zero with Not priced while retaining original amounts"},
+        "pnlEstimated": {"const":true,"description":"Some attributed AMM expenses use last valuation or remain unpriced; original costs are retained"},
         "realizedPnl": {
           "$ref": "order-row.schema.json#/$defs/signed",
-          "description": "Every cycle's, fees included."
+          "description": "Every cycle's, fees included; the coins kept (profitCoin) count at their value at the fill (0069)"
+        },
+        "profitCoin": {
+          "$ref": "order-row.schema.json#/$defs/decimal",
+          "description": "Added 2026-11-20 (decision 0069): the base coins the bot's take profits kept for you (settings.profitInCoin); yours from the fill. Absent: none"
+        },
+        "profitCoinValue": {
+          "$ref": "order-row.schema.json#/$defs/decimal",
+          "description": "Added 2026-11-20: profitCoin's value at the fills that kept it, inside realizedPnl; never re-priced"
         },
         "unrealizedPnl": {
           "$ref": "order-row.schema.json#/$defs/signed",
@@ -323,7 +354,8 @@
             },
             "averagingFilled": {
               "type": "integer",
-              "minimum": 0
+              "minimum": 0,
+              "description": "Averaging orders of this cycle that have filled."
             },
             "averagingPlanned": {
               "type": "integer",
@@ -339,12 +371,41 @@
             "averagingFailed": {
               "type": "integer",
               "minimum": 0
+            },
+            "averagingErrors": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Added 2026-12-05. This cycle's averaging orders in error: refused, proven never placed, a swap that received nothing, or held in repair; a level that was never sent is not counted. The panel's \"N err\". Absent in older rows: read averagingFailed."
+            },
+            "averagingReached": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Added 2026-11-19. The number of the deepest averaging order of this cycle that has filled (0 while none has): the N of the panel's \"avg N/M\", the name of the last filled averaging order in the cycle's list. Orders not sent because their size rounds to nothing count in the numbering, so with orders 1 and 2 not sent and 3 to 7 filled it is 7 while averagingFilled is 5. Absent in older rows: read averagingFilled."
+            },
+            "upcoming": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Added 2026-11-19. Present only while no cycle runs: before the first one, in the cooldown, and while the bot waits for its start or its next signal. The number of the cycle to come; the panel then reads \"avg 0/M · cycle N\" with this N and settings.avgCount as M, while iteration and the averaging counts above keep describing the last cycle (its page, its chart). Absent while a cycle runs or is closing, and on a stopped bot."
             }
           }
         },
         "scale": {
           "type": "string",
           "description": "A2 d69: the current cycle's journaled sizing factor; absent in older rows means one"
+        },
+        "exitHolders": {
+          "description": "The current cycle's armed exits, independent of the preferences in settings. Null means no confirmed holder for that exit. Older runtimes omit the field.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tp", "sl"],
+          "properties": {
+            "tp": { "enum": ["internal", "venue", null] },
+            "sl": { "enum": ["internal", "venue", null] },
+            "slSuppressedByTrailingTp": {
+              "const": true,
+              "description": "An active trailing take profit intentionally suspends the enabled stop loss after any exchange-held stop is gone. Absent when this reason is unavailable or does not apply."
+            }
+          }
         },
         "settings": {
           "$ref": "dca-bot-create.schema.json"
@@ -421,6 +482,12 @@
                 "isolated"
               ]
             },
+            "accountMarginMode": {
+              "$ref": "position-row.schema.json#/properties/accountMarginMode"
+            },
+            "unknownFields": {
+              "$ref": "position-row.schema.json#/properties/unknownFields"
+            },
             "liquidationPrice": {
               "type": "string"
             }
@@ -448,11 +515,17 @@
         "total"
       ],
       "properties": {
+        "pnlEstimated": {"const": true},
+        "pnlNotPriced": {"const": true},
         "id": {
           "type": "string"
         },
         "type": {
           "const": "grid"
+        },
+        "amm": {
+          "$ref": "amm-quote.schema.json",
+          "description": "The Solana Grid preview's start-swap quote, when the plan has a start swap and a quote is available."
         },
         "credentialKind": { "enum": ["wallet", "key"], "description": "The owning credential kind, independent of venue and account kind. Additive; legacy wallet rows may omit it." },
         "endedAt": {
@@ -475,8 +548,54 @@
           ]
         },
         "settings": {
-          "type": "object"
+          "type": "object",
+          "description": "grid-bot-create's settings, plus two the app writes and only serves (0069 §8): stops.zeroOn (true: a Target or Loss moved to exactly 0 stays on) and stops.neutralAt (the Total that Stop in neutral alone waits away from; absent, 0). Both are refused on input: leave them out when you send settings back"
         },
+        "lastPrice": {
+          "$ref": "order-row.schema.json#/$defs/decimal",
+          "description": "Added 2026-11-20. The price the row's figures are valued at: the bot's own last price, or the runtime's when that is newer (the price its unrealized P&L is valued at); on a Grid, the price of its valuation, absent while it has none. A list sorted on a money column values a bot whose settlement coin is the pair's base (a HYPE-settled inverse contract) at it, so the order never depends on another list. Absent in older rows: the position's vwap stands in."
+        },
+        "levelUnit": { "const": "cap", "description": "Present on a Solana Grid set in market cap." },
+        "capSupply": { "type": "string", "description": "On-chain coins used to project the Grid's caps." },
+        "capBasis": { "type": "string", "description": "The market cap the Grid started at, which its % range and % Follow limits are measured from. Absent before the Grid starts, and from a runtime older than this field. Added 2026-12-04" },
+        "levelsAt": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cap", "price"],
+            "properties": { "cap": { "type": "string" }, "price": { "type": "string" } }
+          },
+          "description": "Each active cap level and its equivalent pay-coin price at the held supply and rate. This is the level to draw and show: `levels` is worked at the rate the Grid's settings last saw, and `levelStates[].price` is the price as last journaled, so both can differ from it while SOL or the supply moves."
+        },
+        "investmentUsd": { "type": "string", "description": "Launch investment in dollars, used as the percent denominator." },
+        "investmentPayNow": { "type": "string", "description": "The investment at the held rate and supply, in the pay coin." },
+        "capStops": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["abovePrice", "belowPrice", "activationPrice"],
+          "properties": {
+            "abovePrice": { "type": ["string", "null"] },
+            "belowPrice": { "type": ["string", "null"] },
+            "activationPrice": { "type": ["string", "null"] }
+          }
+        },
+        "pnlCurrency": { "const": "USD", "description": "The profit, loss and drawdown stops use the dollar ledger." },
+        "capChart": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["upTo", "downTo", "above", "below"],
+          "properties": {
+            "upTo": { "type": ["string", "null"] },
+            "downTo": { "type": ["string", "null"] },
+            "above": { "type": ["string", "null"] },
+            "below": { "type": ["string", "null"] }
+          },
+          "description": "The running lattice's resolved Follow bounds and effective stops in market cap."
+        },
+        "realizedPnlUsd": { "type": "string" },
+        "realizedPnlPctUsd": { "type": ["string", "null"] },
+        "unrealizedPnlUsd": { "type": ["string", "null"] },
         "gridProfit": {
           "type": "string"
         },
@@ -515,7 +634,18 @@
         },
         "gridProfitQuote": {
           "type": "string",
-          "description": "Settlement ledger contribution used in Total; quote on linear/spot, settlement coin on inverse."
+          "description": "Settlement ledger contribution used in Total; quote on linear/spot, settlement coin on inverse. Since 0069 (Profit in the coin): what came back less what was owed, the kept coins apart (gridProfitCoinValue)."
+        },
+        "trailingCoin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["size", "value"],
+          "properties": { "size": { "type": "string" }, "value": { "type": "string" } },
+          "description": "Added with 0069 d15 (0040 amendment 6 §5): on a grid with Profit in the coin and Trailing exits, the coins its fired trailing exits kept beyond a limit at their levels (`size`, in the coin) and their value at the fill (`value`, in the quote); the Trailing exits line in the coin. Absent: none."
+        },
+        "gridProfitCoinValue": {
+          "type": "string",
+          "description": "Added with 0069 d16 (Profit in the coin, spot): the coins the grid kept as profit, each at its closing's fill price, in the quote; part of Grid profit, realizedPnl and total, never of the position (the kept coins are the person's: Stop with Close position does not sell them). Absent: none kept since this version (a grid of an earlier version gets it at its update)."
         },
         "trailing": {
           "type": "object",
@@ -532,11 +662,24 @@
           "description": "Total PnL, realized plus unrealized, a decimal string. null while the grid holds a position the app has no price to value at yet (on perpetuals the mark, on spot the last trade): then `position.unrealized` is null and `position.waiting` true, and a Take profit, Stop loss or Max drawdown on total PnL with Count the open position on cannot fire until a value arrives; the bot says so once by a `grid.valuation` notification (0040 d13 (6)). Described 2026-11-20 (unwatched-alert-1120); the field is unchanged"
         },
         "position": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "accountMarginMode": {
+              "$ref": "position-row.schema.json#/properties/accountMarginMode"
+            },
+            "unknownFields": {
+              "$ref": "position-row.schema.json#/properties/unknownFields"
+            }
+          }
         },
         "orders": {
           "type": "array",
-          "description": "The grid's orders. Added 2026-11-15 (0063 slice G), on an order that failed (`status` failed): `error`, why it failed: its latest try as the order rows tell it (`why` our sentence; `errorType`, `exchangeWords`, `reason` and `refusalBy` as on an order row), or, with no such try, the sentence of what the grid knows (`why` alone); `retry: true` while `restore-level` with its `cloid` would place it again now (as the order row's `retry`); and `past: true` while placing it again would fill it at once (added 2026-11-15, round 2). All absent on older runtimes."
+          "description": "The grid's orders. Empty until the Grid starts (waiting for its signal or its start price); a runtime before 3.3.0 left it out until then. Added 2026-11-15 (0063 slice G), on an order that failed (`status` failed): `error`, why it failed: its latest try as the order rows tell it (`why` our sentence; `errorType`, `exchangeWords`, `reason` and `refusalBy` as on an order row), or, with no such try, the sentence of what the grid knows (`why` alone); `retry: true` while `restore-level` with its `cloid` would place it again now (as the order row's `retry`); and `past: true` while placing it again would fill it at once (added 2026-11-15, round 2). All absent on older runtimes."
+        },
+        "levels": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The grid's level prices, lowest first. Empty until the Grid starts (waiting for its signal or its start price); a runtime before 3.3.0 left it out until then."
         },
         "seq": {
           "type": "integer"
@@ -572,6 +715,12 @@
                 "isolated"
               ]
             },
+            "accountMarginMode": {
+              "$ref": "position-row.schema.json#/properties/accountMarginMode"
+            },
+            "unknownFields": {
+              "$ref": "position-row.schema.json#/properties/unknownFields"
+            },
             "liquidationPrice": {
               "type": "string"
             }
@@ -579,6 +728,10 @@
         },
         "reinvested": {
           "type": "string"
+        },
+        "startedReference": {
+          "type": "string",
+          "description": "The price the grid started at, which a % range (settings.band) is measured from. Absent before the grid starts, and from a runtime older than this field. Added 2026-12-04"
         },
         "investedCurrent": {
           "type": "string",
@@ -639,7 +792,17 @@
         },
         "accountPositions": {
           "type": "object",
-          "description": "Latest venue facts for each hedge side, when known."
+          "description": "Latest venue facts for each hedge side, when known. A side entry can carry unknownFields for unread margin, leverage or marginMode. Those fields' legacy values are placeholders. An absent marker retains the older row semantics. A side entry can carry accountMarginMode, as `accountPosition` does (row 470, added 2026-11-29).",
+          "patternProperties": {
+            "^(long|short)$": {
+              "type": "object",
+              "properties": {
+                "accountMarginMode": {
+                  "$ref": "position-row.schema.json#/properties/accountMarginMode"
+                }
+              }
+            }
+          }
         },
         "feeRates": {
           "type": "object",

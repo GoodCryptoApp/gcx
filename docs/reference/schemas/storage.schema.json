@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/storage.schema.json",
   "title": "Storage",
-  "description": "GET /api/v1/runtime/storage (decision 0031 d13 to d16): how much disk the data folder takes, by part, and the history (the database) by account and by month. The folder's parts are counted on each request; the history's figures are an estimate, counted in the background while the page asks (`?count=0` asks for the folder alone and starts no count): each is its share of the journal's rows × the database's used pages, so they add up. Byte counts are whole numbers. Additions to /api/v1.",
+  "description": "GET /api/v1/runtime/storage (decision 0031 d13 to d16): how much disk the data folder takes, by part, and the history (the database) by account and by month. The folder's parts are counted on each request; the history's figures are an estimate, counted in the background while the page asks (`?count=0` asks for the folder alone and starts no count): each is its share of the journal's rows × the database's used pages, so they add up. Byte counts are whole numbers. Folder sizes use allocated blocks when available and charge a hardlinked file once, to the earliest applicable part. Additions to /api/v1.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -52,7 +52,7 @@
         },
         "parts": {
           "type": "array",
-          "description": "In this order: history (the database and its log), logs, updates (downloads), backups (before updates), reserve (kept free for a full disk), other (keys, settings).",
+          "description": "In this order: history (the database and its log), logs, updates (downloads), backups (before migrations), snapshot (the rolling recovery image, itemized with recovery=1), reserve (kept free for a full disk), other (keys, settings).",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -67,6 +67,7 @@
                   "logs",
                   "updates",
                   "backups",
+                  "snapshot",
                   "reserve",
                   "other"
                 ]

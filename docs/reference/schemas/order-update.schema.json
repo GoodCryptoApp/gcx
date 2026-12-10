@@ -25,6 +25,12 @@
     "tif": { "type": "string", "description": "Its time in force (\"Gtc\", \"Alo\", \"Ioc\"); absent on a trigger and on a stream frame." },
     "isTrigger": { "const": true, "description": "A trigger order that has not triggered; absent otherwise." },
     "triggerPx": { "$ref": "#/$defs/canonical", "description": "A trigger's price; only with isTrigger." },
+    "triggerBy": { "enum": ["last", "mark", "index"], "description": "Added 2026-11-20 (0004 amendment 5 d8): the price a trigger fires on as its venue states it (Hyperliquid: the mark, every trigger); only with isTrigger; absent: not stated." },
+    "trigger": { "type": "object", "additionalProperties": false, "required": ["kind"], "properties": { "kind": { "enum": ["stop-market", "stop-limit", "trailing"] }, "exit": { "enum": ["tp", "sl"] } }, "description": "Added 2026-11-20 (Astra 7 on S2c; venue-playbook §8d): with isTrigger, what the trigger is as the decoder names it from the venue's own type (a stop or a take profit at market or a limit, a trailing stop); absent: the venue's type was not read (a stream frame) or not known." },
+    "trailDistance": { "$ref": "#/$defs/canonical", "description": "Added 2026-11-20 (venue-playbook §8f): a trailing trigger's distance as its venue states it, in `trailUnit`; absent: not stated." },
+    "trailUnit": { "enum": ["pct", "quote"], "description": "With trailDistance: a percent, or a price distance in the quote." },
+    "activationPx": { "$ref": "#/$defs/canonical", "description": "Added 2026-11-20 (venue-playbook §8f): the price a trailing trigger starts trailing at; absent: it trails from placement." },
+    "postOnly": { "const": true, "description": "Added 2026-11-20 (venue-playbook §8d): the venue states the order is post-only (Hyperliquid's Alo); absent: it is not." },
     "isPositionTpsl": { "const": true, "description": "A take-profit or stop-loss of the whole position; absent otherwise." },
     "children": { "type": "array", "items": { "$ref": "#/$defs/id" }, "minItems": 1, "description": "The venue ids of the orders grouped under this one; absent when none." }
   },

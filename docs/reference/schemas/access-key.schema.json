@@ -32,6 +32,8 @@
         "proposals": { "$ref": "#/$defs/activity/properties/proposals" },
         "atLimit": { "$ref": "#/$defs/activity/properties/atLimit" },
         "usedValue": { "$ref": "#/$defs/activity/properties/usedValue" },
+        "lossStop": { "$ref": "#/$defs/lossStop" },
+        "loss": { "$ref": "#/$defs/loss" },
         "notifications": {
           "$ref": "#/$defs/notifications"
         },
@@ -51,6 +53,28 @@
         "kept": {
           "type": "boolean",
           "description": "Whether the key's secret is kept in the key store, so a person can show it again (GET /api/v1/keys/{keyId}/secret). False for a key made before it was kept, or made while it could not be. Absent while the key store is locked (unknown), and from an older version."
+        },
+        "waiting": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["proposalId", "kind", "createdAt"],
+            "properties": {
+              "proposalId": { "type": "string", "description": "What POST /api/v1/proposals/{id}/withdraw takes." },
+              "kind": { "enum": ["order", "bot-create"] },
+              "createdAt": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "description": "Added 2026-11-19, on GET /api/v1/key only: this key's own proposals still waiting for the person, oldest first, as their list shows them; at most 20, as many as a key can have waiting. Absent from an older version."
+        },
+        "telegram": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["connected"],
+          "properties": { "connected": { "type": "boolean" } },
+          "description": "Added 2026-11-19, on GET /api/v1/key only: `connected` is true while the person's Telegram is connected, so this key's proposals, limit alerts and notices reach them there; nothing about the chat. Absent where the runtime has no Telegram, and from an older version."
         }
       }
     },
@@ -134,14 +158,49 @@
         "botsPer24h": { "$ref": "#/$defs/limitAmount" },
         "perPosition": { "$ref": "#/$defs/limitAmount" },
         "totalPositions": { "$ref": "#/$defs/limitAmount" },
-        "currency": { "enum": ["USD", "EUR", "GBP", "BTC", "ETH", "AED", "ALL", "AUD", "BGN", "BRL", "CAD", "CHF", "CLP", "CNY", "COP", "CZK", "DKK", "EGP", "HKD", "HUF", "IDR", "ILS", "INR", "JPY", "KRW", "MXN", "MYR", "NGN", "NOK", "NZD", "PHP", "PKR", "PLN", "RON", "RUB", "SAR", "SEK", "SGD", "THB", "TRY", "TWD", "UAH", "VND", "ZAR"], "description": "Added with 0050: the currency of the six money limits, one of the 44 base currencies (runtime-api.schema.json#/$defs/currency); absent, USD. A write that names no `currency` is stamped with the base currency of that moment; one that names a currency of the list keeps it. A switch of the base converts the amounts once and stamps the new one." }
+        "lossDay": { "$ref": "#/$defs/limitAmount", "description": "Added with 0010 amendment 7: the most the key may lose in the last 24 hours, in `currency`: what it lost on trades that ended (after fees) plus what its open positions are down now, its bots' included, a profit on an open position offsetting it. At the limit the key stops: its bots stop with close, its resting orders are cancelled, what it opened is closed at market, and it stays off until the person presses Resume or raises the limit. Absent: no limit." },
+        "lossTotal": { "$ref": "#/$defs/limitAmount", "description": "Added with 0010 amendment 7: the same, counted from when the limit was set or the key was turned back on after this limit stopped it. Absent: no limit." },
+        "currency": { "enum": ["USD", "EUR", "GBP", "BTC", "ETH", "SOL", "AED", "ALL", "AUD", "BGN", "BRL", "CAD", "CHF", "CLP", "CNY", "COP", "CZK", "DKK", "EGP", "HKD", "HUF", "IDR", "ILS", "INR", "JPY", "KRW", "MXN", "MYR", "NGN", "NOK", "NZD", "PHP", "PKR", "PLN", "RON", "RUB", "SAR", "SEK", "SGD", "THB", "TRY", "TWD", "UAH", "VND", "ZAR"], "description": "Added with 0050: the currency of the six money limits, one of the 45 base currencies (runtime-api.schema.json#/$defs/currency); absent, USD. A write that names no `currency` is stamped with the base currency of that moment; one that names a currency of the list keeps it. A switch of the base converts the amounts once and stamps the new one." }
+      }
+    },
+    "lossStop": {
+      "description": "Added with 0010 amendment 7: the stop the key's loss limit made, on the key's row from the moment it is decided; absent while it has not stopped the key. `limits` the limit(s) it reached, `loss` the loss then (in the limits' currency), `state` `closing` while its steps run (at most 90 seconds; Resume and a Save of its limits answer 409 meanwhile) and `done` after; `counts` each limit's count as the stop ended. The key is suspended meanwhile (`suspendedAt`).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "limits", "loss", "state"],
+      "properties": {
+        "at": { "type": "integer", "minimum": 0 },
+        "limits": { "type": "array", "items": { "enum": ["day", "total"] }, "minItems": 1, "uniqueItems": true },
+        "loss": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+        "state": { "enum": ["closing", "done"] },
+        "counts": { "type": "object", "additionalProperties": false, "properties": { "day": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" }, "total": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" } } }
+      }
+    },
+    "lossLimit": {
+      "description": "One loss limit's figures, decimal strings in the limits' currency: `limit` the figure; `lost` the last whole count (negative when the key is up), at `at`; `left` what is left of the figure (never below zero); `since` when the count runs from (for the 24 hours, at most a day back). While the key is stopped, `lost` is the count as the stop ended.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["limit", "lost", "left", "since", "at"],
+      "properties": {
+        "limit": { "type": "string" }, "lost": { "type": "string" }, "left": { "type": "string" },
+        "since": { "type": "integer", "minimum": 0 }, "at": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "loss": {
+      "description": "Added with 0010 amendment 7, on GET /api/v1/key (MCP `my_key`) and the person's key routes: the key's loss limits (`day`: the last 24 hours, `total`: since it was set) with the loss so far, and `stopped` while its loss limit has stopped it. Absent for a key with no loss limit.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "day": { "$ref": "#/$defs/lossLimit" },
+        "total": { "$ref": "#/$defs/lossLimit" },
+        "stopped": { "type": "object", "additionalProperties": false, "required": ["at", "limits", "loss"], "properties": { "at": { "type": "integer", "minimum": 0 }, "limits": { "type": "array", "items": { "enum": ["day", "total"] } }, "loss": { "type": "string" } } }
       }
     },
     "limitAmount": {
       "description": "A limit's value: a decimal string above zero, at most 15 whole digits (MH 2026-10-28: every input is checked at the door).",
       "type": "string",
       "maxLength": 32,
-      "pattern": "^(0\\.[0-9]*[1-9][0-9]*|[1-9][0-9]{0,14}(\\.[0-9]+)?)$"
+      "pattern": "^(0\\.0*[1-9][0-9]*|[1-9][0-9]{0,14}(\\.[0-9]+)?)$"
     },
     "setLimits": {
       "description": "POST /api/v1/keys/{keyId}/limits: a trading key's new limits, in force from its next command. Answers the key, or 404 for a key that does not exist or is revoked.",

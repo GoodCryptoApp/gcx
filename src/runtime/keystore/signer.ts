@@ -43,13 +43,18 @@ export interface BybitSignIntent {
 }
 export type CexSignIntent = KeySignIntent | BybitSignIntent;
 /** What the signer signs: a union by venue behind the one boundary (0008 §7.4). */
-export type SignIntent = HlSignIntent | CexSignIntent;
+export interface SolanaSignIntent {
+  venue: "solana"; keyId: string; transaction: string;
+  tables?: import("../../venues/solana/transaction.js").Tables;
+  policy: import("../../venues/solana/transaction.js").Policy;
+}
+export type SignIntent = HlSignIntent | CexSignIntent | SolanaSignIntent;
 
 /** One source's agent. `sign` returns the `/exchange` request body as UTF-8 JSON bytes, journaled and re-sent as is. */
-export interface Signer {
+export interface Signer<A extends string = Address> {
   /** The agent address. Public: a locked store answers it from a plain side file. */
-  address(): Address;
-  sign(intent: SignIntent): Promise<Uint8Array>;
+  address(): A;
+  sign(intent: SignIntent, ready?: () => boolean): Promise<Uint8Array>;
 }
 
 /** `locked`: no unlock source has opened the store yet. `moved`: this folder was exported and never signs again by itself. */

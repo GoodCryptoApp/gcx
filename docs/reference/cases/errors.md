@@ -43,6 +43,8 @@ Hyperliquid answered that too many requests were pending. The order may still ha
 ## `UNAVAILABLE`
 A read got no answer (no connection, a timeout, a 5xx): the figure is unknown, never zero; two minutes of no answer pages you.
 
+For a Solana wallet, SOL and each token program are read independently. A failed read keeps that part's known coins and their read time; other balances still update. The app tries another public node after a failed read. After three failed rounds in a scope, one account warning appears on the Dashboard and pages you once. It clears as the failed scopes recover. Opening the account uses the existing account action; automatic reads keep trying. A provider key refusal does not mean the wallet key was revoked, and does not disable signing. Metadata failures do not hide coins or Close.
+
 ## `RESOLVE`
 An order or cancel got no answer: its outcome is unknown and goodcryptoX looks it up by its client order id; it is never read as "not placed" and never sent again blindly.
 
@@ -130,7 +132,7 @@ An answer goodcryptoX does not know: new risk is held and you are paged; nothing
 `REJECTED_TERMINAL`: lowering the leverage of an open isolated position that has too little margin for it. Observed 2026-11-11. The person reads "Add margin to this position before lowering leverage" at the leverage control, Hyperliquid's words behind it.
 
 ## "Position does not have sufficient margin for reduction"
-`REJECTED_TERMINAL`: removing more margin from an isolated position than it can spare. Observed 2026-11-21. The person reads "The exchange refused this margin change" at the margin form, Hyperliquid's words behind it; nothing is paged.
+`REJECTED_TERMINAL`: removing more margin from an isolated position than it can spare. Observed 2026-11-21. The person reads "The exchange refused this margin change" at the margin control, Hyperliquid's words behind it; nothing is paged for the person's own removal.
 
 ## "Invalid leverage value"
 `REJECTED_TERMINAL`.

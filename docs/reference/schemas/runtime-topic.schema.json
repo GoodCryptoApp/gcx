@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/runtime-topic.schema.json",
+  "title": "The runtime topic",
+  "description": "The `runtime` topic of the panel socket (decision 0008 §4.6, 0013 d7 and d16): the process's state and, while it checks the account at a start or after a sleep, what still keeps it from trading. Sent on subscribe and at every change, carrying the ledger head. While `reconciling`, new orders and new bots answer 503 `{error: \"starting\", text}`, where `text` is the sentence of each check that holds (the same as `pending[].text`); cancels, Close and a bot's Stop are taken and sent (0013 d8, 0016 §7.3). Additive: later releases add fields (hold reasons, the key store, the gap, an update), never remove one.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["state", "pending"],
+  "properties": {
+    "device": {
+      "type": ["object", "null"], "additionalProperties": false, "required": ["canTrade"],
+      "description": "Added in 0014 (d7, d12): who holds this socket. null on the computer's own panel (and an access key's socket); through the phone tunnel the device's switch, sent again when it is flipped: canTrade false is a Read-only device, whose writes are answered 403 `Read-only device`. Absent from older runtimes.",
+      "properties": { "canTrade": { "type": "boolean" } }
+    },
+    "relay": {
+      "enum": ["unreachable", "replaced"],
+      "description": "Added in 0014 (d3 (a)): the runtime's connection to our relay for phones, present only while it is wrong and needed: unreachable, our relay refused this installation (\"Can't reach our server\"); replaced, another copy of this goodcryptoX took the connection (\"Another copy of goodcryptoX took over\"). Sent again when it changes. Absent from older runtimes."
+    },
+    "update": {
+      "$ref": "runtime-api.schema.json#/$defs/updates",
+      "description": "Added by 0008 amendment 5 d6: the updater's state, what GET /api/v1/updates answers (without starting a check), on every frame of this topic, with or without an account open, and sent again whenever it changes; an access key's socket reads it without `reason`. Absent where the runtime has no updater and from older runtimes."
+    },
+    "awake": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["on", "why"],
+      "description": "Added in R3 (decision 0008 §1.11): whether gcx is keeping the computer awake now, and why. Sent again whenever it changes. Absent from older runtimes and where no keep-awake is wired: Settings shows no line.",
+      "properties": {
+        "on": { "type": "boolean" },
+        "why": {
+          "enum": ["watching", "idle", "off", "unsupported"],
+          "description": "watching: held; with keepAwake on, mains power holds throughout the run, battery or unknown power holds while any bot or managed order is not done (ruling 412 b); idle: battery or unknown power and nothing needs watching; off: the setting `keepAwake` is off while a hold would otherwise be needed; unsupported: something is watched but this system has no keep-awake yet (only the Mac has one)."
+        }
+      }
+    },
+    "locked": {
+      "enum": ["passphrase", "system"],
+      "description": "Added in R5 (decision 0008 §7.2): present only while the key store is locked; nothing is signed, so new orders are refused and gcx's stops, trails and bots wait (recovery and reconcile still run). passphrase: this computer has no source that unlocks it by itself, and the person types the passphrase in the panel (POST /api/v1/runtime/unlock); system: the computer's own source (the Mac's keychain, a credential file) did not answer at the start. Absent from older runtimes."
+    },
+    "keys": {
+      "type": "integer", "minimum": 1,
+      "description": "Added with 0010 amendment 7 (§8 \"Live\"): a counter the runtime moves, at most once a second, whenever what a key's row shows changes (its loss limit's stop or its end, a Resume, a Save of its limits, a limited key's loss so far); a panel showing the keys reads them again when it moves. Absent until it first moves, and from older runtimes."
+    },
+    "devices": {
+      "type": "integer", "minimum": 1,
+      "description": "Added with 0014 amendment 4 (d8): a counter the runtime moves, at most once a second, after a write of what a device's row shows (a pairing, a rename, a change to canTrade or trusted, a browser key added or deleted, Remove, a last use on a new day); a panel showing the devices reads them again when it moves. Not sent to an access key's socket. Absent until it first moves, and from older runtimes."
+    },
+    "solana": {
+      "type": "integer", "minimum": 1,
+      "description": "Added with 0042 amendment 11 (d12): a counter the runtime moves once whenever a Solana service key (Helius, Jupiter, CoinGecko, Titan) or one of the person's own nodes is saved, removed or picked for trading, or the send-to-every-node switch is flipped, after the change is stored, from any device or program; a panel showing the keys, the nodes or a line that asks for a key reads them again when it moves. Absent until it first moves, and from older runtimes."
+    },
+    "network": {
+      "type": "integer", "minimum": 1,
+      "description": "Home network revision (row 145). It advances when the applied switch, the failure shown while the switch is requested on, or the first address changes. The visible Home network row uses it to read the current runtime state and link through their existing routes. Absent before the first change and on older runtimes."
+    },
+    "credits": {
+      "type": "integer", "minimum": 1,
+      "description": "Added with #74 (credits-balance-poll): a counter the runtime advances whenever credits change (a payment landing, a grant, or a fee reply carrying an updated balance); visible pages read the updated local balance without a 20 s poll. Absent before the first change and on older runtimes."
+    },
+    "creditsPayment": {
+      "type": "boolean",
+      "description": "Added with #74 (credits-balance-poll): true while the runtime holds an active payment pointer so visible pages keep the 20 s credits poll until the payment settles. Absent when no payment pointer is held and on older runtimes."
+    },
+    "hidden": {
+      "type": "array",
+      "description": "Added 2026-11-16 (MH: \"never a row without an \u00d7 in Needs your attention\"): the keys of the rows the panel makes from account state (`fee:<account>:not-approved`, `expiry:<credential>:<stage>-<expiry time>`, `keep-alive:<account>:<state>-<stage>-<deadline>`, `credits:<low|out>:<credits bought>`) that a person hid with POST /api/v1/attention/done, the newest one per account, credential or state; a key's last part is its episode, so the same condition beginning again has a new key and shows again. Absent when none, and from older runtimes.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "accountsStarting": { "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true, "description": "Added 2026-11-29 (row 641 E): the source ids of the open accounts whose start-up runs (a start, a wake, a key replaced, an account opened while running); a new order or bot on one answers 503 `starting`. Absent: no open account is starting, the runtime is stopped, or the runtime is older than this field." },
+    "attention": {
+      "type": "array",
+      "description": "Added 2026-10-05 (0016 Amendment 2 §5, d10; 0003 Amendment 2 d8): the Dashboard's \"Needs your attention\" rows the runtime raises, sent again whenever they change. One `rate-address` row per account whose actions wait under Hyperliquid's request allowance, while any wait (gone when nothing waits); the trade page shows each as a notice, the Dashboard the rows not `done`. Added 2026-10-05 (0026 d4): one `exit-rest` row per take-profit, stop-loss or bot close sending its rest again whose rest is left, refused for good or waiting in repair; an older panel leaves the kind out. Added 2026-10-05 (0003 Amendment 3 d6): one `maintenance` row, Hyperliquid's maintenance window verified (`phase` on, the post-only minutes after it `gate`, `ended`, or `wrong` with `what`), kept until the next window; its key names the window, the phase and the reason, so Done hides one of them; an older panel leaves the kind out. Added with 0028 d18 (stream 2): one `bot` row per bot with an open item (its exit-rest rows and its bots-topic `attention` folded into it; including Fix failed (Dashboard-v2 d4)), red while any item holds, yellow when only the notice is open, keyed by its newest item's time so a new item shows a row Done hid; one `order` row per person's order waiting in REPAIR (a person's exit-rest waiting in repair is this row, no longer an exit-rest row); each with `items[]` (lists-api.schema.json#/$defs/item); an older panel leaves the kinds out. Dashboard-v2 adds ended (DCA liquidation, ADL, error or dust; Grid liquidation; planned ends, including take-profit, stop-loss, range stops and manual stops, raise none) and wallet-refused (one AUTH refusal per current API wallet, excluding the builder-fee refusal). Older panels leave unknown kinds out. Added 2026-10-17 (0024 amendment 4): one `copy` row per account while another copy of this goodcryptoX trades on it (an order or a fill whose client order id this installation's key proves and this journal does not hold), gone at the next read of the account's open orders that lists none; keyed by the episode's start. Added 2026-10-31 (0010 d6, 3.1.1): one `proposal` row per proposal an agent made that waits for the person (`subject` the proposal's id; `sourceId` and `instrumentId` its account and market; `agent`, and `side`, `size`, `sizeUnit` for an order or `botType` for a bot), the oldest first, gone when it is launched or rejected; an older panel leaves the kind out. Added 2026-11-16 (MH: every row of Needs your attention can be hidden): a proposal's row is `done` once a person hid it (its key journaled by POST /api/v1/attention/done), and still waits in the Proposals tab until launched or discarded (older runtimes never serve it `done`); its hide is the Dashboard's only. Also 2026-11-16: a DCA bot that has ended holds no entry, so its entry holds (`entry-refused`, `entry-too-small`, `allowance`, `wallet-expiring`, `key-limit`) are no item of its `bot` row. Absent when there are none, and from older runtimes.",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["key", "kind", "subject", "since", "done"],
+        "properties": {
+          "scopes": { "type": "object", "description": "account-read: failed scopes and their episode start in epoch milliseconds; absent on other kinds and older frames. The row clears automatically after the relevant scopes recover.", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["since"], "properties": { "since": { "type": "integer" } } } },
+          "key": { "type": "string", "minLength": 1, "description": "The row's kind, subject and episode; POST /api/v1/attention/done {requestId, key} hides it." },
+          "kind": { "enum": ["rate-address", "exit-rest", "maintenance", "bot", "order", "ended", "wallet-refused", "copy", "proposal", "account-read", "account-start"], "description": "account-start (row 641 E, row 708; added 2026-11-29): at most one current row per account, `sourceId` its source id (two accounts with one name are two rows), `venue` its venue. With `phase` waiting: the account has not been ready for 30 s and no check of its own says why (keyed by when it stopped being ready; gone when it is ready, or when the runtime stops). Else, with no `phase`: its last start-up check failed (\"Still checking the orders in {account}…\"), the same key while the runtime reads the account's orders again by itself, every 30 s (so Done holds), cleared by the first read that passes. proposal (0010 d6, 3.1.1): an agent's proposal waits for the person; the row goes when it is launched or rejected and has no Done. rate-address: Hyperliquid's request allowance of the account is used up; it sends one action every 10 seconds. exit-rest (0026 d4): a person's order's rest was not closed (flat or refused). maintenance (0003 Amendment 3 d6): Hyperliquid's maintenance. bot (0028 d18): a bot waits for the person's answer on one or more items. order (0028 d18): a person's order waits in REPAIR. copy (0024 amendment 4): another copy of this goodcryptoX trades on the account." },
+          "subject": { "type": "string", "minLength": 1, "description": "What the row is about: for rate-address and copy the account's sourceId; for exit-rest and order the order's id; for bot the bot's id; for maintenance the account with the most orders waiting, else the first Hyperliquid account (Open goes to its orders)." },
+          "since": { "type": "integer", "minimum": 0, "description": "When the episode began (Hyperliquid's first refusal; for maintenance, when gcx first read its maintenance flag, or the first post-only refusal when no window was seen), ms since the epoch." },
+          "done": { "type": "boolean", "description": "The person pressed Done on this key: hidden on the Dashboard." },
+          "waiting": { "type": "integer", "minimum": 1, "description": "rate-address: the account's actions waiting. maintenance: the orders waiting (held, or waiting for the post-only minutes to end); for `wrong` `missing`, the orders not on Hyperliquid's list. Absent when none." },
+          "phase": { "enum": ["on", "gate", "ended", "wrong", "waiting"], "description": "account-start: waiting, the account has not been ready for 30 s and no check of its own says why. maintenance: on, verified 60 s after the flag (nothing is sent); gate, Hyperliquid takes only post-only orders for a few minutes and the others wait; ended; wrong, something went wrong (`what`). A panel leaves out a phase it does not know." },
+          "what": { "enum": ["trading", "dark", "missing", "overrun"], "description": "maintenance, phase wrong: trading, the flag says maintenance but Hyperliquid trades (what waited went); dark, the flag cleared but Hyperliquid does not answer; missing, orders gcx left resting are not on its list and are looked up; overrun, still in maintenance after the overrun bound. dark and overrun are sent only under rulings not chosen (RULINGS 291 a, 294 a)." },
+          "endedAt": { "type": "integer", "minimum": 0, "description": "maintenance, ended: when, ms since the epoch." },
+          "proved": { "type": "boolean", "description": "maintenance, ended: true when an accepted order that is not post-only proved it; false when the end check passed with nothing waiting (market and limit orders may still be refused for a few minutes)." },
+          "stopLoss": { "const": true, "description": "maintenance, overrun: a stop-loss is among the orders waiting." },
+          "used": { "type": "integer", "minimum": 0, "description": "rate-address: Hyperliquid's last read of the requests used (`nRequestsUsed`); absent before a read." },
+          "cap": { "type": "integer", "minimum": 0, "description": "rate-address: the allowance at that read (`nRequestsCap`: 10,000 plus 1 per USDC traded)." },
+          "credential": { "const": "key", "description": "0052 wallet-refused: any venue API key, keyed by source and episode; absent on existing API-wallet rows. Cleared only when private streams recover." },
+          "sourceId": { "type": "string", "minLength": 1, "description": "exit-rest and order (added with 0028 stream 3's judge): the order's account. account-start: the account." },
+          "venue": { "type": "string", "minLength": 1, "description": "account-start (added 2026-11-30): the account's venue id (hyperliquid, binance, bybit, bybit-eu, solana), so a page names the venue before the account's record has arrived." },
+          "display": { "$ref": "instrument-display.schema.json" },
+          "instrumentId": { "type": "string", "minLength": 1, "description": "exit-rest and order (added with 0028 stream 3's judge): the order's coin." },
+          "contract": { "$ref": "contract.schema.json", "description": "exit-rest (added in 3.2.1, 0045 amendment 3): the market's contract facts; absent: left is a coin quantity." },
+          "leg": { "enum": ["sl", "tp", "close"], "description": "exit-rest: a stop-loss, a take-profit, or a bot's close." },
+          "left": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$", "description": "exit-rest: the base size left unsold, a decimal string." },
+          "why": { "enum": ["flat", "refused", "waits"], "description": "exit-rest: flat, the exchange said the position was already closed; refused, it refused the rest for good in its own words (`refusal`); waits, it did not take the rest for now and the order waits in repair (Re-place)." },
+          "refusal": { "type": "string", "description": "wallet-refused, credential key: key, location, expired or ip (explicit unmatched IP) identifies the refusal (added 3.2.0); absent means key. exit-rest, flat or refused: the exchange's words." },
+          "botId": { "type": "string", "minLength": 1, "description": "exit-rest: the bot whose order it is; absent for a person's order. Since 0028 d18 a bot's exit-rest is its `bot` row." },
+          "agent": { "type": "string", "description": "proposal: the key's name." },
+          "keyId": { "type": "string", "minLength": 1, "description": "proposal: the id of the key that made it. Added 2026-10-31 (MH 19059 item 30: a press on the Dashboard's key row opens its waiting proposal); absent from older runtimes, where the press opens the key." },
+          "side": { "enum": ["buy", "sell"], "description": "proposal, an order's: the side." },
+          "size": { "type": "string", "description": "proposal, an order's: the size, a decimal string, in `sizeUnit`." },
+          "sizeUnit": { "enum": ["base", "quote"], "description": "proposal, an order's: the unit of `size`." },
+          "botType": { "enum": ["dca", "grid"], "description": "proposal, a bot's: its kind." },
+          "simulated": { "const": true, "description": "Added 2026-10-31 (3.1.1 item 2): proposal, the `bot` row of a demo grid with failed orders (0040 amendment 8), or a manual repair row (REPAIR-WORDS): one of the demo's (its account a demo account, `simulated` in the accounts): the panel shows it, with the Demo badge, only where it shows the demo accounts. Absent on every other row." },
+          "level": { "enum": ["red", "yellow"], "description": "bot and order: red while an item holds, yellow when only the notice (\"something else is trading this coin\") is open." },
+          "botKind": { "enum": ["dca", "grid"], "description": "ended: BotKind. Absent on older rows means dca. Grid liquidation raises this row, as DCA liquidation, ADL, error or dust do. Planned ends (take-profit, stop-loss, range stops and manual stops) raise none. Relaunch opens the existing Copy form for a Grid." },
+          "reason": { "type": "string", "description": "ended: the existing bot end reason, unchanged." },
+          "holding": { "type": "boolean", "description": "ended: whether the bot still holds its current cycle position." },
+          "items": { "type": "array", "minItems": 1, "items": { "$ref": "lists-api.schema.json#/$defs/item" }, "description": "bot and order: the open items, in 0028 d17's order." }
+        }
+      }
+    },
+    "testHosts": {
+      "const": true,
+      "description": "Added with the exchange test (decision 0072 K1, K4): true only in one of the exchange test's own copies, started with GCX_TEST_HOSTS=1 on a folder marked as a demo folder, where each exchange's keyed requests go to its test exchange (Bybit's Demo Trading) and an exchange without one can't be added. Absent means a production copy, as every installation a person runs; no person can turn it on."
+    },
+    "laptop": {
+      "type": "boolean",
+      "description": "Added 2026-11-21: whether this installation runs on a laptop (the same fact as `laptop` of GET /api/v1/runtime), present only once the runtime has read it a moment after its start, and sent again then; absent while it is not known (an unknown is not a no) and from older runtimes."
+    },
+    "menuBar": {
+      "type": "boolean",
+      "description": "Added with the install slice L3 (decision 0024 d11): true only when the Mac app's menu bar has the status dot (the runtime runs under gcx.app's helper). Absent means false: every other build (a NAS, a VPS, a checkout) has no menu bar. The panel does not read it since 2026-11-21."
+    },
+    "status": {
+      "type": "object", "additionalProperties": false, "required": ["level", "reason"],
+      "description": "Added with the install slice L3 (decision 0024 d11): the same judgement as the menu bar's dot (`statusLevel`, src/runtime/status.ts, the locked key store included), sent again whenever it changes, also by the passing of time alone (an API wallet nearing its expiry). The Mac's menu-bar dot is drawn from it. Absent from older runtimes.",
+      "properties": {
+        "level": { "enum": ["ok", "look", "now"], "description": "ok: green, gcx runs and nothing waits; look: yellow, something to look at; now: red, something needs the person now." },
+        "reason": { "type": ["string", "null"], "description": "The most urgent item's sentence in English, then \" (and N more)\"; null at ok." }
+      }
+    },
+    "maintenance": {
+      "type": "object", "additionalProperties": false, "required": ["since"],
+      "properties": { "since": { "type": "integer", "description": "When gcx first read Hyperliquid's status naming special statuses, ms since the epoch on this computer's clock." } },
+      "description": "Added in E11 (0003 §2.12): present while Hyperliquid is in maintenance, as gcx's window holds it (0003 Amendment 3): from the first read of the flag until the end check after it clears passes (5 s after, then every 10 s). New orders and bots that add risk answer 503 with the sentence and an order of gcx's that would add risk waits; exits, Close and cancels are taken and wait: nothing is sent to Hyperliquid until it ends (ruling 11). Absent from older runtimes and outside a window."
+    },
+    "diskFull": {
+      "const": true,
+      "description": "Added with ruling 27 (MH 2026-10-05: \"disk full: warn and do not send\"): present only while the disk is full (gcx's 64 MiB reserve is spent). Nothing is sent, cancels and exits included, and what gcx's own orders and bots would send waits: a new order or a bot command that adds risk answers 503 with the sentence; a Close, a Cancel or a bot's Stop is accepted and kept (RULINGS 176 a); the cancel of an order placed outside gcx and a margin change answer 503. Leaves by itself once the disk has room for the reserve again; then everything that waited goes by itself, an order that adds risk and what was pressed meanwhile included, in the order it came. Absent from older runtimes."
+    },
+    "state": {
+      "enum": ["starting", "recovering", "reconciling", "running", "draining", "stopped"],
+      "description": "starting and recovering: the journal is being read; reconciling: the account is being checked; running: trading; draining: stopping (an update or a shutdown), new risk held, protective work goes on; stopped. With no account open the topic answers running with nothing pending: nothing is traded then (the open accounts are in GET /api/v1/accounts)."
+    },
+    "drain": { "enum": ["update", "shutdown"], "description": "Why it drains; present only while `draining`." },
+    "pending": {
+      "type": "array",
+      "description": "The start-up checks that have not passed, each asked again every 30 s; empty once they all have. While one is pending nothing is armed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check", "text"],
+        "properties": {
+          "check": {
+            "enum": ["exchange", "catalogue", "agent"],
+            "description": "exchange: Hyperliquid's status could not be read, or this computer's clock is more than 5 s from Hyperliquid's; catalogue: the instrument list could not be read; agent: the API wallet read failed. Wallet lapse never prevents arming; the accounts response retains wallet information and adds credentialId/keyExpiryAt (0049)."
+          },
+          "text": { "type": "string", "description": "What the person reads, in English." },
+          "reported": { "const": true, "description": "Additive (unlock-retry): the check's line was reported to us by itself: at once when it pages, once it has been open 60 s when it does not. Absent: not (yet)." }
+        }
+      }
+    }
+  }
+}

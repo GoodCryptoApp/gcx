@@ -10,7 +10,9 @@
     },
     "topic": {
       "type": "string", "minLength": 1, "maxLength": 256,
-      "description": "The topic string, parameters included, as the panel subscribes it: `orders`, `positions`, `bots`, `my-trades` (data: list-frame.schema.json; `my-trades` the take-profit and stop-loss on positions and orders, decision 0011), `account-state` (data: lists-api.schema.json#/$defs/accountState), `balances` (data: balances-frame.schema.json), `ticks/<instrumentId>` (data: tick-frame.schema.json, one instrument's last price and mark, the last one first), `ticks` (the same for every watched instrument; deprecated, removed in the release after V1), `leverage/<sourceId>/<instrumentId>` (data: leverage-topic.schema.json), `candles/<instrumentId>/<resolution>` (data: chart-api.schema.json#/$defs/bar, the forming bar), `book/<instrumentId>/<rung>` with rung `finest`, `5m2`, `5m5`, `4`, `3` or `2` (data: book-frame.schema.json), `trades/<instrumentId>` (data: trades-frame.schema.json, a replay first), `md-state/<instrumentId>` (data: md-state-frame.schema.json), `asset-ctx/<instrumentId>` (data: asset-ctx-frame.schema.json), `instrument-stats/<venue>` (data: instrument-stats.schema.json; the venue catalogue's 24h figures, Binance ticker updates while held), `ta/<instrumentId>/<interval>` (data: ta-rating-frame.schema.json, the TA rating of a period a DCA bot waits on), `runtime` (data: runtime-topic.schema.json, the process's state and the start-up checks still pending), `coin-icons` (data: a snapshot {epoch, versions}, then updates {coin, version}; every subscribe starts with the full snapshot, since is ignored, and seq is the icon cache's own counter, restarting with the runtime), and the demo accounts' `demo/orders`, `demo/positions`, `demo/bots`, `demo/account-state` and `demo/balances` (the same data; docs/panel/demo-accounts.md); the Trade page holds the market-data topics only while the block showing them is on screen. The runtime refuses a topic it does not serve."
+      "if": { "pattern": "^coin-card-markets(?:-v2|-v3)?/" },
+      "then": { "pattern": "^coin-card-markets(?:-v2|-v3)?/[A-Za-z0-9_-]{1,214}/(?:base|quote)(?:/all)?$" },
+      "description": "The topic string, parameters included, as the panel subscribes it: `orders`, `positions`, `bots`, `my-trades` (data: list-frame.schema.json; `my-trades` the take-profit and stop-loss on positions and orders, decision 0011), `transfers` (data: transfers.schema.json#/$defs/change; scoped invalidation), `account-state` (data: lists-api.schema.json#/$defs/accountState), `balances` (data: balances-frame.schema.json), `ticks/<instrumentId>` (data: tick-frame.schema.json, one instrument's last price and mark, the last one first), `ticks` (the same for every watched instrument; deprecated, removed in the release after V1), `leverage/<sourceId>/<instrumentId>` (data: leverage-topic.schema.json), `candles/<instrumentId>/<resolution>` (data: chart-api.schema.json#/$defs/candleUpdate, the forming bar or a Solana market-cap history revision; a Solana pair's other chart views `candles/<instrumentId>#<view>/<resolution>`, 0065 amendment 1), `book/<instrumentId>/<rung>` with rung `finest`, `5m2`, `5m5`, `4`, `3` or `2` (data: book-frame.schema.json), `trades/<instrumentId>` (data: trades-frame.schema.json, a replay first), `md-state/<instrumentId>` (data: md-state-frame.schema.json), `asset-ctx/<instrumentId>` (data: asset-ctx-frame.schema.json), `instrument-stats/<venue>` (data: instrument-stats.schema.json; the venue catalogue's 24h figures, Binance ticker updates while held), `lines/<instrumentId>` (data: instrument-stats.schema.json#/$defs/line, one frame: the market's 24h line, read for a row on screen and kept an hour), `ta/<instrumentId>/<interval>` (data: ta-rating-frame.schema.json, the TA rating of a period a DCA or Grid bot waits on), `coin-fee/<instrumentId>` (data: coin-fee-frame.schema.json, whether each coin of the pair keeps part of every transfer, decision 0087), `runtime` (data: runtime-topic.schema.json, the process's state and the start-up checks still pending), `coin-card-markets/<base64url-utf8-instrumentId>/<base|quote>` (data: coin-card.schema.json#/$defs/comparison, one full local snapshot and coalesced updates), `coin-card-markets-v2/<base64url-utf8-instrumentId>/<base|quote>` (data: coin-card-v2.schema.json#/$defs/comparison, without the rows' baseVolume and baseInterest), `coin-card-markets-v3/<base64url-utf8-instrumentId>/<base|quote>` (the same with the rows' baseVolume and baseInterest; while held, the rows before Show more read their own figures, every row with `/all` after `<base|quote>`, as any of the three versions takes it), `coin-icons` (data: a snapshot {epoch, versions}, then updates {coin, version}; every subscribe starts with the full snapshot, since is ignored, and seq is the icon cache's own counter, restarting with the runtime), and the demo accounts' `demo/orders`, `demo/positions`, `demo/bots`, `demo/account-state` and `demo/balances` (the same data; docs/panel/demo-accounts.md); the Trade page holds the market-data topics only while the block showing them is on screen. The runtime refuses a topic it does not serve."
     },
     "subscribe": {
       "type": "object", "additionalProperties": false, "required": ["op", "topic"],
@@ -30,7 +32,29 @@
         "seq": { "type": "integer", "minimum": 0, "description": "The ledger seq this event reflects; the ledger head for topics that are not ledger views (ticks, balances, leverage, candles). Never goes back within one ledger id, except coin-icons: its seq is the icon cache's own counter, restarting with the runtime; since is ignored and every subscribe gets a full snapshot." },
         "topic": { "$ref": "#/$defs/topic" },
         "data": { "description": "The topic's own frame, as the topic's schema defines it." }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "topic": { "const": "transfers" } } },
+          "then": { "properties": { "data": { "$ref": "transfers.schema.json#/$defs/change" } } }
+        },
+        {
+          "if": { "properties": { "topic": { "type": "string", "pattern": "^ta/" } } },
+          "then": { "properties": { "data": { "$ref": "ta-rating-frame.schema.json" } } }
+        },
+        {
+          "if": { "properties": { "topic": { "type": "string", "pattern": "^coin-fee/" } } },
+          "then": { "properties": { "data": { "$ref": "coin-fee-frame.schema.json" } } }
+        },
+        {
+          "if": { "properties": { "topic": { "type": "string", "pattern": "^coin-card-markets/" } } },
+          "then": { "properties": { "data": { "$ref": "coin-card.schema.json#/$defs/comparison" } } }
+        },
+        {
+          "if": { "properties": { "topic": { "type": "string", "pattern": "^coin-card-markets-v[23]/" } } },
+          "then": { "properties": { "data": { "$ref": "coin-card-v2.schema.json#/$defs/comparison" } } }
+        }
+      ]
     },
     "heartbeat": {
       "type": "object", "additionalProperties": false, "required": ["op"],

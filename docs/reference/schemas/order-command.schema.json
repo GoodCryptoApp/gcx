@@ -16,6 +16,10 @@
     { "$ref": "#/$defs/close" }
   ],
   "$defs": {
+    "custody": { "enum": ["venue", "internal"], "description": "Added 2026-11-20 (0004 amendment 5): where the stop rests, the exchange (venue) or goodcryptoX (internal, the default)." },
+    "modifyCustody": { "$ref": "#/$defs/custody", "description": "Where this stop or conditional exit leg will rest. Omit to keep its current custody." },
+    "triggerBy": { "enum": ["last", "mark", "index"], "description": "Added 2026-11-20: the price the exchange fires it on; absent, its own." },
+    "ammOverrides": {"description": "Sent with an access key or by an agent (an order, a change, a bot, a proposal), slippage, maximumPrioritySol, tipSol and priceProtection may be at most the person's own saved setting (never saved: 15, 0.01, 0.001, 10); a higher one is refused 422 with the field's sentence. Auto slippage is matched only by Auto, except on a stop-market (the panel's Limit), which sends at Auto for everyone. The person's own requests are not capped.", "type": "object","additionalProperties": false,"properties": {"slippage": {"oneOf": [{"type": "string","pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"},{"const": "auto"}]},"broadcast": {"enum": ["priority","jito"]},"priority": {"enum": ["auto","medium","high","veryHigh"]},"maximumPrioritySol": {"type": "string","pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"},"tipSol": {"type": "string","pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"},"fallback": {"type": "boolean"}, "titan": {"type": "boolean", "description": "Fallback routing (Titan); `fallback` has no effect"},"priceProtection": {"type": "string","pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"}}},
     "equityChoices": {"type": "object", "additionalProperties": false, "description": "Explicit stock facts (0037 amendment 2); no defaults. Absent: existing non-stock behavior, no stock choices inferred. This predecessor retains facts only; R1-R3 trading policy awaits MH.", "properties": {"tokenize": {"type": "boolean"}, "tradingSession": {"enum": ["RTH", "EXTENDED", "24H"]}, "timeInForce": {"enum": ["DAY", "GTC"]}, "wallet": {"enum": ["CARD", "MAIN"]}, "quoteSpend": {"$ref": "#/$defs/decimal", "description": "Reviewed native market-buy quote budget, never a promised share quantity. Absent: existing sizing contract; conversion/completion awaits R3."}}},
     "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "A plain non-negative decimal string." },
     "millis": { "type": "string", "pattern": "^\\d+$", "description": "A duration in milliseconds, as a string." },
@@ -29,8 +33,10 @@
       "required": ["requestId", "sourceId", "instrumentId", "type", "overrides"],
       "properties": {
         "requestId": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Caller-minted id (the panel uses a UUID); the runtime makes one order per id." },
+        "ticket": { "type": "string", "maxLength": 200, "pattern": "^t1\\.[0-9a-f]{32}\\.\\d{1,15}\\.[0-9a-f]{32}\\.[0-9a-f]{64}$", "description": "Added 2026-11-29 (0076): from GET /api/v1/requests/ticket. Absent: unfenced." },
         "sourceId": { "type": "string", "minLength": 1, "description": "The source the order is for: a venue account or a wallet, never the caller" },
-        "instrumentId": { "type": "string", "minLength": 1, "description": "The instrument id, e.g. BTC or xyz:SPCX." },
+        "instrumentId": { "type": "string", "minLength": 1, "maxLength": 256, "description": "The instrument id, e.g. BTC or xyz:SPCX." },
+        "wrappedNative": { "type": "boolean", "description": "Added 2026-12-01 (0080 d1): true when the pair's side that is the network's own coin is its wrapped form (on Solana, wrapped SOL instead of the wallet's SOL); every order it makes (its take profit and stop loss too) spends or gets that coin. Refused unless the pair has the network's own coin on a side. Absent or false: the network's own coin." },
         "type": { "type": "string", "description": "The order type; each variant below fixes it and allows only that type's fields." },
         "overrides": {
           "type": "array",
@@ -54,7 +60,8 @@
               "trade.msgMarketSlippage",
               "trade.msgNoPrice",
               "trade.msgLimitBand",
-              "trade.bracket.msgExpiryTooLong"
+              "trade.bracket.msgExpiryTooLong",
+              "error.NoLiquidity"
             ]
           }
         }
@@ -62,9 +69,19 @@
     },
     "open": {
       "type": "object",
-      "allOf": [{ "$ref": "#/$defs/base" }, { "$ref": "#/$defs/oneTime" }],
+      "allOf": [{ "$ref": "#/$defs/base" }, { "$ref": "#/$defs/oneTime" }, { "$ref": "#/$defs/tpLevelSource" }],
       "required": ["side", "size", "sizeUnit"],
+      "dependentRequired": { "ammExpectedInput": ["ammExpected"], "ammExpectedMinimum": ["ammExpected"] },
       "properties": {
+        "amm": { "$ref": "#/$defs/ammOverrides" },
+        "note": { "type": "string", "maxLength": 500, "description": "Added 2026-11-19 (0007 amendment 13 d3): why this order, in a sentence or two; shown on its card and on its take-profits and stop-loss; at most 500 characters. Absent: none." },
+        "ammFallbackConsent": { "const": true, "description": "`ammFallbackConsent` is still accepted and has no effect: in Jito mode Fallback routing does not apply." },
+        "ammTopUpOnly": { "const": true, "description": "Added 2026-11-27 (row 287): a Solana market swap sent now that the preview said must buy SOL first (`solanaGas.code: \"top-up-first\"`) buys only the SOL and is never the swap: the answer is `amm.solFirst` with the purchase, or, when no SOL is bought now, 422 `amm.solReady`: no SOL was bought and no swap was placed (the wallet may have SOL by then, or automatic purchases may be off with no coin to buy SOL with); refresh the preview before deciding whether to swap. A limit, a stop, a delayed swap or an order on another exchange with it is refused `amm.solReady`. Absent: the ordinary order." },
+        "ammSimulationConsent": { "oneOf": [{ "const": true }, { "type": "string", "pattern": "^[a-f0-9]{64}$" }, { "type": "string", "pattern": "^\\[", "maxLength": 4096, "description": "Added in 0042 amendment 6: the consent of an amm.takesMore answer, echoed as it came: a JSON list of {rule, account, figure, amount, coin}. It agrees to each rule at no larger a figure; a later run that takes more asks again." }], "description": "Echo the diagnostic handle returned with amm.simulationWarning to acknowledge only that diagnostic. A legacy true is accepted but does not acknowledge an unidentified diagnostic." },
+        "ammExpected": { "type": "string", "pattern": "^(?=[0-9.]*[1-9])\\d+(\\.\\d+)?$", "description": "Added in 0044 amendment 4: on a Solana market swap sent now, the Expected out shown (preview_order's amm.output.amount, in the output coin, at most its decimals). The swap built at the press is compared by its rate with the quote shown; more than 1% worse, nothing is placed and the answer is 422 {rejected: \"amm.priceChanged\", text, ammExpected, ammExpectedInput} with the build's figures: place again with them, or without them to send anyway under Max slippage. Absent: nothing is compared. A positive decimal; otherwise 422 amm.invalidExpected." },
+        "ammStep": { "enum": ["buySol", "swap"], "description": "Added in row 288 (2026-11-27): on a Solana market swap sent now, which of the form's two buttons this is. buySol buys only the SOL for network fees and never places the swap: 422 {rejected: \"amm.solFirst\", text, topUp} with the purchase's order id, 422 amm.solReady (\"You have enough SOL for network fees\") when the wallet can pay already, or 422 amm.error.sol when nothing can be bought; sent again with the same requestId (a lost answer, a restart between) it is answered with the same purchase, and with another body 409; on any other order it is refused 422 amm.error.sol. swap places the swap and never buys the SOL, before or while it is sent: on a wallet that would buy it first, 422 amm.solRequired and nothing is bought or placed; a wallet short of SOL when it is sent gets the network's own refusal. Absent: as before, a market swap on a wallet short of SOL buys only the SOL (amm.solFirst)." },
+        "ammExpectedInput": { "type": "string", "pattern": "^(?=[0-9.]*[1-9])\\d+(\\.\\d+)?$", "description": "Added in 0044 amendment 4: beside ammExpected, the input of the quote shown (preview_order's amm.input.amount, in the input coin), so a size typed in the coin received is compared by its rate. Absent: the press's own input." },
+        "ammExpectedMinimum": { "type": "string", "pattern": "^(?=[0-9.]*[1-9])\\d+(\\.\\d+)?$", "description": "Added in L5 item 13 (Sol H3): beside ammExpected, the guaranteed minimum shown (preview_order's amm.minimum, in the output coin, at most its decimals). Carried unchanged across every route and rebuild; a route that cannot meet it returns no route." },
         "equity": { "$ref": "#/$defs/equityChoices" },
         "side": { "enum": ["buy", "sell"] },
         "size": { "$ref": "#/$defs/decimal", "description": "Amount in sizeUnit." },
@@ -72,7 +89,9 @@
         "reduceOnly": { "type": "boolean", "description": "Only reduce the position. On a perpetual an order whose side and size close the position exactly, as gcx reads it when the order arrives, is sent reduce-only without it too, and gets no minimum-order-value warning (since 2026-10-05). On spot, which has no position, it is dropped and the order sent without it (since 2026-10-05; refused before). On a hedge side instrument (`…:long`, `…:short`) the side decides: a Sell on the long or a Buy on the short is reduce-only with or without it, and true on the other side is refused 422 `reduce-only-opens` (since 2026-11-05)." },
         "delay": { "$ref": "#/$defs/millis", "description": "Timed placement: send after this long." },
         "sendAt": { "$ref": "#/$defs/instant", "description": "Added in E16 (0011 d14): send at this moment; not with delay. The runtime journals it as the delay from its receipt; a moment not ahead of the runtime's clock is refused. Absent (and no delay): sent now." },
-        "bracket": { "$ref": "#/$defs/bracket" },
+        "bracket": { "$ref": "#/$defs/orderBracket" },
+        "caps": { "$ref": "#/$defs/caps" },
+        "turned": { "$ref": "#/$defs/turned" },
         "expected": {
           "type": "object",
           "additionalProperties": false,
@@ -105,7 +124,7 @@
       "required": ["price"],
       "properties": {
         "type": { "const": "limit" },
-        "price": { "$ref": "#/$defs/decimal" },
+        "price": { "$ref": "#/$defs/decimal", "description": "Quote per one base; on Solana, pay coin per one coin." },
         "postOnly": { "type": "boolean" },
         "timeInForce": { "$ref": "#/$defs/timeInForce" },
         "cancelAt": { "$ref": "#/$defs/cancelAt" }
@@ -114,12 +133,13 @@
     },
     "stop-market": {
       "type": "object",
-      "allOf": [{ "$ref": "#/$defs/open" }],
-      "required": ["triggerPrice"],
+      "allOf": [{ "$ref": "#/$defs/open" }, { "anyOf": [{ "type": "object", "required": ["triggerPrice"], "properties": { "triggerPrice": { "$ref": "#/$defs/decimal" } } }, { "type": "object", "required": ["caps"], "properties": { "caps": { "type": "object", "required": ["trigger"], "properties": { "trigger": { "type": "string" } } } } }, { "type": "object", "required": ["turned"], "properties": { "turned": { "type": "object", "required": ["trigger"], "properties": { "trigger": { "type": "string" } } } } }] }],
       "properties": {
         "type": { "const": "stop-market" },
-        "triggerPrice": { "$ref": "#/$defs/decimal" },
-        "triggerTimeout": { "$ref": "#/$defs/millis", "description": "After the first crossing, wait this long and fire only if the price is still across." },
+        "custody": { "$ref": "#/$defs/custody" },
+        "triggerBy": { "$ref": "#/$defs/triggerBy" },
+        "triggerPrice": { "$ref": "#/$defs/decimal", "description": "Quote per one base; on Solana, pay coin per one coin." },
+        "triggerTimeout": { "$ref": "#/$defs/millis", "description": "After the first crossing, wait this long and fire only if the price is still across. On Solana too: then the quote at the order's size decides, as for every Solana trigger." },
         "timeInForce": { "$ref": "#/$defs/timeInForce" },
         "cancelAt": { "$ref": "#/$defs/cancelAt" }
       },
@@ -127,12 +147,14 @@
     },
     "stop-limit": {
       "type": "object",
-      "allOf": [{ "$ref": "#/$defs/open" }],
-      "required": ["triggerPrice", "price"],
+      "allOf": [{ "$ref": "#/$defs/open" }, { "anyOf": [{ "type": "object", "required": ["triggerPrice"], "properties": { "triggerPrice": { "$ref": "#/$defs/decimal" } } }, { "type": "object", "required": ["caps"], "properties": { "caps": { "type": "object", "required": ["trigger"], "properties": { "trigger": { "type": "string" } } } } }, { "type": "object", "required": ["turned"], "properties": { "turned": { "type": "object", "required": ["trigger"], "properties": { "trigger": { "type": "string" } } } } }] }],
+      "required": ["price"],
       "properties": {
         "type": { "const": "stop-limit" },
-        "triggerPrice": { "$ref": "#/$defs/decimal" },
-        "price": { "$ref": "#/$defs/decimal", "description": "The limit price sent when the trigger fires." },
+        "custody": { "$ref": "#/$defs/custody" },
+        "triggerBy": { "$ref": "#/$defs/triggerBy" },
+        "triggerPrice": { "$ref": "#/$defs/decimal", "description": "Quote per one base; on Solana, pay coin per one coin." },
+        "price": { "$ref": "#/$defs/decimal", "description": "The limit price sent when the trigger fires. Quote per one base; on Solana, pay coin per one coin." },
         "postOnly": { "type": "boolean", "description": "The limit sent at the trigger rests post-only (the DCA bot's averaging orders)." },
         "triggerTimeout": { "$ref": "#/$defs/millis" },
         "timeInForce": { "$ref": "#/$defs/timeInForce" },
@@ -142,12 +164,12 @@
     },
     "trailing": {
       "type": "object",
-      "allOf": [{ "$ref": "#/$defs/open" }],
-      "required": ["distance", "distanceUnit"],
+      "allOf": [{ "$ref": "#/$defs/open" }, { "anyOf": [{ "type": "object", "required": ["distance"], "properties": { "distance": { "$ref": "#/$defs/decimal" } } }, { "type": "object", "required": ["caps"], "properties": { "caps": { "type": "object", "required": ["trailDistance"], "properties": { "trailDistance": { "type": "string" } } } } }] }],
+      "required": ["distanceUnit"],
       "properties": {
-        "distance": { "$ref": "#/$defs/decimal" },
+        "distance": { "$ref": "#/$defs/decimal", "description": "A percent of the best price, or an amount in the pay coin (distanceUnit quote); left out with caps.trailDistance." },
         "distanceUnit": { "enum": ["percent", "quote"] },
-        "trailStart": { "$ref": "#/$defs/decimal", "description": "Trailing starts when the price reaches this level; absent: from placement." },
+        "trailStart": { "$ref": "#/$defs/decimal", "description": "Trailing starts when the price reaches this level; absent: from placement. Quote per one base; on Solana, pay coin per one coin." },
         "timeInForce": { "$ref": "#/$defs/timeInForce" },
         "cancelAt": { "$ref": "#/$defs/cancelAt" }
       }
@@ -155,7 +177,7 @@
     "trailing-stop": {
       "type": "object",
       "allOf": [{ "$ref": "#/$defs/trailing" }],
-      "properties": { "type": { "const": "trailing-stop" }, "improveOnly": { "type": "boolean" } },
+      "properties": { "type": { "const": "trailing-stop" }, "improveOnly": { "type": "boolean" }, "custody": { "$ref": "#/$defs/custody" }, "triggerBy": { "$ref": "#/$defs/triggerBy" } },
       "unevaluatedProperties": false
     },
     "trailing-stop-limit": {
@@ -180,7 +202,20 @@
       "type": "object",
       "allOf": [{ "$ref": "#/$defs/base" }],
       "description": "The exit order: market, reduce-only, sized by the runtime from the position. No side and no size.",
-      "properties": { "type": { "const": "close" } },
+      "properties": {
+        "type": { "const": "close" },
+        "expect": {
+          "description": "Added 2026-11-29 (0076 d9): the position the presser saw. Flat, turned, reopened or unproven: close.changed; else at most size is closed. Absent: close.changed with a ticket, the whole position without",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["side", "size"],
+          "properties": {
+            "side": { "enum": ["long", "short"] },
+            "size": { "type": "string", "$ref": "#/$defs/decimal", "maxLength": 62, "description": "As shown, unsigned" },
+            "episode": { "type": "string", "pattern": "^(fill|seen):[A-Za-z0-9:._-]{1,100}$", "maxLength": 106, "description": "The row's episode as seen; absent or another: refused" }
+          }
+        }
+      },
       "unevaluatedProperties": false
     },
     "bracket": {
@@ -189,6 +224,8 @@
       "additionalProperties": false,
       "properties": {
         "equity": { "$ref": "#/$defs/equityChoices" },
+        "amm": { "$ref": "#/$defs/ammOverrides", "description": "Added 2026-11-22: the take-profit and stop-loss swaps' own sending settings (a Solana pair), checked at the door as the order's own" },
+        "profitInCoin": { "type": "boolean", "default": false, "description": "Added 2026-11-20 (decision 0069): true leaves the take profit's profit in the pair's base coin: each target sells only what gives back the entry's cost, fees included, and the rest is yours (`keptCoin` on its row). True is accepted only on spot with a take profit and a known entry; otherwise 422 `profitInCoin`. A new bracket defaults to profit in the quote when the field is absent. An edit that omits it keeps the existing choice; false switches to the quote." },
         "reduceOnly": { "type": "boolean", "default": true, "description": "The take-profit and stop-loss only reduce the position (perpetuals). Default true: absent, the take-profit and stop-loss are reduce-only, whatever Settings › Trading says (MH 520); a received value is honoured. Spot has no reduce-only." },
         "tp": { "oneOf": [{ "$ref": "#/$defs/tpMarket" }, { "$ref": "#/$defs/tpLimit" }, { "$ref": "#/$defs/tpTrailing" }] },
         "sl": { "$ref": "#/$defs/sl" },
@@ -201,7 +238,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "mode", "targets"],
-      "properties": { "type": { "const": "market" }, "mode": { "$ref": "#/$defs/levelMode" }, "targets": { "$ref": "#/$defs/targets" } }
+      "properties": { "type": { "const": "market" }, "mode": { "$ref": "#/$defs/levelMode" }, "targets": { "$ref": "#/$defs/targets" }, "custody": { "$ref": "#/$defs/custody" }, "triggerBy": { "$ref": "#/$defs/triggerBy" } }
     },
     "tpLimit": {
       "type": "object",
@@ -230,7 +267,9 @@
         "type": { "const": "trailing" },
         "distance": { "$ref": "#/$defs/decimal", "description": "Trailing distance, percent." },
         "share": { "$ref": "#/$defs/decimal" },
-        "minProfit": { "$ref": "#/$defs/decimal", "description": "Percent; activation waits until this profit (improve-only)." }
+        "minProfit": { "$ref": "#/$defs/decimal", "description": "Percent; activation waits until this profit (improve-only)." },
+        "custody": { "$ref": "#/$defs/custody" },
+        "triggerBy": { "$ref": "#/$defs/triggerBy" }
       }
     },
     "sl": {
@@ -244,7 +283,9 @@
             "mode": { "enum": ["percent", "quoted", "price", "loss"], "description": "loss: value is the expected loss in quote." },
             "value": { "$ref": "#/$defs/decimal" },
             "follow": { "enum": ["breakeven", "tp"], "description": "Follow TPs: move to breakeven at the first target, or to the previous target at each. Off when absent." },
-            "triggerTimeout": { "$ref": "#/$defs/millis" }
+            "triggerTimeout": { "$ref": "#/$defs/millis", "description": "SL timeout: after the stop-loss level is first crossed, wait this long and fire only if the price is still across. On Solana too: then the quote at the leg's size decides." },
+            "custody": { "$ref": "#/$defs/custody" },
+            "triggerBy": { "$ref": "#/$defs/triggerBy" }
           }
         },
         {
@@ -253,10 +294,93 @@
           "required": ["type", "distance"],
           "properties": {
             "type": { "const": "trailing" },
-            "distance": { "$ref": "#/$defs/decimal", "description": "Trailing distance, percent." }
+            "distance": { "$ref": "#/$defs/decimal", "description": "Trailing distance, percent." },
+            "custody": { "$ref": "#/$defs/custody" },
+            "triggerBy": { "$ref": "#/$defs/triggerBy" }
           }
         }
       ]
+    },
+    "caps": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "0071. Use caps instead of the corresponding price fields. Values are decimal strings above 0 up to 10^15. For market exits omit bracket values: takeProfit gives one cap per target in order and stopLoss gives its cap. Follow TPs keeps the cap until the first TP fills, then fixes the moved price. A trail with trailStart or trailDistance follows the highest cap (lowest for a buy) and fires a distance back. Give trailDistance without distance, in cap units (quote) or percent of the extreme (percent). Omit trailStart to trail at once. For non-USDC/USDT pairs a cap trail's start and quoted distance must both use caps. takeProfitDistance and stopLossDistance give market exit distances: quoted is a cap amount converted at the fill and its USD rate, percent is a share of the parent fill's cap. Once armed, the resulting cap is the trigger.",
+      "properties": {
+        "trigger": { "type": "string", "maxLength": 64 },
+        "trailStart": { "type": "string", "maxLength": 64 },
+        "takeProfit": { "type": "array", "minItems": 1, "items": { "type": "string", "maxLength": 64 } },
+        "stopLoss": { "type": "string", "maxLength": 64 },
+        "trailDistance": { "type": "string", "maxLength": 64 },
+        "takeProfitDistance": { "type": "array", "minItems": 1, "items": { "type": "string", "maxLength": 64 } },
+        "stopLossDistance": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "turned": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "0043 amendment 6. Swap pairs only. Express a level as the inverse price (pair coin per pay coin). The runtime inverts it with half-even rounding to the market grid and journals both. Supply exactly one of price, caps or turned per level. Use a positive decimal string with at most 30 digits on either side of the point. Its formatting is retained. An empty object is absent. Supports a stop trigger, trailing start and price-mode market exits. Give takeProfit figures in target order. Follow TPs drops the turned stopLoss when it moves. Distances and percentages cannot be turned." ,
+      "properties": {
+        "trigger": { "type": "string", "maxLength": 64 },
+        "trailStart": { "type": "string", "maxLength": 64 },
+        "takeProfit": { "type": "array", "minItems": 1, "items": { "type": "string", "maxLength": 64 } },
+        "stopLoss": { "type": "string", "maxLength": 64 }
+      }
+    },
+    "exitsTurned": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "0043 amendment 6 (added 2026-11-23): the take-profits' and the stop-loss's levels written the other way up, on a swap pair, each instead of its value (`turned` of the order command).",
+      "properties": { "takeProfit": { "$ref": "#/$defs/turned/properties/takeProfit" }, "stopLoss": { "$ref": "#/$defs/turned/properties/stopLoss" } }
+    },
+    "changesTurned": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "0043 amendment 6 d13 (added 2026-11-23): a modify's trigger or trailing start written the other way up, instead of `triggerPrice` or `trailStart`. A level may be changed by price or by turned figure whichever way it was set; sent by price, the turned figure is cleared.",
+      "properties": { "trigger": { "$ref": "#/$defs/turned/properties/trigger" }, "trailStart": { "$ref": "#/$defs/turned/properties/trailStart" } }
+    },
+    "orderBracket": {
+      "description": "The bracket below; a take-profit or stop-loss set in caps or turned leaves its value out (0071, 0043 amendment 6).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "equity": { "$ref": "#/$defs/equityChoices" },
+        "amm": { "$ref": "#/$defs/bracket/properties/amm" },
+        "profitInCoin": { "$ref": "#/$defs/bracket/properties/profitInCoin" },
+        "reduceOnly": { "$ref": "#/$defs/bracket/properties/reduceOnly" },
+        "tp": { "oneOf": [{ "$ref": "#/$defs/tpMarket" }, { "$ref": "#/$defs/tpLimit" }, { "$ref": "#/$defs/tpTrailing" }, { "$ref": "#/$defs/tpByCap" }] },
+        "sl": { "oneOf": [{ "$ref": "#/$defs/sl" }, { "$ref": "#/$defs/slByCap" }] },
+        "timeInForce": { "$ref": "#/$defs/exitTimeInForce", "description": "Added 2026-10-05 (MH, audit list 24): the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings (MH481). Old journal rows retain no expiry. An older build ignores it." },
+        "cancelAt": { "$ref": "#/$defs/instant", "description": "C79 B2/B4: cancel both TP/SL legs at this UTC moment, not with timeInForce. MH480, MH484 (500 (1)): not before the entry's expiry and (a market or gc-market entry expires at its send; on a position or an order already filled, counted from acceptance): before the entry's expiry is HTTP 400, equality accepted; more than one year after it is the overridable warning trade.bracket.msgExpiryTooLong (HTTP 422 until named in overrides). A late full fill retains this end; the old journal failure path expires elapsed exits without placing. Older readers ignore this field and do not support absolute TP/SL expiry." }
+      },
+      "not": { "type":"object", "properties":{"timeInForce":true,"cancelAt":true}, "required": ["timeInForce", "cancelAt"] }
+    },
+    "tpByCap": {
+      "type": "object",
+      "description": "A market take-profit whose targets carry no value: each target's level or distance comes from caps.takeProfit, caps.takeProfitDistance or turned.takeProfit at the same place in the list; a command with a target that has none of them is refused (400).",
+      "additionalProperties": false,
+      "required": ["type", "mode", "targets"],
+      "properties": { "type": { "const": "market" }, "mode": { "enum": ["price", "quoted", "percent"] }, "targets": { "type": "array", "minItems": 1, "items": { "type": "object", "additionalProperties": false, "required": ["share"], "properties": { "share": { "$ref": "#/$defs/decimal" } } } } }
+    },
+    "tpLevelSource": {
+      "type": "object",
+      "if": { "required": ["bracket"], "properties": { "bracket": { "type": "object", "required": ["tp"], "properties": { "tp": { "$ref": "#/$defs/tpByCap" } } } } },
+      "then": {
+        "if": { "properties": { "bracket": { "type": "object", "properties": { "tp": { "type": "object", "properties": { "mode": { "const": "price" } } } } } } },
+        "then": {
+          "anyOf": [
+            { "required": ["caps"], "properties": { "caps": { "type": "object", "properties": { "takeProfit": true }, "required": ["takeProfit"] } } },
+            { "required": ["turned"], "properties": { "turned": { "type": "object", "properties": { "takeProfit": true }, "required": ["takeProfit"] } } }
+          ]
+        },
+        "else": { "required": ["caps"], "properties": { "caps": { "type": "object", "properties": { "takeProfitDistance": true }, "required": ["takeProfitDistance"] } } }
+      }
+    },
+    "slByCap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "mode"],
+      "properties": { "type": { "const": "market" }, "mode": { "enum": ["price", "quoted", "percent"] }, "triggerTimeout": { "$ref": "#/$defs/millis" }, "follow": { "enum": ["breakeven", "tp"] } }
     },
     "levelMode": { "enum": ["percent", "quoted", "price"], "description": "percent or quoted: a distance from the parent's price; price: an absolute level." }
   }

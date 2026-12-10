@@ -1,8 +1,10 @@
 # Trailing stops
 
+Choose **Trailing Stop (native)** where available to leave the stop on the exchange. See [Where a stop rests](take-profit-stop-loss.md#where-a-stop-rests) to check where yours is. If you change a trailing stop the exchange holds once it has started trailing, it is placed again and trails from the price at that moment.
+
 ## Trailing stop
 
-**Trailing Stop**: The trigger follows the price at the distance you set, in percent or in the quote currency, and moves only in your favour. A sell: "If market price rises, keep trigger at a set distance below it. If price falls and touches the trigger, Sell at Market". A buy is the mirror: "If market price falls, keep trigger at a set distance above it. If price rises and touches the trigger, Buy at Market".
+With **Trailing Stop** in goodcryptoX, set a distance in percent or in the quote currency. A sell stop trails a rise and fires at market on a pullback. A buy stop trails a fall and fires at market on a bounce.
 
 **Trailing Stop Limit**: A trailing stop that places a limit order at the trigger price, instead of a market order, when the price touches it.
 
@@ -10,12 +12,12 @@
 
 ## Reverse trailing stop
 
-**Reverse Trailing Stop**: **Buy the Dip** on the buy side, **Sell the Pump** on the sell side. A buy: "If market price rises, keep trigger at a set distance below it. If price falls and touches the trigger, Buy at Market". It enters in the direction of the move instead of guarding against it.
+**Reverse Trailing Stop (Buy the Dip)** trails a rise and buys on the pullback. **Reverse Trailing Stop (Sell the Pump)** trails a fall and sells on the bounce.
 
 **Reverse Trailing Stop Limit**: The same, with a limit order at the trigger.
 
 ## Trailing start and Improve only
 
-**Trail start.** With a trail start, a trailing order waits for that price, then trails from the trail start itself. Left empty, it trails from the moment you place it.
+**Trailing start price** sets where the order starts trailing. Leave it empty to start trailing when you place the order.
 
 **Improve only** (trailing stops): "Adjust trailing algorithm so it will not trigger until price improves from current market price (or trailing start, when specified)". Trailing begins only once the trigger would sit at your starting price: the market when you placed the order, or the trail start. A sell trailing 10% from 10,000 starts trailing at 11,111.11, with the trigger at 10,000; a Market fill can still slip. Not offered on a reverse trailing stop: the box shows only for a trailing stop and a trailing stop-limit.

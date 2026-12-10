@@ -30,7 +30,7 @@ Before choosing a range, decide which position you are willing to keep if price 
 
 - **Trade a sideways market.** You expect price to move between support and resistance, but have no strong view on its next direction. A Neutral perpetual grid places buys below the market and sells above it. Review the exposure at both edges before launching.
 - **Trade a directional view.** You expect an upward trend with pullbacks. A Long grid can sell parts of its position as price rises, then buy on declines. Short does the reverse for a falling market. Choose the direction for the position you are willing to hold when price moves against you.
-- **Accumulate spot coins through swings.** A spot grid buys coins and sells against those purchases as price moves through its range. **Profit in the coin** lets you keep profit in the coin. It still trades in both directions; use the [DCA bot](dca.md) if your plan is a ladder of purchases to keep.
+- **Accumulate spot coins through swings.** A spot grid buys coins and sells against those purchases as price moves through its range. [**Profit in**](grid-setup.md#profit-in) lets you keep profit in the coin. It still trades in both directions; use the [DCA bot](dca.md) if your plan is a ladder of purchases to keep.
 - **Put coins you already hold to work.** On spot, **Use them** lets free coins replace part of the grid's starting purchase. Upper selling levels can sell those coins as price rises, while lower levels buy. This is an ongoing trading plan: consider whether you want the bot buying again after a sale.
 
 ## How Grid trading works
@@ -71,7 +71,11 @@ Spot has one grid mode. You own the coins it buys; it cannot open a short and us
 
 ## Follow the price
 
-Follow lets the grid move with price beyond its original range. Following against the grid's direction can close a level at a loss. Choose directions and limits in [Grid setup](grid-setup.md#trailing-exits-and-follow), with enough funds for the range you allow it to reach.
+On a Long or spot grid, Follow up lets the top sell fill as usual. The grid waits until price reaches the next full level. It then cancels the lowest buy and places a buy at the old top after the cancel is confirmed. Short grids mirror this with Follow down. The new edge stays empty until an ordinary round trip places an exit there.
+
+The wait between levels sends neither a **Grid out of range** nor a **Grid in range** notice. Those notices apply when the grid can no longer follow in that direction.
+
+Following against the grid's direction can close a level at a loss. Choose directions and limits in [Grid setup](grid-setup.md#trailing-exits-and-follow), with enough funds for the range you allow it to reach.
 
 ## Starting on a signal
 
@@ -89,6 +93,21 @@ Check **Est. liquidation** and the warning before launching. Use the offered low
 
 On an API key’s last day, Launch warns that it expires in under 24 hours. **Launch anyway** creates the bot; new automatic openings still wait. Resting orders, fills and exits continue. After expiry, the exchange answers sends.
 
+## Grid on a Solana wallet
+
+The spot grid keeps Levels, Grid top/bottom, linear or log spacing, coin or quote sizing, Activation price, both Follow switches and their limits, moving stops, [Profit in](grid-setup.md#profit-in) and Reinvest. It buys the coins its sells need; **Use them** can supply free coins you already hold. There is no spot mode selector.
+
+The start sends one Market swap immediately. Its quote budget comes from the combined coin quantity at the start reference price; fees never enlarge that budget. It has no Grid top price bound and never waits for a better price. Actual coins received supply the lots, including an exact final partial lot. Price impact above 20% warns at Launch; **Launch anyway** still sends. A route or slippage refusal appears through the bot's normal repair path.
+
+Levels are local Stop Market swaps. A quote must confirm the level at its own size and side before it sends. A rejected quote leaves the level eligible and shows one **Waiting for a better price** activity per episode. Only actual ended fills create counters. An unknown transaction holds its exposed spend and cell; independent levels continue.
+
+Following up requires an executable sell quote at the affected level's size; following down requires a buy quote at that size. A source-price spike alone moves neither the range nor a trailing exit's mark. Confirmed extremes survive a restart. Trailing exits remain local trails at their cells. Their profit figure compares them with plain exits at the same levels. Grid levels keep price-impact protection; selling stops, including Max drawdown and price stops, always sell.
+
+[AMM settings](../panel/trade-form.md#solana-orders) inherit the current global values unless this bot overrides them. Clearing an override restores inheritance at the next unsent preparation. Modify uses the same settings rows, without resetting unchanged cells or signed swaps. An incompatible copied template names its unsupported fields so you can choose supported settings.
+
+Realized PnL uses net receipts and subtracts additional wallet-paid costs once. Included swap fees are informational; returned rent and a wallet top-up are not bot profit or shared bot expenses, except a top-up paid with the bot's own coins, which is that bot's cost. Original fee coins remain recorded; unknown valuation shows an estimate and Not priced until a rate is known. PnL per level estimates both swaps using the current preview’s costs, with fixed network fees and tips applied to each level’s amount. Costs in the pair’s coins are priced at the available quote; other costs retain their native amount beside Not priced. Missing network estimates also show Not priced. A configured Jito tip remains in the estimate before a preview arrives. Parameters uses the same cost basis, swap-fee fallback and Not priced when no preview is available. An estimated negative spread warns and still offers Launch anyway.
+
+Grid profitability keeps **Initial / Current / Average**, default Initial. Local levels and pending swap input are not exchange holdings. Average time-weights the current plan while the bot actually holds a position; an unchanged plan of 700 active for two days remains Average 700 whether holdings grew from 100 to 300.
 ## Questions
 
 ### Does a Grid bot work in a trend?
@@ -102,3 +121,5 @@ Each round trip, an opening and its closing order one level away, can earn a sma
 ### Does the Grid bot work on spot?
 
 Yes: spot has one grid mode. You own the coins it buys; it cannot open a short and uses no leverage.
+
+On a shared Solana wallet, each bot owns its swaps and actual net inventory. If 100 USDC buys 10 CAT with a 0.03 CAT output fee, the bot holds and can close 9.97 CAT; its average is 100 / 9.97. That fee is shown in Fees and is already included in the received amount. Network fees, priority fees and tips belong to the bot that sent the swap. Wallet top-ups and returned rent stay with the wallet; rent is principal, not trading profit. If the wallet has no SOL and nothing else to buy it with, the bot first sells a little of the coin it's selling for SOL. That shows in the bot's **Exchange fees**, and its sell is that much smaller. Stopping one bot closes only its own share when Close position on stop is selected; the other bot continues.

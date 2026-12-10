@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/ta-rating-frame.schema.json",
+  "title": "TA rating frame",
+  "description": "The rating frame of the panel socket's ta/<instrumentId>/<interval> topic and the data in the HTTP topic and MCP snapshot responses. The runtime updates it while a DCA or Grid bot waits on the period. HTTP and MCP require a known instrument and a period its exchange serves. A read holds no candle stream. When the topic has sent nothing yet, HTTP and MCP return a 503 instead of a frame.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instrument", "interval", "state", "at"],
+  "properties": {
+    "instrument": { "type": "string", "description": "The instrument id, as in the topic." },
+    "interval": { "enum": ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d", "3d", "1w", "1M"] },
+    "state": { "enum": ["live", "delayed", "loading", "no-data"], "description": "live: rated on the last 210 candles and the forming one; delayed: a candle is unknown (a failed read, a stream that stopped or went stale); loading: the candles are being read; no-data: nothing to rate (\"Not enough data to display TA rating\"). In any state but live the period keeps its last live rating, and a waiting bot may enter on it." },
+    "since": { "type": "integer", "description": "With delayed: milliseconds since the epoch, when the data stopped (\"delayed since\")." },
+    "score": { "type": "integer", "minimum": -26, "maximum": 26, "description": "With live: the sum of the 26 votes. Strong Buy from 14, Buy from 3, Sell from -3, Strong Sell from -14." },
+    "rating": { "type": "string", "pattern": "^-?\\d\\.\\d\\d$", "description": "With live: score / 26 to two decimals, e.g. \"0.54\"." },
+    "last": { "type": "integer", "minimum": -26, "maximum": 26, "description": "With any state but live, when the period has been rated while a bot waited on it: its last live score, which the bot still arms on (MH 2026-10-05). The details' Signal line judges the period on it." },
+    "closedScore": { "type": "integer", "minimum": -26, "maximum": 26, "description": "0040 a2 d55: the last closed-bar score while a Grid waits on this period. Independent of the DCA forming-bar score/last; absent until the Grid has a ready closed window." },
+    "at": { "type": "integer", "description": "Wall milliseconds of the pass that computed it." }
+  },
+  "allOf": [
+    { "if": { "properties": { "state": { "const": "live" } } }, "then": { "required": ["score", "rating"] }, "else": { "properties": { "score": false, "rating": false } } },
+    { "if": { "properties": { "state": { "const": "live" } } }, "then": { "properties": { "last": false } } },
+    { "if": { "properties": { "state": { "const": "delayed" } } }, "then": { "required": ["since"] }, "else": { "properties": { "since": false } } }
+  ]
+}

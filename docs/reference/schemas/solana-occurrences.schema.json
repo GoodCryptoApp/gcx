@@ -1,0 +1,502 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/solana-occurrences.schema.json",
+  "title": "Signed eligible Solana occurrences",
+  "description": "0042 \u00a712.3. Additive POST /v1/occurrences on the existing cases channel; at most 128 occurrences and 256 KiB. Installation Ed25519 headers sign exact bytes. Hand validator also closes code/version formats, verifies fingerprints, and rejects duplicate sequences across all groups. Local off-observed diagnostics never enter a batch before manual Send.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "v",
+    "id",
+    "stream",
+    "groups"
+  ],
+  "properties": {
+    "schema": {
+      "const": "gcx-solana-occurrences"
+    },
+    "v": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "stream": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+    },
+    "groups": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fingerprint",
+          "diagnostic",
+          "occurrences"
+        ],
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "diagnostic": {
+            "$ref": "#/$defs/diagnostic"
+          },
+          "occurrences": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 128,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "at"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cls",
+        "endpoint",
+        "namespace",
+        "cause",
+        "stage",
+        "version",
+        "unresolved"
+      ],
+      "properties": {
+        "cls": {
+          "enum": [
+            "NO_LIQUIDITY",
+            "REJECTED_TERMINAL",
+            "AUTH",
+            "RATE_IP",
+            "UNAVAILABLE",
+            "RESOLVE",
+            "UNKNOWN"
+          ]
+        },
+        "endpoint": {
+          "enum": [
+            "price",
+            "build",
+            "order",
+            "execute",
+            "rpc"
+          ]
+        },
+        "namespace": {
+          "enum": [
+            "program",
+            "gateway",
+            "ultra",
+            "jupiterz"
+          ]
+        },
+        "program": {
+          "enum": [
+            "jupiter",
+            "token",
+            "token2022",
+            "Raydium",
+            "Raydium CLMM",
+            "Raydium CPMM",
+            "Orca V2",
+            "Whirlpool",
+            "Meteora DLMM",
+            "Meteora",
+            "Pump.fun",
+            "Pump.fun Amm",
+            "BisonFi",
+            "TesseraV",
+            "other"
+          ]
+        },
+        "code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?\\d{1,10}$"
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            {
+              "enum": [
+                "NO_ROUTES_FOUND",
+                "COULD_NOT_FIND_ANY_ROUTE",
+                "ROUTE_PLAN_DOES_NOT_CONSUME_ALL_THE_AMOUNT",
+                "MARKET_NOT_FOUND"
+              ]
+            }
+          ]
+        },
+        "cause": {
+          "enum": [
+            "fee-account-missing",
+            "fee-waived",
+            "unknown",
+            "slippage",
+            "input-funds",
+            "sol-funds",
+            "token-account",
+            "wallet-auth",
+            "provider-auth",
+            "rate",
+            "transport",
+            "route",
+            "sponsorship-minimum",
+            "managed-unknown",
+            "blockhash",
+            "network-payer-unavailable",
+            "node-not-ready",
+            "node-request",
+            "titan-route-refused",
+            "plan-mismatch",
+            "run-takes-more",
+            "run-unread",
+            "fill-unexplained",
+            "managed-archive-incomplete",
+            "purchase-archive-incomplete"
+          ]
+        },
+        "stage": {
+          "enum": [
+            "quote",
+            "prepare",
+            "dispatch",
+            "settle",
+            "read",
+            "crash"
+          ]
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(?:\\d{1,6}\\.){2}\\d{1,6}(?:-[a-z0-9.-]{1,24})?(?:\\+[a-z0-9.]{1,32})?$"
+        },
+        "unresolved": {
+          "type": "boolean"
+        },
+        "feeAsset": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mint",
+            "program"
+          ],
+          "properties": {
+            "mint": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            },
+            "program": {
+              "enum": [
+                "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+                "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+              ]
+            }
+          }
+        },
+        "signature": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "code"
+          ],
+          "properties": {
+            "source": {
+              "enum": [
+                "solana:program",
+                "solana:rpc-json",
+                "solana:rpc-http",
+                "solana:jupiter-price",
+                "solana:jupiter-build",
+                "solana:jupiter-order",
+                "solana:jupiter-ultra",
+                "solana:jupiterz",
+                "solana:jupiter-execute",
+                "solana:titan-portal",
+                "solana:titan-dart"
+              ]
+            },
+            "program": {
+              "enum": [
+                "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n",
+                "goonuddtQRrWqqn5nFyczVKaie28f3kDkHWkHtURSLE",
+                "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq",
+                "jupZ4m2GqUCJ5iueMfzQf8khFfH31d4XAQt3RzCT9Vd",
+                "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+                "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
+                "HADRoNbLovyqhCsocfYQYB7QdfCAAinN9HTePvBCVDQ8",
+                "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+                "ojh19ojaKduoJZuaJADhcVGp4xt1TcdAvZmpVsCorch",
+                "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8",
+                "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+                "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
+                "BiSoNHVpsVZW2F7rx2eQ59yQwKxzU5NvBcmKshCSUypi",
+                "TessVdML9pBGgG9yGks7o4HewRaXVAMuoVj4x83GLQH",
+                "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+                "JUP4Fb2cqiRUcaTHdrPC8h2gNsA2ETXiPDD33WcGuJB",
+                "61DFfeTKM7trxYcPQCM78bJ794ddZprZpAwAnLiwTpYH",
+                "6m2CDdhRgxpH4WjvdzxAYbGxwdGUz5MziiL5jek2kBma",
+                "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u",
+                "T1TANpTeScyeqVzzgNViGDNrkQ6qHz9KrSBS4aNXvGT",
+                "11111111111111111111111111111111",
+                "ComputeBudget111111111111111111111111111111",
+                "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+                "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+                "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+                "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+              ]
+            },
+            "code": {
+              "type": "string",
+              "pattern": "^(?:0|-?[1-9]\\d{0,9}|[0-9a-f]{16})$"
+            }
+          },
+          "if": {
+            "properties": {
+              "source": {
+                "const": "solana:program"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "program"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "program"
+              ]
+            }
+          }
+        },
+        "logLines": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "pattern": "^custom program error: (?:0|-?[1-9]\\d{0,9})$"
+          }
+        },
+        "routeLabels": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "enum": [
+              "Meteora DLMM Pro",
+              "GoonFi V2",
+              "PancakeSwap",
+              "JupLend AMM",
+              "Raydium CLMM",
+              "Meteora DLMM",
+              "Hadron",
+              "Whirlpool",
+              "Scorch",
+              "Raydium",
+              "Pump.fun",
+              "Pump.fun Amm",
+              "BisonFi",
+              "TesseraV"
+            ]
+          }
+        },
+        "setup": {
+          "$ref": "#/$defs/setup"
+        }
+      },
+      "dependentRequired": {
+        "signature": [
+          "logLines",
+          "routeLabels",
+          "code"
+        ],
+        "logLines": [
+          "signature"
+        ],
+        "routeLabels": [
+          "signature"
+        ],
+        "setup": [
+          "signature"
+        ]
+      },
+      "if": {
+        "required": [
+          "signature"
+        ]
+      },
+      "then": {
+        "properties": {
+          "cls": {
+            "const": "UNKNOWN"
+          },
+          "cause": {
+            "const": "unknown"
+          }
+        },
+        "not": {
+          "required": [
+            "feeAsset"
+          ]
+        }
+      }
+    },
+    "ack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "digest",
+        "ranges"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "ranges": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "integer",
+                "minimum": 1
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
+    },
+    "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "providerTiers": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "jupiter": {
+              "enum": [
+                "keyless",
+                "free",
+                "paid"
+              ]
+            },
+            "pricing": {
+              "enum": [
+                "keyless",
+                "free",
+                "paid"
+              ]
+            },
+            "titan": {
+              "enum": [
+                "keyless",
+                "free",
+                "paid"
+              ]
+            }
+          }
+        },
+        "rpcSetup": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "public-only"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mode"
+              ],
+              "properties": {
+                "mode": {
+                  "const": "own"
+                },
+                "kind": {
+                  "enum": [
+                    "helius",
+                    "quicknode",
+                    "triton",
+                    "alchemy",
+                    "drpc",
+                    "custom"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "broadcastMode": {
+          "enum": [
+            "plain",
+            "jito"
+          ]
+        },
+        "appVersion": {
+          "type": "string",
+          "pattern": "^(?:\\d{1,6}\\.){2}\\d{1,6}(?:-(?:alpha|beta|rc|dev)(?:[.-]\\d{1,8})?)?(?:\\+\\d{1,10})?$"
+        },
+        "hostKind": {
+          "enum": [
+            "computer",
+            "server",
+            "docker"
+          ]
+        }
+      }
+    }
+  }
+}

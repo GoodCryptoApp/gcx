@@ -1,6 +1,6 @@
 # What is goodcryptoX 3.0
 
-goodcryptoX 3.0 is goodcryptoX self-hosted: the trading app runs on your computer, a NAS at home or a server you rent, and you use it in a browser or on your phone. It trades on Hyperliquid, Binance, Bybit and Bybit EU, by hand and with DCA and Grid bots, and needs no servers of ours.
+goodcryptoX 3.0 is goodcryptoX self-hosted: the trading app runs on your computer, a NAS at home or a server you rent, and you use it in a browser or on your phone. It trades on Hyperliquid, Binance, Bybit, Bybit EU and Solana, by hand and with DCA and Grid bots, and needs no servers of ours.
 
 **[Download goodcryptoX for Mac](https://goodcrypto.app/download/mac?utm_source=docs&utm_medium=page&utm_campaign=first-release)** · or [set it up on a server](install/server.md) or [on a NAS](install/nas.md), and use it from any computer or your phone.
 
@@ -12,7 +12,7 @@ goodcryptoX ran on our servers: the candles you saw came from our servers, your 
 
 ## What it is
 
-goodcryptoX 3.0 is goodcryptoX self-hosted: it runs on your machine, or on a server you rent, and it is yours to run. In the beta we started with Hyperliquid: manual trading and the DCA bot. The Grid bot joined in 3.1, and Binance in 3.2 ([Supported exchanges](exchanges.md)). More will follow.
+goodcryptoX 3.0 is goodcryptoX self-hosted: it runs on your machine, or on a server you rent, and it is yours to run. In the beta we started with Hyperliquid: manual trading and the DCA bot. The Grid bot joined in 3.1, and Binance in 3.2. In 3.3.0, you can also trade on [Solana](venues/solana.md) with a wallet, by hand or with DCA and Grid bots. See [Supported exchanges](exchanges.md).
 
 What each version brings is in the release notes: Settings › General › Version history in the app, and [goodcryptoX's releases](https://github.com/GoodCryptoApp/gcx/releases).
 
@@ -34,7 +34,7 @@ Wherever it runs, you use it in a browser, and its notifications reach you in Te
 
 ## Secure and free to run
 
-Free to run: no subscription, no limits. The one charge is 0.03% of each filled trade goodcryptoX places for you, on top of the exchange's own fees: on Hyperliquid taken from each trade (on spot, from each sell), on Binance and Bybit paid with [credits](credits.md) after your first 10,000 USD of volume ([Terms of service](legal/terms.md)).
+There’s no subscription. The goodcryptoX trading fee is 0.03% on Hyperliquid, Binance and Bybit in addition to the exchange’s fees. Hyperliquid takes it from trades (from sells on spot). On Binance and Bybit you pay with [credits](credits.md) after your first 10,000 USD of volume. [Solana swaps](venues/solana.md#our-fee) have their own swap fee and pay network fees in SOL. See the [terms of service](legal/terms.md).
 
 Your keys stay on your machine. They trade; goodcryptoX never withdraws.
 
@@ -52,7 +52,7 @@ Steps for a rented server: [Set up on a server](install/server.md).
 
 ## Phone access
 
-Wherever it runs, your phone sees and does everything: pair it once in Settings › Devices, then open my.goodcrypto.app ([Phone access](phone.md)).
+Wherever it runs, your phone sees and does everything: pair it once in Settings › General › Devices (with trading or read-only access), then open my.goodcrypto.app ([Phone access](phone.md)).
 
 ## Telegram alerts
 
@@ -66,7 +66,7 @@ Give an AI agent or your own program a key in Settings › MCP & API. **Read** s
 
 ### Is goodcryptoX free?
 
-Free to run: no subscription, no limits. The one charge is 0.03% of each filled trade goodcryptoX places for you, on top of the exchange's own fees: taken from each trade on Hyperliquid, paid with credits on Binance and Bybit after your first 10,000 USD of volume.
+You can run goodcryptoX without a subscription. Trading charges depend on where you trade. See [Secure and free to run](#secure-and-free-to-run).
 
 ### Is goodcryptoX 3.0 self-hosted?
 
@@ -74,7 +74,7 @@ Yes: it runs on your machine, or on a server you rent, and needs no servers of o
 
 ### Which exchanges does goodcryptoX support?
 
-Hyperliquid, Binance, Bybit and Bybit EU: see [Supported exchanges](exchanges.md) for their markets and accounts. More will follow ([Roadmap](#roadmap)).
+Hyperliquid, Binance, Bybit and Bybit EU. You can also trade on Solana with a wallet. See [Supported exchanges](exchanges.md) for markets and account types.
 
 ### Does goodcryptoX hold my funds or keys?
 

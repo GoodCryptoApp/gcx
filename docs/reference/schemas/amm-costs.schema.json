@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/amm-costs.schema.json",
+  "title": "Recorded AMM costs",
+  "description": "0044 \u00a77.3\u2013\u00a77.7: original amounts never change denomination. Valuation evidence corrects the existing signature cost snapshot, never creates a second expense. Included charges are descriptive; rent is capital, not profit or Invested.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "kind",
+      "mint",
+      "atoms",
+      "amount",
+      "payer",
+      "included",
+      "evidence",
+      "walletPaid",
+      "quoteAmount",
+      "valuation"
+    ],
+    "properties": {
+      "receipt": { "$ref": "https://gcx.ai/schemas/fee-receipt.schema.json#/$defs/receipt" },
+      "kind": {
+        "enum": [
+          "service",
+          "jupiter",
+          "transfer",
+          "network-base",
+          "network-total",
+          "priority",
+          "tip",
+          "rent-paid",
+          "rent-returned",
+          "network-recovered",
+          "rent-overpaid"
+        ]
+      },
+      "mint": {
+        "type": "string"
+      },
+      "program": {
+        "type": "string"
+      },
+      "atoms": {
+        "type": "string",
+        "pattern": "^-?[0-9]+$"
+      },
+      "amount": {
+        "type": "string",
+        "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+      },
+      "payer": {
+        "type": "string"
+      },
+      "included": {
+        "type": "boolean"
+      },
+      "evidence": {
+        "type": "string"
+      },
+      "walletPaid": {
+        "type": "boolean"
+      },
+      "quoteAmount": {
+        "type": "string",
+        "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+      },
+      "rate": {
+        "type": "string",
+        "pattern": "^[0-9]+(\\.[0-9]+)?$"
+      },
+      "valuation": {
+        "enum": [
+          "recorded",
+          "last",
+          "unpriced"
+        ]
+      },
+      "decimals": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "componentId": {
+        "type": "string",
+        "description": "Stable occurrence of this charge in transaction cost evidence."
+      }
+    }
+  }
+}

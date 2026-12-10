@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/coin-fee-frame.schema.json",
+  "title": "Coin fee frame",
+  "description": "The data of the panel socket's `coin-fee/<instrumentId>` topic (decision 0087 d2): each coin of the pair, whether it keeps part of every transfer (a Solana Token-2022 transfer fee). A frame on subscribe and on every change; the subscription is the read's demand. A venue without coin fees answers \"none\" for both coins with no work. Rates and caps, never an amount: a cap or the rounding to the coin's smallest unit can make one transfer pay less or more than the rate says. Mirrors src/shared/coin-fee.ts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "base", "quote"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1, "description": "The instrument id, as in the topic." },
+    "base": { "$ref": "#/$defs/slot" },
+    "quote": { "$ref": "#/$defs/slot" }
+  },
+  "$defs": {
+    "slot": {
+      "description": "A coin's fee; \"none\": read, no fee (or a venue without coin fees); \"reading\": its first read is under way; \"unread\": the read failed, asked again at the next subscribe.",
+      "oneOf": [
+        { "$ref": "#/$defs/coinFee" },
+        { "enum": ["none", "reading", "unread"] }
+      ]
+    },
+    "rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pct", "max"],
+      "properties": {
+        "pct": { "type": "string", "pattern": "^(?:0|[1-9][0-9]?)(?:\\.[0-9]{1,2})?$|^100$", "description": "The rate in percent, a decimal string (basis points / 100)." },
+        "max": { "type": "string", "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$", "description": "The cap of one transfer, in coin units, a decimal string." }
+      }
+    },
+    "coinFee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["buy", "sell", "capBinds"],
+      "properties": {
+        "buy": { "$ref": "#/$defs/rate", "description": "What a transfer of the coin to you keeps back." },
+        "sell": { "$ref": "#/$defs/rate", "description": "What a transfer of the coin from you keeps back. Equal to buy on Solana." },
+        "pending": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["buy", "sell", "epoch", "at"],
+          "description": "A newer setting not yet in effect. The issuer can still replace it before it starts; the frame switches only on a read made at its epoch.",
+          "properties": {
+            "buy": { "$ref": "#/$defs/rate" },
+            "sell": { "$ref": "#/$defs/rate" },
+            "epoch": { "type": "integer", "minimum": 0, "description": "The chain's epoch it starts in." },
+            "at": { "type": "integer", "minimum": 0, "description": "About when that epoch starts, wall milliseconds: an estimate." },
+            "capBinds": { "type": "boolean", "description": "Added 2026-12-05: the newer setting's own cap is below the coin's supply. Absent from an older runtime." }
+          }
+        },
+        "canChange": { "type": "boolean", "description": "The issuer can change the fee. Absent: the read did not say (unknown, never false)." },
+        "capBinds": { "type": "boolean", "description": "The cap is below the coin's supply, so it can limit a transfer's fee." }
+      }
+    }
+  }
+}

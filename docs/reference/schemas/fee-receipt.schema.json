@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/fee-receipt.schema.json",
+  "title": "Native fee receipt evidence",
+  "description": "A11: absent historical evidence is unknown, never zero. Receiver credit and trader charge are separate native facts; valuation is independent. Managed router breakdown is unknown without independent evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "state",
+    "receipts",
+    "breakdown"
+  ],
+  "properties": {
+    "state": {
+      "enum": [
+        "received",
+        "waived",
+        "unknown"
+      ]
+    },
+    "receipts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/receipt"
+      }
+    },
+    "breakdown": {
+      "enum": [
+        "complete",
+        "unknown"
+      ]
+    },
+    "asset": {
+      "$ref": "#/$defs/asset"
+    }
+  },
+  "$defs": {
+    "amount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mint",
+        "program",
+        "decimals",
+        "atoms",
+        "amount"
+      ],
+      "properties": {
+        "mint": {
+          "type": "string"
+        },
+        "program": {
+          "enum": ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"]
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "atoms": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chain",
+        "signature",
+        "economicIndex",
+        "receiver",
+        "sourceId",
+        "cloid",
+        "kind",
+        "charged",
+        "received",
+        "evidence"
+      ],
+      "properties": {
+        "chain": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        },
+        "receiver": {
+          "type": "string"
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "cloid": {
+          "type": "string"
+        },
+        "economicIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "enum": [
+            "company",
+            "jupiter"
+          ]
+        },
+        "charged": {
+          "$ref": "#/$defs/amount"
+        },
+        "received": {
+          "$ref": "#/$defs/amount"
+        },
+        "withheld": {
+          "$ref": "#/$defs/amount"
+        },
+        "evidence": {
+          "const": "receiver-credit"
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mint",
+        "program",
+        "decimals"
+      ],
+      "properties": {
+        "mint": {
+          "type": "string"
+        },
+        "program": {
+          "enum": ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"]
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      }
+    }
+  }
+}

@@ -18,6 +18,12 @@
       "type": "boolean", "default": true,
       "description": "Settings › Alerts › Manual orders placed from gcx (rulings 46): the Telegram message of a manual order's fill and of its trigger or trailing start. Off: those messages are not sent. A manual order's repair and alerts are always sent."
     },
+    "notifyArrivals": { "type": "boolean", "default": true, "description": "Settings › Alerts › Transfers › Incoming transfers and deposits: alert when money arrives on an account notifyArrivalsOff does not name. Off: no arrival alert at all." },
+    "notifyArrivalsOff": {
+      "type": "array", "default": [], "uniqueItems": true,
+      "items": { "type": "string" },
+      "description": "The account drop-down beside Incoming transfers and deposits: the ids (sourceId) of the accounts and tracked wallets switched off, whose arrivals do not alert. [] is All accounts; an account connected later is not in the list, so it alerts. Written whole; a removed account's id leaves the list when the account is removed; a list naming every connected account is stored as notifyArrivals false with [] (on a write and when a removal leaves only accounts switched off); each id must be an account or tracked wallet this goodcryptoX knows (else 422, rejected \"notifyArrivalsOff\"). A wallet muted before this setting existed (POST /api/v1/accounts/{id}/notify-incoming with on false) is switched off once, at the first start of a version that has it (every account muted: notifyArrivals false); that route keeps answering, and this setting alone decides."
+    },
     "notifyOutside": {
       "type": "boolean", "default": true,
       "description": "Settings › Alerts › Orders placed outside gcx (rulings 46): a fill of an order placed outside gcx (the venue's own app or another tool) on a gcx account sends \"fill (external)\". Off: it does not. Seen while the account's stream is open."
@@ -25,7 +31,7 @@
     "notifyBotDefaults": {
       "type": "object", "additionalProperties": false, "required": ["stops", "tpSl", "fills", "fromLevel"],
       "default": { "stops": true, "tpSl": true, "fills": true, "fromLevel": 0 },
-      "description": "Settings › Alerts › For new bots (rulings 46; 0009 d2): the notification switches a DCA bot gets when it is created, which the form shows and the person may change for that bot. Written whole. stops: bot stops or errors; tpSl: take-profit and stop-loss fills; fills: entry and averaging fills; fromLevel: those fills from this level on (0 is the entry order).",
+      "description": "Settings › Alerts › Bot defaults — What every new DCA bot starts with. Change a bot's own alerts in its form or its details (rulings 46; 0009 d2): the notification switches a DCA bot gets when it is created, which the form shows and the person may change for that bot. Written whole. stops: bot stops or errors; tpSl: take-profit and stop-loss fills; fills: entry and averaging fills; fromLevel: those fills from this level on (0 is the entry order). Grid keeps its separate defaults.",
       "properties": {
         "stops": { "type": "boolean" }, "tpSl": { "type": "boolean" }, "fills": { "type": "boolean" },
         "fromLevel": { "type": "integer", "minimum": 0, "maximum": 100 }

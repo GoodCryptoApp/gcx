@@ -31,6 +31,7 @@
     "returnOnEquity": { "$ref": "order-row.schema.json#/$defs/signed", "description": "Optional venue ROE ratio (not percent), including zero. Older rows omit it; display/sort falls back to the margin on the row's roeBasis." },
     "roeBasis": { "enum": ["entry", "mark", "margin"], "description": "Compatibility: additive optional margin basis (2026-11-11); absent still means entry. margin divides PnL by the reported position margin including the closing-fee reserve; missing/nonpositive/unread margin falls back to entry value divided by current leverage. entry uses valuationEntryPrice when present, otherwise entryPrice; mark uses markPrice. Bybit USDC uses entry; isolated USDT/inverse use margin; unresolved cross ROI mapping keeps entry fallback, without a parity claim. No field removed; returnOnEquity remains optional and already absent for Bybit. Other venues retain their basis." },
     "margin": { "$ref": "order-row.schema.json#/$defs/decimal" },
+    "marginFloor": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Advisory minimum isolated margin to leave in the position, in pnlAsset. Omitted without a supported venue rule, a readable mark and leverage, or a live position." },
     "leverage": { "$ref": "order-row.schema.json#/$defs/decimal" },
     "marginMode": { "enum": ["cross", "isolated"] },
     "accountMarginMode": { "const": true, "description": "Additive: the account, not the market, owns this position's margin mode (a unified account), so `marginMode` is the only mode the Leverage control offers. Absent where the market chooses its own mode, and from an older runtime." },
@@ -39,10 +40,12 @@
     "bots": { "type": "array", "description": "The bots that hold a part of this position and how much each holds (base units; a running bot's open cycle, its close in flight, or a bot stopped without closing that still holds it); empty for a position nobody's bot holds. The person's part is the size less their sum, never below zero (ruling 397). Absent from a runtime older than 2026-10-09.", "items": { "type": "object", "additionalProperties": false, "required": ["botId", "size"], "properties": { "botId": { "type": "string" }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "name": { "type": "string", "description": "Optional already-held bot name; absent from older runtimes or an unnamed bot. No Bots subscription is needed." } } } },
     "botMismatch": { "const": true, "description": "The bot's own position differs from the venue's." },
     "openedAt": { "type": "integer", "description": "When the position opened, from an opening among the fills the runtime has seen. Absent when it has seen none (a position already open when it first read the account): unknown, never the time of the read. Optional since 2026-10-11; a row of an older runtime always has it." },
+    "episode": { "type": "string", "maxLength": 106, "description": "Added 2026-11-29 (decision 0076 d9): which opening this position is: seen:<side>:<openedAt>, or seen:<side> before its opening is read, the same after a restart, on every venue (open after flat, or turned to the other side, is a new one, with this run's name added while it cannot be told from the last; flat ends it). A Close sends it back as expect.episode. Absent while the position is flat or before the runtime has seen it open" },
     "updatedAt": { "type": "integer" },
     "createdBy": {
       "$ref": "order-row.schema.json#/$defs/createdBy"
     },
+    "note": { "type": "string", "maxLength": 500, "description": "Added 2026-11-19 (0007 amendment 13 d6, d9): the position's own note (`position:<id>`), never an order's. Absent: none." },
     "contributors": {
       "type": "array",
       "description": "Origins of open own-trades books, not allocated venue size. Absent means legacy attribution.",

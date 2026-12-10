@@ -133,6 +133,65 @@
           "minimum": 0
         }
       }
+    },
+    "nativeCosts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows",
+        "next",
+        "missingValuations"
+      ],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sourceId",
+              "tradeId",
+              "time",
+              "costs"
+            ],
+            "properties": {
+              "sourceId": {
+                "type": "string"
+              },
+              "tradeId": {
+                "type": "string"
+              },
+              "time": {
+                "type": "integer"
+              },
+              "costs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/nativeCost"
+                }
+              },
+              "correctionOf": {
+                "type": "string",
+                "description": "Reverses this immutable trade identity. The original and this retained correction contribute no volume or executions."
+              },
+              "reversedBy": {
+                "type": "string",
+                "description": "Identity of the retained correction that removed this trade from totals."
+              }
+            }
+          }
+        },
+        "next": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "missingValuations": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     }
   },
   "$defs": {
@@ -208,6 +267,158 @@
         },
         "simulated": {
           "const": true
+        }
+      }
+    },
+    "nativeCost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "atoms",
+        "amount",
+        "mint",
+        "payer",
+        "walletPaid",
+        "included",
+        "evidence",
+        "value",
+        "valuation",
+        "revision"
+      ],
+      "properties": {
+        "receipt": { "$ref": "https://gcx.ai/schemas/fee-receipt.schema.json#/$defs/receipt" },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "service",
+            "jupiter",
+            "transfer",
+            "network-base",
+            "network-total",
+            "priority",
+            "tip",
+            "rent-paid",
+            "rent-returned",
+            "network-recovered",
+            "rent-overpaid"
+          ]
+        },
+        "atoms": {
+          "type": "string",
+          "pattern": "^-?\\d+$"
+        },
+        "amount": {
+          "type": "string",
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        },
+        "mint": {
+          "type": "string"
+        },
+        "program": {
+          "type": "string"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "payer": {
+          "type": "string"
+        },
+        "walletPaid": {
+          "type": "boolean"
+        },
+        "included": {
+          "type": "boolean"
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "waived": {
+          "const": true
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "valuation": {
+          "enum": [
+            "historical",
+            "estimated",
+            "missing"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "price",
+            "time",
+            "source",
+            "quality"
+          ],
+          "properties": {
+            "price": {
+              "type": "string",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "time": {
+              "type": "integer"
+            },
+            "source": {
+              "type": "string"
+            },
+            "quality": {
+              "enum": [
+                "historical",
+                "estimated"
+              ]
+            }
+          }
+        },
+        "quoteValue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "amount",
+            "currency",
+            "rate",
+            "time"
+          ],
+          "properties": {
+            "amount": {
+              "type": "string",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "currency": {
+              "type": "string"
+            },
+            "rate": {
+              "type": "string",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "time": {
+              "type": "integer"
+            }
+          }
+        },
+        "componentId": {
+          "type": "string",
+          "description": "Stable component occurrence within the transaction; older evidence uses its retained component order."
         }
       }
     }

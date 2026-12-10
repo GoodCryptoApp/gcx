@@ -5,10 +5,10 @@
   "description": "The other shapes of the lists contract (decision 0007 part 2 §9.3–9.10): the `account-state` topic, a History page, the order and bot details objects, the bot command, the cancel body and the close command. Each is a definition under $defs. Mirrors src/panel/model/frames.ts.",
   "$defs": {
     "activityDetails": {"type": "object", "additionalProperties": false, "required": ["seq", "activity", "activityAfter", "nextLimit"], "properties": {"seq": {"type": "integer"}, "activity": {"$ref": "#/$defs/activityPage/properties/activity"}, "activityAfter": {"type": ["string", "null"]}, "nextLimit": {"type": "integer", "minimum": 30}}},
-      "activityPage": {"type": "object", "additionalProperties": false, "required": ["activity", "activityAfter", "nextLimit"], "properties": {"activity": {"type": "array", "items": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["kind", "id", "at", "order"], "properties": {"kind": {"const": "order"}, "id": {"type": "string"}, "at": {"type": "integer"}, "order": {"$ref": "order-row.schema.json"}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "id", "at", "usdc"], "properties": {"kind": {"const": "funding"}, "id": {"type": "string"}, "at": {"type": "integer"}, "usdc": {"type": "string"}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "id", "at", "leverage"], "properties": {"kind": {"const": "leverage"}, "id": {"type": "string"}, "at": {"type": "integer"}, "leverage": {"type": "string"}}}]}}, "activityAfter": {"type": ["string", "null"]}, "nextLimit": {"type": "integer", "minimum": 30}}},
-      "gridModifyFields": {"type": "object", "additionalProperties": false, "minProperties": 1, "properties": {"investment": {"$ref": "grid-bot-create.schema.json#/properties/investment"}, "exitType": {"$ref": "grid-bot-create.schema.json#/properties/exitType"}, "distance": {"$ref": "grid-bot-create.schema.json#/properties/distance"}, "rule": {"$ref": "grid-bot-create.schema.json#/properties/rule"}, "mode": {"$ref": "grid-bot-create.schema.json#/properties/mode"}, "sizing": {"$ref": "grid-bot-create.schema.json#/properties/sizing"}, "reinvest": {"$ref": "grid-bot-create.schema.json#/properties/reinvest"}, "stops": {"$ref": "grid-bot-create.schema.json#/properties/stops"}, "name": {"$ref": "grid-bot-create.schema.json#/properties/name"}, "wholePosition": {"$ref": "grid-bot-create.schema.json#/properties/wholePosition"}, "note": {"$ref": "grid-bot-create.schema.json#/properties/note"}, "profitInCoin": {"$ref": "grid-bot-create.schema.json#/properties/profitInCoin"}, "followUp": {"$ref": "grid-bot-create.schema.json#/properties/followUp"}, "followDown": {"$ref": "grid-bot-create.schema.json#/properties/followDown"}, "useHeld": {"$ref": "grid-bot-create.schema.json#/properties/useHeld"}, "upTo": {"$ref": "grid-bot-create.schema.json#/properties/upTo"}, "downTo": {"$ref": "grid-bot-create.schema.json#/properties/downTo"}, "entry": {"$ref": "grid-bot-create.schema.json#/properties/entry"}, "band": {"type": "object", "additionalProperties": false, "minProperties": 1, "properties": {"top": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/top"}, "bottom": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/bottom"}, "count": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/count"}, "log": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/log"}, "upTo": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/upTo"}, "downTo": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/downTo"}}}, "signal": {"$ref": "grid-bot-create.schema.json#/properties/signal"}}},
+      "activityPage": {"type": "object", "additionalProperties": false, "required": ["activity", "activityAfter", "nextLimit"], "properties": {"activity": {"type": "array", "items": {"oneOf": [ { "type": "object", "additionalProperties": false, "required": [ "kind", "id", "at" ], "properties": { "kind": { "const": "quote" }, "id": { "type": "string" }, "at": { "type": "integer" }, "evidence": { "$ref": "#/$defs/quoteActivityEvidence" } } }, { "type": "object", "additionalProperties": false, "required": [ "kind", "id", "at", "order" ], "properties": { "kind": { "const": "order" }, "id": { "type": "string" }, "at": { "type": "integer" }, "order": { "$ref": "order-row.schema.json" } } }, { "type": "object", "additionalProperties": false, "required": [ "kind", "id", "at", "usdc" ], "properties": { "kind": { "const": "funding" }, "id": { "type": "string" }, "at": { "type": "integer" }, "usdc": { "type": "string" } } }, { "type": "object", "additionalProperties": false, "required": [ "kind", "id", "at", "leverage" ], "properties": { "kind": { "const": "leverage" }, "id": { "type": "string" }, "at": { "type": "integer" }, "leverage": { "type": "string" } } } ]}}, "activityAfter": {"type": ["string", "null"]}, "nextLimit": {"type": "integer", "minimum": 30}}},
+      "gridModifyFields": {"type": "object", "additionalProperties": false, "minProperties": 1, "properties": {"caps": {"$ref": "grid-bot-create.schema.json#/properties/caps"}, "count": {"$ref": "grid-bot-create.schema.json#/properties/count"}, "log": {"$ref": "grid-bot-create.schema.json#/properties/log"}, "investment": {"$ref": "grid-bot-create.schema.json#/properties/investment"}, "exitType": {"$ref": "grid-bot-create.schema.json#/properties/exitType"}, "distance": {"$ref": "grid-bot-create.schema.json#/properties/distance"}, "rule": {"$ref": "grid-bot-create.schema.json#/properties/rule"}, "mode": {"$ref": "grid-bot-create.schema.json#/properties/mode"}, "sizing": {"$ref": "grid-bot-create.schema.json#/properties/sizing"}, "reinvest": {"$ref": "grid-bot-create.schema.json#/properties/reinvest"}, "stops": {"$ref": "grid-bot-create.schema.json#/properties/stops"}, "name": {"$ref": "grid-bot-create.schema.json#/properties/name"}, "wholePosition": {"$ref": "grid-bot-create.schema.json#/properties/wholePosition"}, "note": {"$ref": "grid-bot-create.schema.json#/properties/note"}, "profitInCoin": {"$ref": "grid-bot-create.schema.json#/properties/profitInCoin"}, "followUp": {"$ref": "grid-bot-create.schema.json#/properties/followUp"}, "followDown": {"$ref": "grid-bot-create.schema.json#/properties/followDown"}, "useHeld": {"$ref": "grid-bot-create.schema.json#/properties/useHeld"}, "upTo": {"$ref": "grid-bot-create.schema.json#/properties/upTo"}, "downTo": {"$ref": "grid-bot-create.schema.json#/properties/downTo"}, "entry": {"$ref": "grid-bot-create.schema.json#/properties/entry"}, "band": {"type": "object", "additionalProperties": false, "minProperties": 1, "properties": {"top": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/top"}, "bottom": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/bottom"}, "count": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/count"}, "log": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/log"}, "upTo": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/upTo"}, "downTo": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/downTo"}}}, "signal": {"$ref": "grid-bot-create.schema.json#/properties/signal"}, "amm": { "$ref": "#/$defs/ammPatch" }}},
     "listPage": {
-      "description": "C64 explicit whole-store display read. Held names feed exactly the same bulk predicate. No query runs on a live-row event. Cursor boundaries retain comparison facts rather than promising a frozen live snapshot.",
+      "description": "C64 explicit whole-store display read. Held names feed exactly the same bulk predicate. No query runs on a live-row event. Cursor boundaries retain comparison facts rather than promising a frozen live snapshot. For DCA bots, sort=averaging orders by the displayed share, then the displayed executed count. Rows with no averaging orders are last in descending order and first in ascending order. A Bots averaging cursor from the previous count sort restarts at the first page with stale set.",
       "type": "object", "additionalProperties": false,
       "required": ["seq", "rows", "state", "total", "open", "names", "stale"],
       "properties": {
@@ -29,7 +29,7 @@
       "properties": { "requestId": { "type": "string", "minLength": 1 } }
     },
     "cancelAllBody": {
-      "description": "POST /api/v1/orders/cancel-all (MH 2026-10-05: \"Cancel all / Stop all, applied to whatever is filtered in the list\"; \"also in the API and MCP, with filters\"): every open order the filter matches, as the Open orders list shows them (src/domain/lists/filter.ts), each cancelled as its own cancel would be (one request per order, under requestId/<order id>), orders placed outside gcx included when they match. A bot's order is never cancelled here: it is listed in refused (\"This order is a bot's: stop the bot to cancel its orders.\"), as its row has no Cancel; the bot's Stop cancels it. Every filter field is optional; without one, every order the caller may see: a person's every open order, a trading key's only the orders it placed. Answers allAnswer.",
+      "description": "POST /api/v1/orders/cancel-all (MH 2026-10-05: \"Cancel all / Stop all, applied to whatever is filtered in the list\"; \"also in the API and MCP, with filters\"): every open order the filter matches, as the Open orders list shows them (src/domain/lists/filter.ts), each cancelled as its own cancel would be (one request per order, scoped to the batch), orders placed outside gcx included when they match. A bot's order is never cancelled here: it is listed in refused (\"This order is a bot's: stop the bot to cancel its orders.\"), as its row has no Cancel; the bot's Stop cancels it. Every filter field is optional; without one, every order the caller may see: a person's every open order, a trading key's only the orders it placed. Answers allAnswer.",
       "type": "object", "additionalProperties": false, "required": ["requestId"],
       "properties": {
         "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -51,7 +51,7 @@
       }
     },
     "stopAllBody": {
-      "description": "POST /api/v1/bots/stop-all (MH 2026-10-05): every bot not done that the filter matches, as the Bots list shows them, each stopped as its own Stop would be (bot command stop, under requestId/<bot id>; a stopped bot cancels its own orders and closes per its close-on-stop setting). Every filter field is optional; without one, every bot the caller may see: a person's every bot, a trading key's only the bots it created. Answers allAnswer.",
+      "description": "POST /api/v1/bots/stop-all (MH 2026-10-05): every bot not done that the filter matches, as the Bots list shows them, each stopped as its own Stop would be (bot command stop, scoped to the batch; a stopped bot cancels its own orders and closes per its close-on-stop setting). Every filter field is optional; without one, every bot the caller may see: a person's every bot, a trading key's only the bots it created. Answers allAnswer.",
       "type": "object", "additionalProperties": false, "required": ["requestId"],
       "properties": {
         "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -66,7 +66,7 @@
       }
     },
     "closeAllBody": {
-      "description": "POST /api/v1/positions/close-all (MH 2026-10-09, the third of Cancel all and Stop all): every position the filter matches, as the Positions list shows them, read from the exchange now, each closed as its own Close would be (a reduce-only market order for the whole position as the exchange reports it, under requestId/<account id>:<instrument>). Every filter field is optional; without one, every position the caller may see: a person's every account's, a trading key's only the accounts ticked for it (a key with no limits: 422 key.noLimits). A bot's part of a position (a running bot's, or a bot's stopped without closing that still holds it) is never sold from under it (ruling 397, MH 2026-10-09): with bots keep it is left, listed in refused with the code bot-position, and the rest of that position (a mixed one, partly the person's) is closed as a reduce-only Close of the position as gcx reads it at the send less what the bots hold, rounded down to the size step, or refused with the code below-minimum when that part is under the exchange's minimum order value; with bots stop the person's part closes the same way, then each bot is stopped with its position closed (a stopped one force-closed), a trading key's only the bots it created. An account whose positions could not be read is listed in refused under its account id; nothing is closed there. A position row's own Close on a bot's position sends this with the row's account and pair (ruling 401 a). Answers allAnswer.",
+      "description": "POST /api/v1/positions/close-all (MH 2026-10-09, the third of Cancel all and Stop all): every position the filter matches, as the Positions list shows them, read from the exchange now, each closed as its own Close would be (a reduce-only market order for the whole position as the exchange reports it, scoped to the batch). Every filter field is optional; without one, every position the caller may see: a person's every account's, a trading key's only the accounts ticked for it (a key with no limits: 422 key.noLimits). A bot's part of a position (a running bot's, or a bot's stopped without closing that still holds it) is never sold from under it (ruling 397, MH 2026-10-09): with bots keep it is left, listed in refused with the code bot-position, and the rest of that position (a mixed one, partly the person's) is closed as a reduce-only Close of the position as gcx reads it at the send less what the bots hold, rounded down to the size step, or refused with the code below-minimum when that part is under the exchange's minimum order value; with bots stop the person's part closes the same way, then each bot is stopped with its position closed (a stopped one force-closed), a trading key's only the bots it created. An account whose positions could not be read is listed in refused under its account id; nothing is closed there. A position row's own Close on a bot's position sends this with the row's account and pair (ruling 401 a). Answers allAnswer.",
       "type": "object", "additionalProperties": false, "required": ["requestId"],
       "properties": {
         "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -80,24 +80,29 @@
       }
     },
     "allAnswer": {
-      "description": "Cancel all's, Stop all's and Close all's answer: what was cancelled, stopped or closed (each order's, bot's or position's own command accepted) and what was refused, with its sentence. count 0 and ids [] when the filter matched nothing: nothing was done. Each one is answered on its own: one whose command failed inside gcx is listed in refused with the code cancel-unknown, close-unknown or stop-unknown (its request may have reached the exchange: read the order, position or bot again) and the others are counted as they went (since 2026-11-12; before, the whole answer was a 500).",
+      "description": "Cancel all's, Stop all's and Close all's answer: what was cancelled, stopped or closed (each order's, bot's or position's own command accepted) and what was refused, with its sentence. A zero count and empty ids mean zero completed members. Members listed in underWay remain active; check their state before sending another command. Each one is answered on its own: one whose command failed inside gcx is listed in refused with the code cancel-unknown, close-unknown or stop-unknown (its request may have reached the exchange: read the order, position or bot again) and the others are counted as they went (since 2026-11-12; before, the whole answer was a 500).",
       "type": "object", "additionalProperties": false, "required": ["count", "ids", "refused"],
       "properties": {
         "count": { "type": "integer", "minimum": 0, "description": "How many were cancelled, stopped or closed: ids' length." },
         "ids": { "type": "array", "items": { "type": "string" } },
-        "refused": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "text"], "properties": { "id": { "type": "string" }, "text": { "type": "string", "description": "The sentence, in English." }, "part": { "type": "string", "description": "With `positions-unread`: the part not read, as a trader names it (a dex, a futures family, the main dex by its exchange); added 2026-11-12." }, "account": { "type": "string", "description": "With `positions-unread`: the account's name; added 2026-11-12." }, "coin": { "type": "string", "description": "With `positions-unread`, when one position row of a dex could not be read: the market's name; `part` then names the dex. Absent when a whole part was not read; added 2026-11-12." }, "code": { "type": "string", "description": "Names the refusal where one is known: `bot-order` (a bot's own order: its bot's Stop cancels it) or `bot-position` (a position a running bot holds: the bot's Close pos. or Stop closes it; added 2026-10-09) or `below-minimum` (deprecated 2026-11-13 and never answered: Close all's part of a position bots hold part of under the exchange's minimum order value is sent, and the exchange answers; was added 2026-10-09) or `cancel-unknown`, `close-unknown`, `stop-unknown` (that one's Cancel, Close or Stop failed inside gcx and its result is unknown until it is read again; added 2026-11-12) or `positions-unread` (Close all could not read the positions of one part of the account, `part`, a dex or a futures family, in `account`; what was read is closed; added 2026-11-12). Absent for a refusal with no code, and from a runtime older than this field; a client says the code in its own language and shows `text` for one it does not know. Added 2026-10-05." } } } },
+        "refused": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "text"], "properties": { "id": { "type": "string" }, "text": { "type": "string", "description": "The sentence, in English." }, "part": { "type": "string", "description": "With `positions-unread`: the part not read, as a trader names it (a dex, a futures family, the main dex by its exchange); added 2026-11-12." }, "account": { "type": "string", "description": "With `positions-unread`: the account's name; added 2026-11-12." }, "coin": { "type": "string", "description": "With `positions-unread`, when one position row of a dex could not be read: the market's name; `part` then names the dex. Absent when a whole part was not read; added 2026-11-12." }, "code": { "type": "string", "description": "Names the refusal where one is known: `read-only` (a wallet without a signing key), `bot-order` (a bot's own order: its bot's Stop cancels it) or `bot-position` (a position a running bot holds: the bot's Close pos. or Stop closes it; added 2026-10-09) or `below-minimum` (deprecated 2026-11-13 and never answered: Close all's part of a position bots hold part of under the exchange's minimum order value is sent, and the exchange answers; was added 2026-10-09) or `cancel-unknown`, `close-unknown`, `stop-unknown` (that one's Cancel, Close or Stop failed inside gcx and its result is unknown until it is read again; added 2026-11-12) or `positions-unread` (Close all could not read the positions of one part of the account, `part`, a dex or a futures family, in `account`; what was read is closed; added 2026-11-12). Absent for a refusal with no code, and from a runtime older than this field; a client says the code in its own language and shows `text` for one it does not know. Added 2026-10-05." } } } },
         "bots": { "type": "array", "description": "Close all with bots stop: each bot whose Stop (or a stopped one's Force close) was accepted. Absent otherwise, and from a runtime older than this field. Added 2026-10-09.", "items": { "type": "object", "additionalProperties": false, "required": ["botId"], "properties": { "botId": { "type": "string" } } } },
-        "stopping": { "type": "array", "items": { "type": "string" }, "description": "Stop all: the ids of the bots whose Stop was accepted and that are still stopping (cancelling their orders, closing their position) once it was taken; the other ids have stopped. A bot already stopping when it was pressed is listed here too (a grid's Stop sends again any cancel of its whose answer never came). Absent from Cancel all and Close all, and from a runtime older than this field. Added 2026-11-11 (STOP-ENDS)." }
+        "stopping": { "type": "array", "items": { "type": "string" }, "description": "Stop all: the ids of the bots whose Stop was accepted and that are still stopping (cancelling their orders, closing their position) once it was taken; the other ids have stopped. A bot already stopping when it was pressed is listed here too (a grid's Stop sends again any cancel of its whose answer never came). Absent from Cancel all and Close all, and from a runtime older than this field. Added 2026-11-11 (STOP-ENDS)." },
+        "underWay": { "type": "array", "items": { "type": "string" }, "description": "Cancel all, Close all, Stop all: member ids whose own request did not answer within the 60 s per-member budget (`GRANT_WAIT_MS`) and remain under way in the runtime. For Close all with bots set to stop, a position can appear in both ids and underWay when its close was accepted and an associated bot stop is still pending. Absent when every member answered in time, and from runtimes older than this field." }
       }
     },
     "refreshBody": {
-      "description": "POST /api/v1/orders/{id}/refresh (ORDER-ENDS O4, MH 2026-11-08): the order card's Refresh, a read: the order asked about at the exchange now (its status by its id, its own trades), what the exchange answers is recorded as every read's is; nothing changes at the exchange. No fields. Answers {checked: true} when the exchange answered, with gone: true when it no longer has the order; {checked: false} when it could not be reached; 404 no such order; 503 while goodcryptoX starts or stops. Added 2026-11-08.",
+      "description": "POST /api/v1/orders/{id}/refresh: Refresh checks the order and records any new result. It does not request a new trade or choose to retry one. A fill it finds can activate the order's configured exits. A replacement can be sent only when the existing order rules already allow it and the required checks prove the previous attempt was not placed. Read the order afterward to see its current state. On Solana, Refresh checks the order's saved transactions, including ended attempts. `checked: true` means the transaction result was read, even if it was missing or another check failed. `checked: false` means that result could not be read; any confirmed information already obtained is kept. Neither value means the swap filled or is safe to send again. `checking: true` means the exchange no longer shows the order and goodcryptoX reads it again, in rounds over at least a minute, before it calls the order gone: read the order's `checking` and how it ends. A Refresh never ends an exchange's order on its own read, so `gone` is never set for one. For exchange-hosted orders, `checked` retains the existing Refresh behavior; it does not guarantee that every trade or pending-cancel read succeeded, and an ended attempt may need no further read. No fields. Answers {checked: true} or {checked: false}, with checking: true while goodcryptoX reads an exchange's order again (added with row 861). The answer carries no order: read GET /api/v1/orders/{id}. An order placed outside goodcryptoX (ext: and the exchange's id) has its account's open orders read again. A key's answer is held 20 s per order; 404 no such order; 503 while goodcryptoX starts or stops. Added 2026-11-08.",
       "type": "object", "additionalProperties": false, "properties": {}
     },
+    "refreshAnswer": {
+      "type": "object", "additionalProperties": false, "required": ["checked"],
+      "properties": { "checked": { "type": "boolean" }, "checking": { "const": true } }
+    },
     "resendBody": {
-      "description": "POST /api/v1/orders/{id}/resend (the docs judge's G1): a manual order in repair (its row's status unknown, with why) sent again, the order as it stands (0013 amendment 1's Re-place; an unanswered cancel of it is sent again instead). Journaled with the request before anything is sent; the same request answers the same. Answers {accepted: true}; 422 {rejected, text} when the order is no longer in repair, while a send of it has no answer yet, for a missed order (it takes execute-now or place-back), or for a bot's order; 503 when an order that adds risk cannot be sent now. The runtime deduplicates on requestId, per order and per action. Added 2026-10-04.",
+      "description": "POST /api/v1/orders/{id}/resend (the docs judge's G1): a manual order in repair (its row's status unknown, with why) sent again, the order as it stands (0013 amendment 1's Re-place; an unanswered cancel of it is sent again instead). Journaled with the request before anything is sent; the same request answers the same. Answers {accepted: true}; a pending simulation diagnostic answers 422 {rejected: amm.simulationWarning, text, ammSimulationConsent}, whose handle may be echoed after explicit acknowledgment; a different diagnostic needs another acknowledgment. Otherwise 422 {rejected, text} when the order is no longer in repair, while a send of it has no answer yet, for a missed order (it takes execute-now or place-back), or for a bot's order; 503 when an order that adds risk cannot be sent now. The runtime deduplicates on requestId, per order and per action. Added 2026-10-04.",
       "type": "object", "additionalProperties": false, "required": ["requestId"],
-      "properties": { "requestId": { "type": "string", "minLength": 1 } }
+      "properties": { "requestId": { "type": "string", "minLength": 1 }, "ammSimulationConsent": { "oneOf": [{ "type": "string", "pattern": "^[a-f0-9]{64}$" }, { "type": "string", "pattern": "^\\[", "maxLength": 4096, "description": "Added in 0042 amendment 6: the consent of an amm.takesMore answer, echoed as it came: a JSON list of {rule, account, figure, amount, coin}. It agrees to each rule at no larger a figure; a later run that takes more asks again." }], "description": "Echo the handle from the 422 amm.simulationWarning or amm.takesMore response after showing its warning. Acknowledges only that diagnostic; a different diagnostic requires another acknowledgment. Absent: no simulation acknowledgment. Separate from fallback consent." } }
     },
     "sendNowBody": {
       "description": "POST /api/v1/orders/{id}/send-now (the docs judge's G2; 0013 ruling 1): a send gcx holds for the person (its row's held says why) sent now, once. The request is journaled before the send; the same request answers the same. Answers {accepted: true}; 422 {rejected, text} when nothing of the order is held, when its position changed while it waited (cancel it and place it again), or for a bot's order; 503 when an order that adds risk cannot be sent now (Hyperliquid's maintenance, a full disk, gcx starting or stopping). The runtime deduplicates on requestId, per order and per action. Added 2026-10-04.",
@@ -130,6 +135,10 @@
         },
         "since": {
           "type": "integer"
+        },
+        "listPending": {
+          "const": true,
+          "description": "An account's first list round is still underway. Omitted once that round has answered or failed, and on older runtimes."
         },
         "bybitDemo": {
           "description": "Optional presentation facts on demo/account-state only, from the shared transient Bybit view. Never on real runtime attention or stored Settings.",
@@ -223,9 +232,10 @@
       "description": "GET /api/v1/orders/{id}: the details object, with its own seq; re-read when the order's row changes.",
       "type": "object", "additionalProperties": false, "required": ["seq", "order", "children", "chain", "events"],
       "properties": {
+    "orderWait": {"type": "object", "additionalProperties": false, "required": ["step", "since", "expiresAt"], "properties": {"step": {"enum": ["quote", "build", "execute"]}, "since": {"type": "integer", "minimum": 0}, "expiresAt": {"type": "integer", "minimum": 0}}},
         "seq": { "type": "integer" },
         "chart": { "type": "object", "additionalProperties": false, "required": ["mode", "cursor"], "properties": { "mode": { "enum": ["snapshot", "delta"] }, "cursor": { "type": "string" }, "reset": { "const": true } }, "description": "Only with chartAfter: cold/reset snapshot or newly appended facts. Cursor binds ledger and target, never timestamp." },
-        "bracket": { "type": "object", "additionalProperties": false, "required": ["id", "spec", "anchor", "armed", "tps", "past"], "properties": { "id": { "type": "string" }, "spec": { "$ref": "order-command.schema.json#/$defs/bracket" }, "anchor": { "$ref": "order-row.schema.json#/$defs/decimal" }, "entry": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "The levels' base: a position's entry; an order's fills' average once its bracket is armed (added 2026-10-18; absent before the full fill, when the levels follow the anchor)." }, "armed": { "type": "boolean" }, "armedAt": { "type": "integer" }, "tps": { "type": "array", "items": { "type": "string" } }, "sl": { "type": "string" }, "past": { "type": "array", "items": { "type": "string" } }, "parentId": { "type": "string" } }, "description": "Existing canonical bracket spec and leg membership/state, copied read-only; never reconstructed from rendered prices." },
+        "bracket": { "type": "object", "additionalProperties": false, "required": ["id", "spec", "anchor", "armed", "tps"], "properties": { "id": { "type": "string" }, "spec": { "$ref": "order-command.schema.json#/$defs/bracket" }, "anchor": { "$ref": "order-row.schema.json#/$defs/decimal" }, "entry": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "The levels' base: a position's entry; an order's fills' average once its bracket is armed (added 2026-10-18; absent before the full fill, when the levels follow the anchor)." }, "armed": { "type": "boolean" }, "armedAt": { "type": "integer" }, "tps": { "type": "array", "items": { "type": "string" } }, "sl": { "type": "string" }, "past": { "type": "array", "items": { "type": "string" }, "description": "The bracket's ended legs, oldest first. Always present on an ordinary read; with familyChanges=1, only on the read order's own bracket in a snapshot (added 2026-12-01, 0077)." }, "pastChanges": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "op"], "properties": { "id": { "type": "string" }, "op": { "enum": ["add", "remove"] } } }, "description": "With familyChanges=1, on the read order's own bracket in a delta, in place of past: the changes to past since the cursor, in order; add deletes then appends the id, remove deletes it; empty when none (added 2026-12-01, 0077)." }, "parentId": { "type": "string" } }, "description": "Existing canonical bracket spec and leg membership/state, copied read-only; never reconstructed from rendered prices." },
         "order": { "$ref": "order-row.schema.json" },
         "openPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "The market price when the order was created." },
         "trailStartPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Added 2026-10-29 (F5): the market price when this trailing revision started, retained independently of later extremes. Absent before trailing starts and from older runtimes; the panel falls back to openPrice (equal when trailing starts at placement). Open price and the grid exit level/fee base are unchanged." },
@@ -241,8 +251,9 @@
           "properties": {
             "id": { "type": "string", "description": "Stable admitted display fact ID; not a tradable order ID." }, "attempt": { "type": "integer", "minimum": 1 },
             "time": { "type": "integer" },
-            "kind": { "enum": ["created", "triggered", "fill", "filled", "child-activated", "modified", "cancelled", "rejected", "expired"] },
+            "kind": { "enum": ["created", "triggered", "fill", "filled", "child-activated", "modified", "cancelled", "rejected", "expired", "quote"] },
             "price": { "$ref": "order-row.schema.json#/$defs/decimal" }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" },
+            "executionUsd": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Dollar price recorded in the accepted execution quote for this fill, when present." },
             "triggerPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Optional on modified facts: the preceding admitted stop/trigger, independent of the old limit price." },
             "activationPrice": { "anyOf": [{ "$ref": "order-row.schema.json#/$defs/decimal" }, { "type": "null" }], "description": "Optional on modified trail facts: preceding admitted activation. Null means known absent; older omitted facts do not authorize reconstructed marks." },
             "fired": { "type": "boolean", "description": "Optional on modified facts: the preceding admitted triggered state. False is positively not yet triggered; older omission is unknown, never inferred by comparing venue and admission times." },
@@ -251,6 +262,7 @@
             "trailStartedPointId": { "type": "string", "description": "Optional on modified facts: the preceding revision’s admitted activation point id, distinguishing equal-timestamp revisions. Never copied from a later activation." },
             "improveOnlyPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Optional on modified facts: the preceding admitted improve-only activation guide, distinct from command Start after trailing begins. Absence remains unknown, never reconstructed from today's row." },
             "improveOnly": { "type": "boolean", "description": "Optional on modified trail facts: the preceding admitted improve-only setting, for its activation label." },
+            "slippagePercent": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Configured tolerance on a finalized attempt that rolled back." },
             "marketPrice": { "$ref": "order-row.schema.json#/$defs/decimal" }, "venueOrderId": { "type": "string" }, "childId": { "type": "string" }, "reason": { "type": "string" }
           }
         } },
@@ -263,6 +275,129 @@
               "properties": { "id": { "type": "string" }, "t": { "type": "integer" }, "stop": { "$ref": "order-row.schema.json#/$defs/decimal" } }
             } },
             "extreme": { "$ref": "order-row.schema.json#/$defs/decimal" }
+          }
+        },
+        "feeWaived": {
+          "const": true,
+          "description": "0042 §4.5: the displayed signed attempt waived our swap fee; absent on older data or when no waiver was recorded"
+        },
+        "amm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "route"
+          ],
+          "description": "A swap's rows (0044 §8): before dispatch an open order's effective settings as of today; after it the attempt's own snapshot and result, which a later settings change never relabels. Absent on other venues and on an order that closed unsent; a missing field hides only its own row.",
+          "properties": {
+            "topUp": {
+              "const": true,
+              "description": "Automatic SOL purchase belonging to the wallet account, never a bot. Absent on ordinary swaps and older data."
+            },
+            "builtOutput": {
+              "$ref": "order-row.schema.json#/$defs/decimal",
+              "description": "Expected output of the sent swap, in units of the coin received, after the goodcryptoX swap fee. Absent where unknown."
+            },
+            "amounts": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["spent", "received"],
+              "description": "Actual amounts of a landed SOL purchase or a zero-output swap. A zero-output swap has no average price.",
+              "properties": {
+                "spent": { "$ref": "order-row.schema.json#/$defs/decimal" },
+                "received": { "$ref": "order-row.schema.json#/$defs/decimal" }
+              }
+            },
+            "slippageActual": {
+              "type": "string",
+              "pattern": "^-?\\d+(\\.\\d{1,2})?$",
+              "description": "How much less the swap got than it was quoted to give when it was sent, in percent. Negative when it got more. Absent without a landed output or a positive quoted output."
+            },
+            "priceImpact": {
+              "type": "string",
+              "pattern": "^-?\\d+(\\.\\d+)?$",
+              "description": "The router's stated impact at send time, in percent. Absent where unstated."
+            },
+            "provider": {
+              "type": "string",
+              "description": "Actual managed sending provider."
+            },
+            "payer": {
+              "type": "string"
+            },
+            "router": {
+              "enum": ["jupiter", "titan", "jupiter-managed"],
+              "description": "Added 2026-11-18 (0042 amendment 7 d29): the router the swap went through, as the attempt recorded it. Absent where none was recorded: a swap built by Jupiter and every swap from before this field."
+            },
+            "requestedBroadcast": {
+              "type": "string",
+              "description": "Requested transport snapshot, distinct from effective managed broadcast."
+            },
+            "feeReceipt": {
+              "$ref": "https://gcx.ai/schemas/fee-receipt.schema.json"
+            },
+            "slippage": {
+              "type": "string"
+            },
+            "autoSlippage": {
+              "const": true
+            },
+            "broadcast": {
+              "type": "string"
+            },
+            "tipLamports": {
+              "type": "string"
+            },
+            "priorityAuto": {
+              "const": true,
+              "description": "Priority's cap is Auto."
+            },
+            "priorityLamports": {
+              "type": "string",
+              "description": "After dispatch, what an Auto send's signed message pays, from the send itself; a chosen cap has none."
+            },
+            "maximumPrioritySol": {
+              "type": "string",
+              "description": "Priority's cap as chosen, in the chain's coin."
+            },
+            "route": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "label",
+                  "allocation"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "The pool's name."
+                  },
+                  "allocation": {
+                    "type": "string"
+                  },
+                  "input": {
+                    "type": "string",
+                    "description": "The hop's input token (its mint); absent on a hop recorded without it."
+                  },
+                  "output": {
+                    "type": "string",
+                    "description": "The hop's output token (its mint)."
+                  }
+                }
+              }
+            },
+            "costs": {
+              "$ref": "amm-costs.schema.json"
+            },
+            "swapFeeBps": {
+              "type": "string",
+              "description": "Our swap fee's rate on a normal send, in basis points; \"0\" where none was taken. Absent on a managed send."
+            },
+            "signature": {
+              "type": "string",
+              "description": "The transaction's own chain signature; never a request id or a secondary signer's."
+            }
           }
         }
       }
@@ -300,19 +435,93 @@
           "type": "object", "additionalProperties": false,
           "properties": {
             "sizePending": { "const": true },
+            "retry": {
+              "description": "A refused sale's Retry: the side and the size it sends (the holding rounded down to the lot), the only ones the runtime accepts for it.",
+              "type": "object", "additionalProperties": false, "required": ["side", "size"],
+              "properties": { "side": { "enum": ["buy", "sell"] }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" } }
+            },
+            "restore": {
+              "description": "A DCA restore still needed, with the originating cycle, side and exact remaining size; `retrySize`, what Retry sends (the size rounded down to the lot, absent under one lot), the only size the desk accepts for that Retry.",
+              "type": "object", "additionalProperties": false, "required": ["iteration", "side", "size"],
+              "properties": { "iteration": { "type": "integer", "minimum": 1 }, "side": { "enum": ["buy", "sell"] }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "retrySize": { "$ref": "order-row.schema.json#/$defs/decimal" } }
+            },
             "failed": { "deprecated": true, "description": "Deprecated (0063 d7, 2026-11-14): never sent any more; read the grid row's `failed` and `failedWhy`. Kept in the schema for one release, as the no-breaking-changes rule asks.", "type": "object", "additionalProperties": false, "required": ["count", "why"], "properties": { "count": { "type": "integer", "minimum": 1 }, "why": { "enum": ["money", "other"] } } },
-            "fills": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["at", "side", "size", "price"], "properties": { "at": { "type": "integer" }, "side": { "enum": ["buy", "sell"] }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "price": { "$ref": "order-row.schema.json#/$defs/decimal" } } } },
+            "fills": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["at", "side", "size", "price"], "properties": { "at": { "type": "integer" }, "side": { "enum": ["buy", "sell"] }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "price": { "$ref": "order-row.schema.json#/$defs/decimal" }, "quoteMint": { "type": "string" } } } },
             "orders": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "side", "size", "price"], "properties": { "id": { "type": "string", "minLength": 1 }, "side": { "enum": ["buy", "sell"] }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "price": { "$ref": "order-row.schema.json#/$defs/decimal" }, "kind": { "enum": ["stop-market", "stop-limit", "trailing"] }, "exit": { "enum": ["tp", "sl"] }, "trigger": { "$ref": "order-row.schema.json#/$defs/decimal" }, "reduceOnly": { "const": true } } } }
           }
         },
         "preview": {
           "oneOf": [
-            { "type": "object", "additionalProperties": false, "required": ["size", "cost", "realized", "fills"], "properties": {
-              "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "cost": { "$ref": "order-row.schema.json#/$defs/decimal" }, "realized": { "$ref": "order-row.schema.json#/$defs/signed" },
-              "correction": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Added with RULINGS 330 a: the size the correction moves the count by, for what the fills do not reach (0 for none); `size` and `cost` are the cycle after it." },
-              "fills": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["at", "side", "size", "price"], "properties": { "at": { "type": "integer" }, "side": { "enum": ["buy", "sell"] }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "price": { "$ref": "order-row.schema.json#/$defs/decimal" } } } }
-            } },
-            { "type": "object", "additionalProperties": false, "required": ["failed"], "properties": { "failed": { "const": true } } }
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "size",
+                "cost",
+                "realized",
+                "fills"
+              ],
+              "properties": {
+                "size": {
+                  "$ref": "order-row.schema.json#/$defs/decimal"
+                },
+                "cost": {
+                  "$ref": "order-row.schema.json#/$defs/decimal"
+                },
+                "realized": {
+                  "$ref": "order-row.schema.json#/$defs/signed"
+                },
+                "correction": {
+                  "$ref": "order-row.schema.json#/$defs/decimal",
+                  "description": "Added with RULINGS 330 a: the size the correction moves the count by, for what the fills do not reach (0 for none); `size` and `cost` are the cycle after it."
+                },
+                "fills": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "at",
+                      "side",
+                      "size",
+                      "price"
+                    ],
+                    "properties": {
+                      "at": {
+                        "type": "integer"
+                      },
+                      "side": {
+                        "enum": [
+                          "buy",
+                          "sell"
+                        ]
+                      },
+                      "size": {
+                        "$ref": "order-row.schema.json#/$defs/decimal"
+                      },
+                      "price": {
+                        "$ref": "order-row.schema.json#/$defs/decimal"
+                      },
+                      "quoteMint": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "failed"
+              ],
+              "properties": {
+                "failed": {
+                  "const": true
+                }
+              }
+            }
           ]
         }
       }
@@ -339,9 +548,16 @@
       "activity": {"$ref": "#/$defs/activityPage/properties/activity"},
         "seq": {"type": "integer"},
         "bot": {"$ref": "bot-row.schema.json"},
+        "ammGlobal": {"$ref": "amm-settings.schema.json#/$defs/overrides", "description": "Inherited swap overrides on a Solana Grid, with the saved Grid set layered over the installation-wide overrides. Bot-specific overrides take precedence. Omitted fields fall back to the shipped defaults. The property may be absent on older runtimes and is omitted for grids that do not use swap settings."},
         "children": {"type": "array", "items": {"$ref": "order-row.schema.json"}, "description": "The grid's open orders the chart draws, from the open index; ended children use indexed viewport history"},
         "items": {"type": "array", "items": {"$ref": "#/$defs/item"}},
+        "beside": {
+          "type": "object", "additionalProperties": false, "required": ["bot", "exchange"],
+          "description": "Added 2026-11-22 (grid-repair-est): while the grid's repair block shows a difference or the notice \"Something else is trading this coin\", the grid's count on that instrument and the exchange's position (on spot the holding), signed: the red difference's figure, else the notice's. An answer to the block (Exchange is right, Make the exchange match the bot) sends `exchange` as it was served; a press with another figure is refused before anything is cancelled. Absent while neither shows a figure (a refused sale has none, and its answers compare nothing).",
+          "properties": { "bot": { "$ref": "order-row.schema.json#/$defs/signed" }, "exchange": { "$ref": "order-row.schema.json#/$defs/signed" } }
+        },
         "feeRates": {"type": "object"},
+        "swapInQuote": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$", "description": "Added 2026-11-30 (row 801): on an AMM venue, one swap's network fee at the grid's own settings (the venue's own estimate), in the pair's quote coin, valued by the runtime from the prices it holds: the network cost PnL per level counts twice (the buy and the sell). Absent: not an AMM venue, or not valued."},
         "profitAfter": {"type": "string", "description": "Opaque grid-bound revision cursor. Omit on a details page's first read; pass back for changed buckets only."},
         "profitabilityRemoved": {"type": "array", "items": {"type": "integer"}, "description": "Delete these old hour timestamps before upserting profitability. A day bucket may replace an hour at the same timestamp."},
         "profitability": {"$ref": "grid-profitability.schema.json"}
@@ -356,6 +572,8 @@
         "chart": { "$ref": "#/$defs/orderDetails/properties/chart" },
         "chartOrders": { "type": "object", "additionalProperties": { "$ref": "#/$defs/orderDetails" }, "description": "Optional recorded facts: snapshot replaces; delta updates only named orders in this exact bot/cycle. Canonical activity stays complete." },
         "fillRates": { "type": "object", "additionalProperties": false, "required": ["maker", "taker"], "properties": { "maker": { "type": "string" }, "taker": { "type": "string" } }, "description": "Added 2026-11-11 (MH: the DCA's Max loss counts the fees): the fee a fill of this bot pays, as a fraction of its value, the exchange's plus ours where it is taken on the fill, for a resting limit (`maker`) and a market order (`taker`): the rates the bot was created with, else the exchange's published ones. The panel's loss at the stop counts them; absent where neither is known (the panel then counts the exchange's published base rates)." },
+        "stopLoss": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Added 2026-11-28 (row 220 part 2): what the open cycle loses at its stop, fees included, in the settlement coin: its booked size, cost and fees and the averaging orders still to fill before the stop, their fees at `fillRates`' maker rate and the stop's sale at the taker. The Parameters line under Max loss. Absent with no cycle open, no stop, or no `fillRates` (the panel then works the figure out from `planned`)." },
+        "exitSave": { "type": "object", "additionalProperties": false, "required": ["tp", "sl"], "description": "Current-cycle exit timing, served since row 220. Since row 220 part 2 (MH 2026-11-27) no exit setting waits for the next cycle, so both flags are true; kept for clients that read it, to be removed in a later step.", "properties": { "tp": { "type": "boolean" }, "sl": { "type": "boolean" } } },
         "chartCycle": { "type": "object", "additionalProperties": false, "required": ["iteration", "side", "started", "open", "entryEnded", "position"], "description": "Optional selected-cycle recorded facts for chart properties. iteration equals this details iteration; bot remains the current overview and permissions source. Older runtimes omit this field.", "properties": {
           "iteration": { "type": "integer" }, "side": { "enum": ["buy", "sell"] }, "started": { "type": "boolean" }, "open": { "type": "boolean" }, "entryEnded": { "type": "boolean" },
           "position": { "type": "object", "additionalProperties": false, "required": ["size"], "properties": { "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "vwap": { "$ref": "order-row.schema.json#/$defs/decimal" } } }
@@ -366,7 +584,8 @@
           "properties": {
             "role": { "enum": ["entry", "avg", "tp", "sl"] }, "level": { "type": "integer" }, "side": { "enum": ["buy", "sell"] },
             "price": { "$ref": "order-row.schema.json#/$defs/decimal" }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "cost": { "$ref": "order-row.schema.json#/$defs/decimal" },
-            "status": { "enum": ["below-minimum", "waiting", "live", "filled", "failed", "cancelled"], "description": "An averaging level's: below-minimum, not sent: its size rounds to nothing (since 2026-11-13; a level under the exchange's minimum value is sent, and the exchange answers; a bot launched by an older build keeps 0016 d4, under the minimum value not sent, until its next cycle); waiting for its trigger; sent; filled; failed (Fix failed restores it); cancelled." }
+            "status": { "enum": ["below-minimum", "waiting", "live", "filled", "failed", "cancelled"], "description": "An averaging level's: below-minimum, not sent: its size rounds to nothing (since 2026-11-13; a level under the exchange's minimum value is sent, and the exchange answers; a bot launched by an older build keeps 0016 d4, under the minimum value not sent, until its next cycle); waiting for its trigger; sent; filled; failed (Fix failed restores it); cancelled." },
+            "orderless": { "const": true, "description": "Added 2026-12-05: an averaging level with no order the cycle's list shows (none made yet, or the bot cancelled it with nothing filled); the list draws the level from this plan. Absent (the default): the level's order is its row, and on older runtimes." }
           }
         } },
         "iteration": { "type": "integer" },
@@ -379,7 +598,9 @@
         "cycles": { "type": "array", "items": {
           "type": "object", "additionalProperties": false, "required": ["n", "realized"],
           "properties": {
-            "n": { "type": "integer" }, "realized": { "$ref": "order-row.schema.json#/$defs/signed" },
+            "n": { "type": "integer" }, "realized": { "$ref": "order-row.schema.json#/$defs/signed", "description": "The cycle's realized PnL, fees included; coins kept (profitCoin) at their value at the fill (0069)" },
+            "profitCoin": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Added 2026-11-20 (decision 0069): the base coins this cycle's take profit kept for you. Absent: none" },
+            "profitCoinValue": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Added 2026-11-20: profitCoin's value at the fill, inside realized" },
             "funding": { "$ref": "order-row.schema.json#/$defs/signed", "description": "Added 2026-10-14 (MH 8956 comment 190 b): the funding the cycle booked (the bot's share, paid negative); absent while it booked none. The cycle's realised PnL including funding (0007 amendment 8) is realized + funding. The previous build ignores it." },
             "fundingDays": { "type": "array", "description": "Added 2026-10-26 (MH item 26, the Profitability chart books funding in the week it was paid): `funding` summed by UTC day, oldest first, each at the time of that day's last payment; their sum is `funding`. Absent while the cycle has no payments, and from an older runtime: the chart then books `funding` at `closedAt`. The previous build ignores it.", "items": {
               "type": "object", "additionalProperties": false, "required": ["at", "usdc"],
@@ -403,7 +624,7 @@
           "properties": {
             "kind": { "const": "position" }, "key": { "type": "string" }, "bot": { "$ref": "order-row.schema.json#/$defs/signed" }, "exchange": { "$ref": "order-row.schema.json#/$defs/signed" },
             "since": { "type": "integer" }, "opened": { "type": "integer" }, "cause": { "enum": ["liquidation", "gcx", "outside", "none", "refused"] }, "restoring": { "const": true },
-            "fills": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["at", "side", "size", "price", "source"], "properties": { "at": { "type": "integer" }, "side": { "enum": ["buy", "sell"] }, "size": { "type": "string" }, "price": { "type": "string" }, "source": { "enum": ["liquidation", "gcx", "outside"] } } } }
+            "fills": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["at", "side", "size", "price", "source"], "properties": { "at": { "type": "integer" }, "side": { "enum": ["buy", "sell"] }, "size": { "type": "string" }, "price": { "type": "string" }, "source": { "enum": ["liquidation", "gcx", "outside"] }, "quoteMint": { "type": "string" } } } }
           }
         },
         "items": { "type": "array", "items": { "$ref": "#/$defs/item" }, "description": "Added with 0028 d18 (stream 2): the bot's open items in d17's order (what leaves a position unprotected first; then the count; then other stuck orders; then what blocks a start; then the yellow notice; Retry order last), beside the older `attention`. Absent while none." },
@@ -414,9 +635,12 @@
           "properties": { "orderId": { "type": "string" }, "why": { "enum": ["stopped", "disk", "maintenance"], "description": "Added in E11: maintenance, held while the exchange was in maintenance; it goes by itself when the maintenance ends (0013 amendment 3)." }, "since": { "type": "integer" } }
         } },
         "pending": {
-          "description": "Settings changed while a cycle runs, not yet in force (0016 Amendment 1 B46; the bot's `next`): the details show them with \"applies from the next cycle\". A setting changed back to the value in force waits for nothing and is not listed. Absent when none wait. `clear` added with 0016 Amendment 9: the settings removed from the next cycle (today slLossPct or slMaxLossPct, the stop back to its distance: either name removes whichever the bot holds, 0016 amendment 14), absent when none; `settings` may then be empty.",
+          "description": "Settings changed while a cycle runs, not yet in force (0016 Amendment 1 B46; the bot's `next`): the details show them with \"applies from the next cycle\". A setting changed back to the value in force waits for nothing and is not listed. Absent when none wait. `clear` added with 0016 Amendment 9: the settings removed from the next cycle (slLossPct or slMaxLossPct, the stop back to its distance, journaled by a build before row 220 part 2: either name removes whichever the bot holds, 0016 amendment 14), absent when none; `settings` may then be empty.",
           "type": "object", "additionalProperties": false, "required": ["settings", "from"],
           "properties": { "settings": { "anyOf": [{ "$ref": "#/$defs/modifyFields" }, { "type": "object", "maxProperties": 0 }] }, "from": { "const": "next-cycle" }, "clear": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["maxCycles", "endAt", "slLossPct", "slMaxLossPct"] } } }
+        },
+        "ammGlobal": {
+          "$ref": "amm-settings.schema.json#/$defs/overrides"
         }
       }
     },
@@ -425,13 +649,74 @@
       "type": "object", "additionalProperties": false, "required": ["stops", "tpSl", "fills", "fromLevel"],
       "properties": { "stops": { "type": "boolean" }, "tpSl": { "type": "boolean" }, "fills": { "type": "boolean" }, "fromLevel": { "type": "integer", "minimum": 0 } }
     },
-    "modifyFields": { "type": "object", "additionalProperties": false, "minProperties": 1, "description": "Any setting of dca-bot-create.schema.json but the entry condition and the end time (0016 Amendment 1 B46; the TA periods and signals added by 0016 Amendment 7, MH 669: a TA bot's only, 422 on another; startAt and atEnd added by its d9, MH 709 (a), 710 (a): startAt only while the bot waits for its start, 422 otherwise, its start timer moved to the new time; atEnd, what happens when the days end, at once). goodcryptoX's five (closeOnStop, repeatOnTp, repeatOnSl, tpFixedFromEntry, cooldownMs; 0016 d16; a cooldown changed during the cooldown counts from its start), wholePosition (\"Only this bot trades this pair\", 0028 d21.6: on is refused while another bot that is not done trades the pair; off closes the bot's open count item and yellow notice), since 3.2.1 reinvest and a TA bot's signal, taPeriods and taSignals (read only while it waits for its signal; entrySide still waits), postOnly (added 2026-11-14, 0063 ruling (a): read at each averaging send, Retry and Fix failed included; an averaging order made but not sent yet takes it, one resting on the exchange keeps its own), and the bot's name and note (B65, the limits of the create's; also on a stopped bot) apply at once; every other field at once while no cycle is open (waiting to start, for its signal, in its cooldown, closing, or held before its entry is sent; the details serve the current cycle's chartCycle.open) and from the next cycle while one is: the open cycle keeps its ladder and exits. The answer's applied says which. The runtime validates the settings the next cycle will run on as at creation (422 with the reason).",
-            "properties": { "investment": {"type": "object", "additionalProperties": false, "required": ["unit", "amount"], "properties": {"unit": {"enum": ["quote", "coin", "account"]}, "amount": {"type": "string", "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"}}}, "reinvest": {"type": "boolean"}, "closeOnStop": { "type": "boolean" }, "repeatOnTp": { "type": "boolean" }, "repeatOnSl": { "type": "boolean" }, "tpFixedFromEntry": { "type": "boolean" }, "wholePosition": { "type": "boolean" },
+    "modifyFields": { "type": "object", "additionalProperties": false, "minProperties": 1, "description": "Any setting of dca-bot-create.schema.json but the entry condition and the end time (0016 Amendment 1 B46; the TA periods and signals added by 0016 Amendment 7, MH 669: a TA bot's only, 422 on another; startAt and atEnd added by its d9, MH 709 (a), 710 (a): startAt only while the bot waits for its start, 422 otherwise, its start timer moved to the new time; atEnd, what happens when the days end, at once). goodcryptoX's five (closeOnStop, repeatOnTp, repeatOnSl, tpFixedFromEntry, cooldownMs; 0016 d16; a cooldown changed during the cooldown counts from its start), wholePosition (\"Only this bot trades this pair\", 0028 d21.6: on is refused while another bot that is not done trades the pair; off closes the bot's open count item and yellow notice), since 3.2.1 reinvest and a TA bot's signal, taPeriods and taSignals (read only while it waits for its signal; entrySide still waits), postOnly (added 2026-11-14, 0063 ruling (a): read at each averaging send, Retry and Fix failed included; an averaging order made but not sent yet takes it, one resting on the exchange keeps its own), tpCustody and slCustody (added 2026-11-20, 0004 amendment 5 d9: a leg whose place changed is cancelled and placed again where it now rests, the old order proven ended first), profitInCoin (0069 d14: the resting take profit is re-sized at once), the take profit (tpEnabled, tpType, tpPct, tpTrailingDistancePct) and the stop (slEnabled, slPct, slMaxLossPct, slLossPct; row 220, MH 2026-11-26 and 2026-11-27: these settings apply to this cycle and later cycles. Switching off removes the exit; switching it back on places it again. A TP already trailing keeps the best price it reached and takes the new distance; on one the exchange is trailing, a new tpTrailingDistancePct replaces the exchange order, which starts trailing when the exchange places it. A new tpPct saved while the TP trails applies from the next cycle. A loss-mode SL moves alone: its price uses the open position and the averaging orders that can fill before the stop, and those orders stay as they are. A later TP percentage, type or trailing distance replaces the moved break-even price), and the bot's name and note (B65, the limits of the create's; also on a stopped bot) apply at once; every other field at once while no cycle is open (waiting to start, for its signal, in its cooldown, closing, or held before its entry is sent; the details serve the current cycle's chartCycle.open) and from the next cycle while one is: the open cycle keeps its ladder and exits. The answer's applied says which. The runtime validates the exit orders the current cycle would place and the next cycle’s settings for modify and modify-clear (422 with the reason).",
+            "properties": { "investment": {"type": "object", "additionalProperties": false, "required": ["unit", "amount"], "properties": {"unit": {"enum": ["quote", "coin", "account"]}, "amount": {"type": "string", "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"}}}, "reinvest": {"type": "boolean"}, "profitInCoin": {"type": "boolean"}, "closeOnStop": { "type": "boolean" }, "repeatOnTp": { "type": "boolean" }, "repeatOnSl": { "type": "boolean" }, "tpFixedFromEntry": { "type": "boolean" }, "wholePosition": { "type": "boolean" },
               "cooldownMs": { "type": "integer", "minimum": 0 },
               "name": { "type": "string", "maxLength": 50 }, "note": { "type": "string", "maxLength": 500 },
-              "entrySide": {"enum": ["buy", "sell", "direct", "inverse"]}, "entryOrderType": {"enum": ["market", "limit", "trailing"]}, "entryDistancePct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "sizingMode": {"enum": ["cost", "size", "coin"]}, "entryAmount": {"type": "string", "pattern": "^(\\d+\\.?\\d*|\\.\\d+)$"}, "avgCount": {"type": "integer", "minimum": 0, "maximum": 100}, "averaging": {"enum": ["one", "all"]}, "postOnly": {"type": "boolean"}, "level1Amount": {"type": "string", "pattern": "^(\\d+\\.?\\d*|\\.\\d+)$"}, "level1PricePct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "sizeCostMultiplier": {"type": "string", "pattern": "^(\\d(\\.\\d*)?|10(\\.0*)?|\\.\\d+)$"}, "avgPriceStepPct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "priceStepMultiplier": {"type": "string", "pattern": "^(\\d(\\.\\d*)?|10(\\.0*)?|\\.\\d+)$"}, "tpEnabled": {"type": "boolean"}, "tpType": {"enum": ["market", "limit", "trailing"]}, "tpPct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "tpTrailingDistancePct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "slEnabled": {"type": "boolean"}, "slPct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "slLossPct": {"type": "string", "pattern": "^(\\d+\\.?\\d*|\\.\\d+)$"}, "slMaxLossPct": {"type": "string", "pattern": "^(\\d+\\.?\\d*|\\.\\d+)$"}, "maxCycles": {"type": "integer", "minimum": 1}, "startAt": {"type": "integer", "minimum": 0}, "atEnd": {"enum": ["finish", "exit", "keep"]}, "signal": {"$ref": "dca-bot-create.schema.json#/properties/signal"}, "taPeriods": {"type": "array", "uniqueItems": true, "items": {"enum": ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d", "3d", "1w", "1M"]}}, "taSignals": {"type": "array", "uniqueItems": true, "items": {"enum": ["buy", "sell", "strongBuy", "strongSell"]}} }, "allOf": [{"if": {"required": ["signal"]}, "then": {"required": ["taPeriods", "taSignals"], "allOf": [{"if": {"properties": {"signal": {"type": "array"}}}, "then": {"properties": {"taPeriods": {"type": "array", "maxItems": 0}, "taSignals": {"type": "array", "maxItems": 0}}}, "else": {"properties": {"taPeriods": {"type": "array", "minItems": 1}, "taSignals": {"type": "array", "minItems": 1}}}}]}, "else": {"properties": {"taPeriods": {"type": "array", "minItems": 1}, "taSignals": {"type": "array", "minItems": 1}}}}] },
+              "entrySide": {"enum": ["buy", "sell", "direct", "inverse"]}, "entryOrderType": {"enum": [ "market", "limit", "trailing", "stop-market" ]}, "entryDistancePct": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "sizingMode": {"enum": ["cost", "size", "coin"]}, "entryAmount": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "avgCount": {"type": "integer", "minimum": 0, "maximum": 100}, "averaging": {"enum": ["one", "all"]}, "postOnly": {"type": "boolean"}, "level1Amount": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "level1PricePct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "sizeCostMultiplier": {"type": "string", "pattern": "^(\\d(\\.\\d*)?|10(\\.0*)?|\\.\\d+)$"}, "avgPriceStepPct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "priceStepMultiplier": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "tpEnabled": {"type": "boolean"}, "tpType": {"enum": ["market", "limit", "trailing"]}, "tpPct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "tpTrailingDistancePct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "slEnabled": {"type": "boolean"}, "slPct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "slLossPct": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "slMaxLossPct": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "tpCustody": {"enum": ["venue", "internal"]}, "slCustody": {"enum": ["venue", "internal"]}, "maxCycles": {"type": "integer", "minimum": 1}, "startAt": {"type": "integer", "minimum": 0}, "atEnd": {"enum": ["finish", "exit", "keep"]}, "signal": {"$ref": "dca-bot-create.schema.json#/properties/signal"}, "taPeriods": {"type": "array", "uniqueItems": true, "items": {"enum": ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d", "3d", "1w", "1M"]}}, "taSignals": {"type": "array", "uniqueItems": true, "items": {"enum": ["buy", "sell", "strongBuy", "strongSell"]}},
+              "amm": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "slippage": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+                      },
+                      {
+                        "const": "auto"
+                      }
+                    ]
+                  },
+                  "broadcast": {
+                    "enum": [
+                      "priority",
+                      "jito"
+                    ]
+                  },
+                  "priority": {
+                    "enum": [
+                      "auto",
+                      "medium",
+                      "high",
+                      "veryHigh"
+                    ]
+                  },
+                  "maximumPrioritySol": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+                  },
+                  "tipSol": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+                  },
+                  "fallback": {
+                    "type": "boolean"
+                  },
+                  "titan": {
+                    "type": "boolean"
+                  },
+                  "priceProtection": {
+                    "type": "string",
+                    "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+                  }
+                }
+              },
+              "ammUnset": {
+                "$ref": "#/$defs/ammUnset"
+              },
+              "entryTriggerPrice": {
+                "$ref": "dca-bot-create.schema.json#/properties/entryTriggerPrice"
+              },
+              "caps": {
+                "$ref": "dca-bot-create.schema.json#/properties/caps"
+              },
+              "turned": {
+                "$ref": "dca-bot-create.schema.json#/properties/turned"
+              } }, "allOf": [{"if": {"required": ["signal"]}, "then": {"required": ["taPeriods", "taSignals"], "allOf": [{"if": {"properties": {"signal": {"type": "array"}}}, "then": {"properties": {"taPeriods": {"type": "array", "maxItems": 0}, "taSignals": {"type": "array", "maxItems": 0}}}, "else": {"properties": {"taPeriods": {"type": "array", "minItems": 1}, "taSignals": {"type": "array", "minItems": 1}}}}]}, "else": {"properties": {"taPeriods": {"type": "array", "minItems": 1}, "taSignals": {"type": "array", "minItems": 1}}}}] },
     "botCommand": {
-  "description": "POST /api/v1/bots/{id}/command with decision 0016 \u00a77.1's command kinds (src/domain/dca/live.ts BotCommand, plus mismatch and notify, which the runtime keeps). The runtime deduplicates on requestId. Nothing is edited by writing a row.",
+  "description": "POST /api/v1/bots/{id}/command for DCA and Grid bots, with the command kinds supported by each bot's desk. Start now and end-iteration belong to DCA; Grid's level commands belong to Grid. For a trading key changing a running Grid (modify, levelButtons, or add/remove level commands), limits are checked on the step it actually makes: openings created or altered (for keys with per-order/24h limits, naming side and price if over per-order) and Max per bot / bots' 24h when investment rises (for keys with per-bot / bots'-24h limits), refused whole 422 before anything is canceled or saved; a change creating and altering no opening is never refused for order size. An edit to a start signal checks the periods the bot's exchange serves. An unrelated edit leaves stored conditions in place. The runtime deduplicates on requestId. Nothing is edited by writing a row.",
   "type": "object",
   "required": [
     "requestId",
@@ -574,6 +859,9 @@
       "required": [
         "fields"
       ],
+      "if": { "required": ["levelButtons"] },
+      "then": { "properties": { "fields": { "type": "object", "maxProperties": 0 } } },
+      "else": { "properties": { "fields": { "type": "object", "minProperties": 1 } } },
       "properties": {
         "requestId": true,
         "kind": {
@@ -586,6 +874,10 @@
             },
             {
               "$ref": "#/$defs/gridModifyFields"
+            },
+            {
+              "type": "object",
+              "maxProperties": 0
             }
           ]
         },
@@ -602,9 +894,30 @@
             }
           ]
         },
+        "accepted": {
+          "type": "array",
+          "description": "Grid Modify: the warnings the person was shown and agreed to (the Save dialog's lot at market). The change goes only while the plan it applies warns exactly these; otherwise its warnings are answered as without it, and with none left it is answered 409 `moved`. Added 2026-12-04; a runtime that does not know it answers the warnings.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["code"],
+            "properties": {
+              "code": { "type": "string" },
+              "side": { "enum": ["buy", "sell"] },
+              "size": { "type": "string" },
+              "count": { "type": "integer" }
+            }
+          }
+        },
+        "levelButtons": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "enum": ["add-top", "remove-top", "add-low", "remove-low"] },
+          "description": "Grid Modify: the level buttons, pressed in this order, sent with empty `fields` and the served rule as `ruleSeen`. The runtime adds or removes one level per press at that end of the stored range (a press at two levels or at 100 changes nothing; presses that change nothing are answered at once and change nothing), the Level size stays and an Investment in the quote currency follows the new levels. A body this schema refuses (an empty list, an unknown press, a field beside the presses) is answered 400; a valid one the runtime refuses, 422 with its sentence. Any request that sends a rule is treated as typed. Added 2026-12-06; a runtime that does not know it refuses the request."
+        },
         "from": {
           "const": "next-cycle",
-          "description": "The scope of the fields a running cycle was built from: from the next cycle, the only scope in V1 (V1.1 adds this-cycle). Optional and ignored in a request; the runtime journals it when a field waits for the next cycle (a cycle open at the press and the value not the one in force, 0016 Amendment 7; since 3.2.1 Reinvest and a TA bot's signals apply at once, since 2026-11-14 postOnly), and an older runtime whenever such a field was present."
+          "description": "The scope of the fields a running cycle was built from: from the next cycle, the only scope in V1 (V1.1 adds this-cycle). Optional and ignored in a request; the runtime journals it when a field waits for the next cycle (a cycle open at the press and the value not the one in force, 0016 Amendment 7; since 3.2.1 Reinvest and a TA bot's signals apply at once, since 2026-11-14 postOnly, since row 220 the take profit and the stop), and an older runtime whenever such a field was present."
         }
       }
     },
@@ -615,7 +928,7 @@
         "fields",
         "clear"
       ],
-      "description": "Added with 0016 Amendment 9: the Run row's and the stop row's change that removes a value, the only command that sets or moves the end. `fields` sets, `clear` removes: maxCycles (Run until stopped), endAt with its atEnd (no end), slLossPct or slMaxLossPct (the stop back to its distance, slPct, from the next cycle while a cycle is open; either name removes whichever of the two the bot holds, 0016 amendment 14; a later modify setting either cancels it); nothing is both set and removed. The end applies at once and moves its timer; days count from the bot's real start. Refused 422 like modify, and when maxCycles is below the cycles done or endAt has passed. An older runtime ignores the row.",
+      "description": "Added with 0016 Amendment 9: the Run row's and the stop row's change that removes a value, the only command that sets or moves the end. `fields` sets, `clear` removes: maxCycles (Run until stopped), endAt with its atEnd (no end), slLossPct or slMaxLossPct (the stop back to its distance, slPct, at once since row 220 part 2, a row journaled before from the next cycle while a cycle is open; either name removes whichever of the two the bot holds, 0016 amendment 14; a later modify setting either cancels it); nothing is both set and removed. The end applies at once and moves its timer; days count from the bot's real start. Refused 422 like modify, and when maxCycles is below the cycles done or endAt has passed. An older runtime ignores the row.",
       "properties": {
         "requestId": true,
         "kind": {
@@ -703,6 +1016,11 @@
             "accept-venue",
             "close"
           ]
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Added 2026-12-04 (money-leftovers): with re-place, Retry bound to one stuck order of the bot whose cancel is unanswered (its item's Retry cancel): that order's cancel goes again and no other stuck order is re-placed; refused (422) when the order is not stuck or its cancel is no longer unanswered. Absent: every stuck order, as before."
         }
       }
     },
@@ -719,6 +1037,17 @@
         "kind": {
           "const": "differs"
         },
+        "repair": {
+          "description": "The repair answer the person confirmed: the item's key, the action and the side shown; the runtime sends nothing when the item, the side or `size` is no longer the one shown.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "action", "side"],
+          "properties": {
+            "key": { "type": "string", "minLength": 1, "maxLength": 512 },
+            "action": { "enum": ["restore", "match", "adopt"] },
+            "side": { "enum": ["buy", "sell"] }
+          }
+        },
         "choice": {
           "enum": [
             "adopt",
@@ -728,11 +1057,11 @@
         },
         "exchange": {
           "type": "string",
-          "pattern": "^-?(\\d+\\.?\\d*|\\.\\d+)$"
+          "pattern": "^-?(\\d+(?:\\.\\d*)?|\\.\\d+)$"
         },
         "size": {
           "type": "string",
-          "pattern": "^(\\d+\\.?\\d*|\\.\\d+)$"
+          "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"
         },
         "anyway": {
           "const": true
@@ -770,6 +1099,7 @@
           "const": "notify"
         },
         "notify": {
+          "description": "Since 3.3.0 a DCA bot's fromLevel over 100 is refused (422) when the command changes it; a bot stored with more keeps it.",
           "oneOf": [
             {
               "$ref": "#/$defs/notify"
@@ -782,6 +1112,121 @@
       }
     }
   ]
-}
+},
+    "ammOverrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "slippage": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+            },
+            {
+              "const": "auto"
+            }
+          ]
+        },
+        "broadcast": {
+          "enum": [
+            "priority",
+            "jito"
+          ]
+        },
+        "priority": {
+          "enum": [
+            "auto",
+            "medium",
+            "high",
+            "veryHigh"
+          ]
+        },
+        "maximumPrioritySol": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+        },
+        "tipSol": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+        },
+        "fallback": {
+          "type": "boolean"
+        },
+        "titan": {
+          "type": "boolean"
+        },
+        "priceProtection": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+        }
+      }
+    },
+    "ammPatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "An omitted field is unchanged; set updates only its named fields; unset removes explicit overrides. revision, when supplied, must match the current global revision.",
+      "properties": {
+        "set": {
+          "$ref": "#/$defs/ammOverrides"
+        },
+        "unset": {
+          "$ref": "#/$defs/ammUnset"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^\\d+$"
+        }
+      }
+    },
+    "ammUnset": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "slippage",
+          "broadcast",
+          "priority",
+          "maximumPrioritySol",
+          "tipSol",
+          "fallback",
+          "priceProtection",
+          "titan"
+        ]
+      }
+    },
+    "quoteActivityEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "orderId",
+        "at",
+        "reason",
+        "source",
+        "quote",
+        "verdict"
+      ],
+      "properties": {
+        "orderId": {
+          "$ref": "amm-conditional-entry.schema.json#/oneOf/2/properties/orderId"
+        },
+        "at": {
+          "$ref": "amm-conditional-entry.schema.json#/oneOf/2/properties/at"
+        },
+        "reason": {
+          "$ref": "amm-conditional-entry.schema.json#/oneOf/2/properties/activity"
+        },
+        "source": {
+          "$ref": "amm-conditional-entry.schema.json#/oneOf/2/properties/source"
+        },
+        "quote": {
+          "$ref": "amm-conditional-entry.schema.json#/oneOf/2/properties/quote"
+        },
+        "verdict": {
+          "$ref": "amm-conditional-entry.schema.json#/oneOf/2/properties/verdict"
+        }
+      },
+      "description": "Optional recorded candidate snapshot; older activity replies omit it and retain the waiting line without a disclosure"
+    }
   }
 }

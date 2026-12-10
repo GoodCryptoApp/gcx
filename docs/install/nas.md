@@ -53,7 +53,7 @@ volumes:
 
 ## Sign in
 
-In Container Manager, open the `gcx` container and its log. At the first start its first lines show a link: copy it, paste it into the browser on your computer and create a passkey with Touch ID or your computer's own unlock. goodcryptoX opens at my.goodcrypto.app. Your phone comes next, from the panel: Settings › Devices › **Add a device** shows a QR code that scans.
+In Container Manager, open the `gcx` container and its log. At the first start its first lines show a link: copy it, paste it into the browser on your computer and create a passkey with your face, fingerprint or screen lock. goodcryptoX opens at my.goodcrypto.app. Your phone comes next, from the panel: Settings › General › Devices › **Add a device** shows a QR code that scans.
 
 The first link is one-time: it dies the moment a device uses it. It also expires after 10 minutes: for a fresh one, restart the container, or run `gcx pair` in the container's terminal. The link is a key: never share it or paste it anywhere.
 

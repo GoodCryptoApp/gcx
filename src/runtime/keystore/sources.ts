@@ -268,3 +268,16 @@ export async function provision(source: StoringSource): Promise<void> {
     secret.fill(0);
   }
 }
+
+/**
+ * Where the unlock secret comes from on this machine (0008 §7.2): a credential file when the service manager or Docker
+ * provides one (`$CREDENTIALS_DIRECTORY/gcx-unlock`), else the Mac's login keychain under the install id, else a Linux
+ * desktop's Secret Service under it (0008 amendment 1 d3.1: only inside a graphical session, with the read-back rule of
+ * `secretService`), else on Windows the DPAPI blob in the data folder `data` (0024 d9.3: chosen with the Windows app, its real
+ * run on the Windows runner, tests/runtime/keystore/dpapi.real.test.ts); elsewhere null: the passphrase typed in the panel at
+ * every start (R5).
+ */
+export function unlockSource(env: NodeJS.ProcessEnv, platform: NodeJS.Platform, installId: string, data: string): UnlockSource | null {
+  if (env.CREDENTIALS_DIRECTORY) return systemdCredential();
+  return platform === "darwin" ? macosKeychain(installId) : platform === "linux" ? secretService(installId) : platform === "win32" ? dpapi(data) : null;
+}

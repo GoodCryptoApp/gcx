@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/portfolio-history.schema.json",
+  "title": "Portfolio history",
+  "description": "GET /api/v1/portfolio/history and GET /api/v1/portfolio/history/point (decision 0066 §7, amendment 1): the value of the portfolio, of one account (`sourceId`), of one coin on it (`sourceId` and `token`) or of one coin across the accounts (`coin`) over time, recorded on this computer every five minutes while an account is connected, from the day the app was updated to the version that records it. `usd` is the stored fact; `value` is in today's base currency at the point's own rate, so it can change between reads (a rate arriving, an account switched in or out). Coin IDs identify the listing at its stored row's timestamp. Money is a decimal string. Additions to /api/v1.",
+  "$defs": {
+    "money": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
+    "moneyOrNull": { "oneOf": [{ "$ref": "#/$defs/money" }, { "type": "null" }] },
+    "liveTotal": {
+      "type": "object",
+      "description": "The current Dashboard Total within the caller's authorized, included accounts. Holds known equity, including the open part. An empty included scope has value zero. Where the included accounts are still waiting for a balance frame, the values are null. Optional on older runtimes.",
+      "additionalProperties": false,
+      "required": ["usd", "value", "currency", "asOf", "stale", "coverage"],
+      "properties": {
+        "usd": { "$ref": "#/$defs/moneyOrNull" },
+        "value": { "$ref": "#/$defs/moneyOrNull", "description": "The live Total in `currency` at the current rate." },
+        "currency": { "type": "string", "description": "The current base currency. USD while its rate is unavailable." },
+        "asOf": { "type": "integer", "minimum": 0, "description": "When the runtime sampled the live Total, in milliseconds since the epoch. Individual input reads can be older." },
+        "stale": { "type": "boolean", "description": "An included account has a stale or failed balance or supplement read." },
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["accounts", "read", "complete"],
+          "properties": {
+            "accounts": { "type": "integer", "minimum": 0, "description": "Active, shown accounts included in the authorized Total. Demo accounts and removals are excluded." },
+            "read": { "type": "integer", "minimum": 0, "description": "Included accounts with a usable balance frame, including retained reads." },
+            "complete": { "type": "integer", "minimum": 0, "description": "Read accounts whose balance, supplement, price and holding coverage has no known gaps." }
+          }
+        }
+      }
+    },
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t", "value"],
+      "properties": {
+        "t": { "type": "integer", "minimum": 0, "description": "Time of the chart point in milliseconds since the epoch." },
+        "value": { "$ref": "#/$defs/money", "description": "The value drawn in the response's base currency." }
+      }
+    },
+    "periodChange": {
+      "type": ["object", "null"],
+      "description": "Balance change between the first and last points of the selected portfolio chart, including the live Total when drawn. Null if the chart is waiting for the Total, has no valued history, or starts at zero. The historical points and summary are served independently.",
+      "additionalProperties": false,
+      "required": ["start", "end", "change", "changePercent"],
+      "properties": {
+        "start": { "$ref": "#/$defs/endpoint" },
+        "end": { "$ref": "#/$defs/endpoint" },
+        "change": { "$ref": "#/$defs/money", "description": "Last drawn value less first drawn value, including money in and out." },
+        "changePercent": { "$ref": "#/$defs/money", "description": "Change divided by the magnitude of the first drawn value, in percent." }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["change", "changePercent", "profit", "profitPercent", "flows", "closed", "rest"],
+      "properties": {
+        "change": { "$ref": "#/$defs/moneyOrNull", "description": "The balance change over the period in the base currency, including money in and out." },
+        "changePercent": { "$ref": "#/$defs/moneyOrNull", "description": "Balance change divided by the starting balance, in percent. Null with no positive starting balance." },
+        "profit": { "$ref": "#/$defs/moneyOrNull", "description": "Profit in the base currency over the selected span. Accounts counted by balance change include deposits and withdrawals. Null when the span cannot be measured." },
+        "profitPercent": { "$ref": "#/$defs/moneyOrNull", "description": "Profit as a percent of your own money, weighted by the time it was in the account. Money out counts as profit first. An emptied level keeps the percentage at its last withdrawal until funds come in. Null when profit is null or there is no positive base for the percentage." },
+        "balanceOnly": { "type": "integer", "minimum": 0, "description": "The number of accounts whose PnL includes deposits and withdrawals because it uses their balance change." },
+        "flows": { "$ref": "#/$defs/moneyOrNull", "description": "Money in less money out in the base currency. Transfers between counted accounts cancel when both ends have the same value. Null when unmeasured." },
+        "closed": { "$ref": "#/$defs/moneyOrNull", "description": "Closed trades and funding in the base currency. Null unless every counted account has a complete closed record for the span." },
+        "rest": { "$ref": "#/$defs/moneyOrNull", "description": "Profit less closed trades and funding in the base currency. Null when closed is null." }
+      }
+    },
+    "period": { "enum": ["day", "week", "month", "ytd", "year", "twoYears", "fiveYears", "tenYears", "allTime"], "description": "The last 24 hours, 7 days or 30 days; the year to date from 1 January 00:00 local time; the last 1, 2, 5 or 10 years (to this moment of that local date); or all time. year to tenYears added 2026-11-17." },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["period", "periods", "step", "currency", "since", "points"],
+      "properties": {
+        "period": { "$ref": "#/$defs/period", "description": "The period served: the one asked, or allTime when the one asked does not apply now (see `periods`)." },
+        "periods": { "type": "array", "items": { "$ref": "#/$defs/period" }, "description": "The periods that apply now: day, week, month and allTime always; ytd, year, twoYears, fiveYears and tenYears only while the history starts before that period's start, so none is the same chart as allTime. Added 2026-11-17." },
+        "step": { "type": "integer", "minimum": 1, "description": "The bucket's length in milliseconds. density=wide (the default): day 10 minutes, week 1 hour, month 4 hours, year 2 days, twoYears 4 days, fiveYears 10 days, tenYears 20 days; density=narrow twice these. ytd and allTime: the finest of 5, 10 and 20 minutes, 1, 2, 4 and 8 hours, 1, 2, 4, 8, 10, 20 and 40 days that keeps the series at 183 points or fewer (92 narrow) and is no finer than the history keeps at that age (5 minutes for 25 hours, 1 hour for 8 days, 4 hours for 32 days, then a day). A step of a day or more is that many local days. Until 2026-11-17: 5 minutes, 30 minutes, 6 hours or days, at most 400 points." },
+        "currency": { "type": "string", "description": "The base currency `value` is in (USD while no rate is held); every point's `value` is at its own moment's rate in it." },
+        "since": { "type": ["integer", "null"], "description": "The subject's first drawn moment, in milliseconds, when it starts after the period's start; null when it covers the period (and for allTime). For the portfolio and an account it is the history's first moment; for a coin its own first point, so after an update that changed what its figure means, the update." },
+        "counted": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "The portfolio's series only (no sourceId, token or coin): the accounts included in the series, sorted by id, within a key's accounts. The portfolio's inclusion settings, retained removals and the period's readable balance endpoints determine this set. Absent from an account's or a coin's series and from an older runtime's answer. Added 2026-11-22." },
+        "flowsFrom": { "type": ["integer", "null"], "description": "The portfolio or account's original measured cash-flow start in milliseconds since the epoch. It survives thinning. Older stores first establish it from the earliest retained measured point. Null without measured data. Absent on coin histories and older runtimes." },
+        "balanceFrom": { "type": "integer", "description": "The opening balance's observation time in milliseconds since the epoch when only one display bucket is available and its point is the terminal observation. Otherwise the series shows its opening. Absent on older runtimes." },
+        "observedThrough": { "type": "integer", "description": "Runtime time in milliseconds since the epoch of the latest valued observation in the portfolio or account series. A displayed timestamp can be its bucket's opening. Absent if unavailable, on coin series, and on older runtimes." },
+        "summary": { "$ref": "#/$defs/summary", "description": "The period's balance and profit figures. Absent on coin histories and older runtimes." },
+        "liveTotal": { "$ref": "#/$defs/liveTotal", "description": "The scoped live Total. Present on the portfolio's series only when the runtime supplies a live read." },
+        "periodChange": { "$ref": "#/$defs/periodChange", "description": "The number shown beside the live Total for the period served. Present with liveTotal only. Use `since` for a shortened period." },
+        "points": {
+          "type": "array",
+          "maxItems": 401,
+          "description": "One point per bucket that has one, oldest first. A missing bucket is a gap. Each account is summed at its bucket's kept point (its first whole point, else its first).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["t", "usd", "value", "whole", "top", "more"],
+            "properties": {
+              "top": {
+                "type": "array",
+                "maxItems": 3,
+                "description": "Empty on a coin's chart (`token` or `coin`). The three largest coins held at that moment over the counted accounts, largest first (empty on a gap), summed as the portfolio read identifies them: a coin known as one across exchanges (assetKind bundled) is one, any other is its exchange's own. Added 2026-11-17 (the chart's card, so nothing is read when the pointer rests).",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["coin", "venue", "value"],
+                  "properties": {
+                    "id": { "type": "string", "description": "0068 (additive): the coin's assetId, as the portfolio read serves it; absent from older runtimes and for a coin the runtime has not named." },
+                    "name": { "type": "string", "description": "0068 (additive): the coin's one name, as By coin shows it (its ticker; \"{ticker} · {Exchange}\" when two different coins share it); absent as id is." },
+                    "unverified": { "type": "string", "description": "0068 (additive): the ticker an on-chain token its chain does not verify wears; `name` then ends \"· unverified\" in English, and a page says that word in its own language. Absent otherwise." },
+                    "kind": { "enum": ["stock", "ETF", "pre-IPO company", "index", "yield", "currency pair", "commodity"], "description": "0068 amendment 1 d4.4 (additive): what a company's or a fund's tokens follow; absent for a crypto coin." },
+                    "clash": { "type": "string", "description": "0068 amendment 1 d4.2 (additive): the ticker a stock's or a fund's coin wears beside a crypto coin that keeps it; `name` then reads \"{ticker} · stock\" or \"{ticker} · ETF\" in English, and a page says the word in its own language. Absent otherwise." },
+                    "coin": { "type": "string", "description": "The coin's code on its exchange (of its largest holdingwhere it is held on several)." },
+                    "venue": { "type": "string", "description": "That holding's exchange." },
+                    "value": { "$ref": "#/$defs/money", "description": "Its value in `currency` at the point's rate." }
+                  }
+                }
+              },
+              "more": { "type": "integer", "minimum": 0, "description": "How many other coins were held then: the rest above one dollar, and those under one dollar or with no price. Added 2026-11-17. On a coin's chart across accounts (`coin`): how many other accounts held it." },
+              "amount": { "$ref": "#/$defs/money", "description": "A coin's chart only (`token` or `coin`): how many of the coin were held then, summed over the accounts and codes; absent where `dust` is true. Added 2026-11-18 (0066 amendment 1)." },
+              "mixed": { "const": true, "description": "Present only when these holdings are not one-for-one: among those worth at least one dollar, the highest price of one unit of the coin (each code's price over its units per coin) is more than twice the lowest. `amount` is then their plain sum and is not a count of the coin; the values are right. Added 2026-11-24 (0068 amendment 1 d4.1)." },
+              "dust": { "const": true, "description": "A coin's chart only: the account was read then and the coin was under one dollar, had no price or was not held; `usd` is 0. Added 2026-11-18." },
+              "accounts": {
+                "type": "array",
+                "maxItems": 3,
+                "description": "A coin's chart across accounts only (`coin`): the three accounts holding the most of it then, largest first; `more` counts the others. Added 2026-11-18.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["sourceId", "amount", "usd", "value"],
+                  "properties": {
+                    "sourceId": { "type": "string" },
+                    "amount": { "$ref": "#/$defs/money", "description": "How many of the coin that account held, in its own codes." },
+                    "mixed": { "const": true, "description": "As on the point, for that account's own holdings. Added 2026-11-24 (0068 amendment 1 d4.1)." },
+                    "usd": { "$ref": "#/$defs/money" },
+                    "value": { "$ref": "#/$defs/money", "description": "`usd` in `currency` at the point's rate." }
+                  }
+                }
+              },
+              "t": { "type": "integer", "description": "The bucket's start in milliseconds (the history's first moment for the first bucket)." },
+              "usd": { "oneOf": [{ "$ref": "#/$defs/money" }, { "type": "null" }], "description": "The sum in USD. On the portfolio's and an account's chart, an account not read whole at that moment counts at its last whole value while it is read whole later; null only before such an account has any whole value (the history's first moments, or an account's first minutes after it is added). On a coin's chart, null where a counted account had no value at that moment while it had one before and after." },
+              "value": { "oneOf": [{ "$ref": "#/$defs/money" }, { "type": "null" }], "description": "`usd` in `currency` at the rate of the point's own moment: a fiat currency at that local day's rate (a day with none published keeps the last before it; today's points at today's rate), read once for the days not held before the answer (a day whose rate could not be read yet is at the nearest rate held, else today's, and is read again at the next request); BTC, ETH and SOL at the price recorded with the point (the nearest recorded, else today's)." },
+              "profit": { "$ref": "#/$defs/moneyOrNull", "description": "Measured profit since the first drawn measured point, in the base currency. Null before measurement or on a gap. Absent on coin histories and older runtimes." },
+              "whole": { "type": "boolean", "description": "False when a counted account had no point, no value or a point that was not whole at that moment (a read or a price list that did not answer in time), including where its last whole value stands in for it." }
+            }
+          }
+        }
+      }
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["t", "usd", "value", "currency", "others", "coins"],
+      "properties": {
+        "t": { "type": "integer", "description": "The moment asked, in milliseconds." },
+        "usd": { "oneOf": [{ "$ref": "#/$defs/money" }, { "type": "null" }], "description": "The sum in USD of the counted accounts' points there; null where none has one." },
+        "value": { "oneOf": [{ "$ref": "#/$defs/money" }, { "type": "null" }], "description": "`usd` in `currency` at the point's rate." },
+        "whole": { "type": "boolean", "description": "Added 2026-11-18 (additive; absent from older runtimes). False when an account summed there had a point that was not whole or that left out a part of the account not read yet since the app started (so the sum is short), or when none had a value." },
+        "currency": { "type": "string" },
+        "others": { "type": "integer", "minimum": 0, "description": "The coins held then that are not listed: under one dollar each, or with no price." },
+        "coins": {
+          "type": "array",
+          "description": "Every coin above one dollar then, summed over the counted accounts as the portfolio read identifies them (a coin known as one across exchanges is one; any other is its exchange's own, so the same code on two exchanges can be two rows), largest first.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["coin", "venue", "amount", "usd", "value"],
+            "properties": {
+              "id": { "type": "string", "description": "0068 (additive): the coin's assetId, as the portfolio read serves it; absent from older runtimes and for a coin the runtime has not named." },
+              "name": { "type": "string", "description": "0068 (additive): the coin's one name, as By coin shows it (its ticker; \"{ticker} · {Exchange}\" when two different coins share it); absent as id is." },
+              "unverified": { "type": "string", "description": "0068 (additive): the ticker an on-chain token its chain does not verify wears; `name` then ends \"· unverified\" in English, and a page says that word in its own language. Absent otherwise." },
+              "kind": { "enum": ["stock", "ETF", "pre-IPO company", "index", "yield", "currency pair", "commodity"], "description": "0068 amendment 1 d4.4 (additive): what a company's or a fund's tokens follow; absent for a crypto coin." },
+              "clash": { "type": "string", "description": "0068 amendment 1 d4.2 (additive): the ticker a stock's or a fund's coin wears beside a crypto coin that keeps it; `name` then reads \"{ticker} · stock\" or \"{ticker} · ETF\" in English, and a page says the word in its own language. Absent otherwise." },
+              "coin": { "type": "string", "description": "The coin as the account's exchange names it (of its largest holding where it is held on several)." },
+              "venue": { "type": "string", "description": "That holding's exchange. Added 2026-11-17." },
+              "amount": { "$ref": "#/$defs/money" },
+              "mixed": { "const": true, "description": "Present only when these holdings are not one-for-one: among those worth at least one dollar, the highest price of one unit of the coin (each code's price over its units per coin) is more than twice the lowest. `amount` is then their plain sum and is not a count of the coin; the values are right. Added 2026-11-24 (0068 amendment 1 d4.1)." },
+              "usd": { "oneOf": [{ "$ref": "#/$defs/money" }, { "type": "null" }], "description": "Its value in USD then; null for a coin with no price." },
+              "value": { "oneOf": [{ "$ref": "#/$defs/money" }, { "type": "null" }] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -122,6 +122,14 @@
           "filled": {
             "$ref": "order-row.schema.json#/$defs/decimal"
           },
+          "keptCoin": {
+            "$ref": "order-row.schema.json#/$defs/decimal",
+            "description": "Added 2026-11-20 (decision 0069): a take profit with the profit in the coin: the coins it left you, yours from then on. Absent: none"
+          },
+          "keptValue": {
+            "$ref": "order-row.schema.json#/$defs/decimal",
+            "description": "Added 2026-11-20: keptCoin's value at the leg's average fill price"
+          },
           "status": {
             "enum": [
               "open",

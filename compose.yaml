@@ -5,8 +5,9 @@
 #   (`docker logs gcx`) prints both lines.
 # - Your data is in the volume gcx-data; the secret that unlocks your keys is in gcx-secret. Back them up together.
 # - Updates: the updater beside gcx follows the image tag below; a newer build is pulled and gcx restarted after its drain, by itself and when you
-#   press Update in Settings. It holds the Docker socket, which manages this machine's containers; it has no network of its own. A server where you
-#   ran `docker login` lends it that login (/root/.docker) for a private image.
+#   press Update in Settings. It runs only the image goodcryptoX's signed release names (pulled again by that image's digest, checked by gcx against
+#   the release key, as on a Mac), never just what the tag holds. It holds the Docker socket, which manages this machine's containers; it has no
+#   network of its own. A server where you ran `docker login` lends it that login (/root/.docker) for a private image.
 services:
   gcx:
     image: ghcr.io/goodcryptoapp/gcx:latest

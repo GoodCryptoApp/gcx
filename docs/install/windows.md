@@ -27,7 +27,7 @@ goodcryptoX updates itself, as on a Mac.
 
 goodcryptoX starts when you log in and keeps running with the browser closed. To turn that off: Settings › General › **Start goodcryptoX when I log in**, or Windows Settings › Apps › Startup. **Quit goodcryptoX** stops it properly: it finishes what it is doing first.
 
-At home, turn on **Connect directly at home** in **Settings › Devices**, then open its link on your other devices; it starts **Off**. If Windows Firewall asks whether goodcryptoX may accept connections, allow it on your home network. [Your home network](#your-home-network) walks you through it.
+At home, turn on **Connect directly at home** in **Settings › General › Devices**, then open its link on your other devices; it starts **Off**. If Windows Firewall asks whether goodcryptoX may accept connections, allow it on your home network. [Your home network](#your-home-network) walks you through it.
 
 ## Your data
 

@@ -4,6 +4,10 @@
   "title": "Accounts API",
   "description": "Connecting a Hyperliquid main account (decisions 0007 d17 to d20, 0013 slice C; roadmap A8, the runtime half) and the accounts list with each account's readiness (roadmap A8 item 4). The panel connects the main wallet, reads the wallet check, asks the runtime for an API wallet (`POST /api/v1/accounts`; the key is made by gcx's key store and never leaves it), has the main wallet sign `approveAgent` and, only when the approved builder fee is below 0.03%, `approveBuilderFee`, and hands each signed action to `POST /api/v1/accounts/{sourceId}/signed`, which relays it to Hyperliquid, field for field, when the allow-list admits it. A person's routes only: an access key is refused. Times are Unix milliseconds. See docs/venues/hyperliquid.md and docs/reference/runtime/api.md.",
   "$defs": {
+    "notifyIncoming": {"type": "object", "additionalProperties": false, "required": ["on"], "properties": {"on": {"type": "boolean"}}},
+    "coinHidden": {"description": "0067 d8, d14: the person's Hide (true) or Show (false) of one coin on one account, the route's `:coin` being `SOL` or a mint address the account holds or has a word for. Person scope: an agent reads `hidden` in the portfolio and tells the person. Refusals change nothing: 404 `{rejected: \"account\", text: \"No such account\"}`, 422 `{rejected: \"coin\", text: \"This account doesn't hold that coin\"}`, 422 `{rejected: \"hidden\", text: \"Hidden must be true or false\"}`.", "type": "object", "additionalProperties": false, "required": ["hidden"], "properties": {"hidden": {"type": "boolean"}}},
+    "coinHiddenAnswer": {"description": "`changed` false: the word was already the account's (two clients sending the same word make one change).", "type": "object", "additionalProperties": false, "required": ["sourceId", "coin", "hidden", "changed"], "properties": {"sourceId": {"type": "string"}, "coin": {"type": "string", "description": "The held identity as the account's balances frame names it."}, "hidden": {"type": "boolean"}, "changed": {"type": "boolean"}}},
+    "notifyIncomingAnswer": {"type": "object", "additionalProperties": false, "required": ["sourceId", "notifyIncoming"], "properties": {"sourceId": {"type": "string"}, "notifyIncoming": {"type": "boolean"}}},
     "bybit": {"description": "BY2 Add/Replace on the explicitly selected registration only. Read-only keys connect. A duplicate answers 422 duplicate with already naming the existing record; anyway: true adds a separate source with its own key, fills and credits. The same successful Add requestId answers its source without another write or read. Replace still requires the same UID. A failed Replace probe answers 422 with warning: true alongside rejected, text and optional detail; the old key remains active. Continue with anyway: true to try again; it never bypasses the identity read or the same-UID comparison. A first Add cannot be verified without its real UID. Code ip means an explicit IP mismatch (10010). Obvious credential garbage is refused with its field sentence before storage or private reads. Opaque credentials and HMAC punctuation are accepted (8–4096 printable ASCII characters, without angle brackets); RSA PEM accepts up to 16384 characters. These are garbage/resource bounds, not the venue key format. Neither credential is ever returned. A wallet's recovery phrase or private key in `apiKey`, `secret` or `label` is refused first of all, before anything is kept or sent (0060): 422 `{rejected: \"apiKey\" | \"secret\" | \"label\", kind: \"recovery-phrase\" | \"private-key\", text}` (additive), never the pasted text, and no way on with `anyway`. The same refusal answers a wallet's secret in `label` on connect (Hyperliquid), rename and the Binance sign-in start.", "type": "object", "additionalProperties": false, "required": ["requestId", "apiKey", "label", "entity"], "oneOf": [{"required": ["keyId"], "not": {"required": ["secret"]}}, {"required": ["secret"], "not": {"required": ["keyId"]}}], "properties": {"requestId": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9:_-]{1,100}$"}, "apiKey": {"type": "string", "pattern": "^(?!.*[<>\\s])[!-~]{8,4096}$"}, "keyId": {"type": "string", "pattern": "^bybit(?:-eu)?:[A-Za-z0-9:_-]+$", "maxLength": 100}, "secret": {"type": "string", "minLength": 1, "description": "HMAC secret or PKCS8/PKCS1 RSA PEM, checked by the shared runtime/form door and the key store", "anyOf": [{"pattern": "^(?!.*[<>\\s])[!-~]{8,4096}$"}, {"pattern": "^-----BEGIN (?:RSA )?PRIVATE KEY-----\\r?\\n[A-Za-z0-9+/=\\r\\n]+-----END (?:RSA )?PRIVATE KEY-----\\s*$"}], "maxLength": 16384}, "label": {"type": "string", "maxLength": 50, "pattern": "^(?:$|\\S(?:[^\\x00-\\x1f\\x7f]*\\S)?)$"}, "replace": {"type": "string", "pattern": "^[A-Za-z0-9:_-]{1,100}$"}, "entity": {"enum": ["bybit", "bybit-eu"]}, "anyway": {"type": "boolean", "description": "Additive (MH 2026-11-08): the person saw the shared duplicate warning and adds another record. Absent: false. On Replace it acknowledges a probe warning; a fresh successful same-UID read is still required."}}, "allOf": [{"if": {"properties": {"entity": {"const": "bybit"}}}, "then": {"properties": {"keyId": {"pattern": "^bybit:[A-Za-z0-9:_-]+$", "type": "string"}}}}, {"if": {"properties": {"entity": {"const": "bybit-eu"}}}, "then": {"properties": {"keyId": {"pattern": "^bybit-eu:[A-Za-z0-9:_-]+$", "type": "string"}}}}]},
     "bybitKeyAsk": {"type": "object", "additionalProperties": false, "required": ["entity"], "properties": {"entity": {"enum": ["bybit", "bybit-eu"]}}},
     "bybitKey": {"$ref": "#/$defs/binanceKey"},
@@ -50,7 +54,7 @@
       "properties": { "success": { "type": "boolean" } }
     },
     "inPortfolio": {
-      "description": "Only the pressed Dashboard membership switch; merged per account, person only (0007 Amendment 6)",
+      "description": "The existing single Include in portfolio choice governs holdings and results together. Either legacy input field sets both; balances wins when both are supplied. Omitted fields preserve the stored preference; new accounts default to included.",
       "type": "object", "additionalProperties": false, "minProperties": 1,
       "properties": { "balances": { "type": "boolean" }, "pnl": { "type": "boolean" } }
     },
@@ -183,6 +187,8 @@
       "additionalProperties": false,
       "required": ["sourceId", "venue", "label", "enabled", "empty"],
       "properties": {
+        "role": {"enum": ["trading", "read-only"], "description": "Absent in older answers: trading. A read-only exchange key remains offered for trading."},
+        "notifyIncoming": {"type": "boolean", "description": "Solana only; the wallet's older incoming-coins preference, on by default for both roles. It decides no alert: the settings' notifyArrivals and notifyArrivalsOff do."},
         "inPortfolio": { "$ref": "#/$defs/membership" },
         "sourceId": { "type": "string" },
         "credentialKind": { "enum": ["wallet", "key"], "description": "The owning credential kind, independent of venue and account kind. Additive; legacy wallet rows may omit it." },
@@ -268,6 +274,15 @@
           "type": "object", "additionalProperties": false, "required": ["waiting", "revoke"],
           "description": "Additive (2026-10-03; 0003b d12): the account's remove is under way. `waiting`: its sends (and those of the accounts leaving with it when its API wallet ends) that Hyperliquid has not answered yet; it ends when that is 0 and, when it awaits the API wallet's revoke, once Hyperliquid no longer lists gcx's API wallet (`revoke`: this account's remove asks the revoke, its box ticked or, on a remove before the box, the last account under the main; false after the person's Remove without revoking). Absent when not being removed.",
           "properties": { "waiting": { "type": "integer", "minimum": 0 }, "revoke": { "type": "boolean" } }
+        },
+        "walletKey": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "locked",
+            "missing"
+          ],
+          "description": "Selected Solana record signer; independent for intentional duplicates of the same case-sensitive address."
         }
       }
     },
@@ -303,7 +318,7 @@
       "properties": { "sourceId": { "type": "string" }, "label": { "type": "string" } }
     },
     "remove": {
-      "description": "POST /api/v1/accounts/{sourceId}/remove (0003b d12; RULINGS 23; 0003b amendment 3, ruling 413): gcx removes the account from itself and leaves Hyperliquid as it is: resting orders rest, positions stay, nothing is cancelled or closed; its bots stop with the reason Account removed and its internal stops are no longer watched. `trading`: the dialog's Keep trading history (unticked by default): kept, its bots and orders stay in the lists marked Account removed; unticked, they leave every view at once, for good. `portfolio`: written true (no box since amendment 3; read by nothing). `revoke` on the first call (added 2026-10-10): Also remove the API wallet from Hyperliquid (unticked by default): the remove then waits for the main wallet's revoke (approveAgent to the zero address under its name, relayed by `signed` on the wallet's id) to be seen done, the other accounts under the wallet meeting line 13 (their new orders refused, a running bot stopping at its next refused send); absent (an older client), the revoke is asked only for the last account under the main. Journaled (`source.removing`) before anything is sent. Every account goes alone (ruling 219). The key is deleted with the last account under the wallet. `revoke: false` sent again on an account while it is removing is the person's Remove without revoking, for that account. For Binance, Bybit and Bybit EU, this same route waits for the account's sends to settle (Binance also waits for its keep-alive order), drops its reader and deletes its local key before source.removed; a shared key stays until no account uses it. Bybit's expiry registration ends too. Any supplied revoke is refused 422 not-allowed: This account has no API wallet. A failed key deletion leaves only that account removing for a retry next round.",
+      "description": "POST /api/v1/accounts/{sourceId}/remove (0003b d12; RULINGS 23; 0003b amendment 3, ruling 413): gcx removes the account from itself and leaves Hyperliquid as it is: resting orders rest, positions stay, nothing is cancelled or closed; its bots stop with the reason Account removed and its internal stops are no longer watched. `trading`: the dialog's Keep account history (unticked by default): kept, its bots and orders stay in the lists marked Account removed; unticked, they leave every view at once, for good. `portfolio`: written true (no box since amendment 3; read by nothing). `revoke` on the first call (added 2026-10-10): Also remove the API wallet from Hyperliquid (unticked by default): the remove then waits for the main wallet's revoke (approveAgent to the zero address under its name, relayed by `signed` on the wallet's id) to be seen done, the other accounts under the wallet meeting line 13 (their new orders refused, a running bot stopping at its next refused send); absent (an older client), the revoke is asked only for the last account under the main. Journaled (`source.removing`) before anything is sent. Every account goes alone (ruling 219). The key is deleted with the last account under the wallet. `revoke: false` sent again on an account while it is removing is the person's Remove without revoking, for that account. For Binance, Bybit and Bybit EU, this same route waits for the account's sends to settle (Binance also waits for its keep-alive order), drops its reader and deletes its local key before source.removed; a shared key stays until no account uses it. Bybit's expiry registration ends too. Any supplied revoke is refused 422 not-allowed: This account has no API wallet. A failed key deletion leaves only that account removing for a retry next round.",
       "type": "object", "additionalProperties": false, "required": ["trading", "portfolio"],
       "properties": { "trading": { "type": "boolean" }, "portfolio": { "type": "boolean" }, "revoke": { "type": "boolean" } }
     },
@@ -357,12 +372,24 @@
       "properties": { "on": { "type": "boolean" } }
     },
     "check": {
-      "description": "POST /api/v1/accounts/{id}/check (BINANCE-ACCOUNT-CARD-22081): Check again on a Binance account's card; no fields. The key's permissions read now (goodcryptoX reads them by itself once when it starts). 200 `checked`; 404 for an account that is not an active Binance account; 503 `{error: \"unread\", text}` when Binance did not answer, the last lines kept. Nothing is journaled. Added 2026-11-05.",
+      "description": "POST /api/v1/accounts/{id}/check (BINANCE-ACCOUNT-CARD-22081): Check again on a Binance account's card, or retry a Solana wallet balance read; no fields. The key's permissions read now (goodcryptoX reads them by itself once when it starts). 200 `checked`; Solana returns {sourceId, balancesRead}: true only if every scope completed, false retains known balances and times in the balances snapshot; active and removing records are readable without a signer. Older hosts without this reader return 404. 404 for other unsupported accounts; 503 `{error: \"unread\", text}` when Binance did not answer, the last lines kept. Creates no new trading intent; normal reconciliation can record newly learned activity and advance already-authorized work. Added 2026-11-05.",
       "type": "object", "additionalProperties": false, "properties": {}
     },
     "checked": {
-      "type": "object", "additionalProperties": false, "required": ["sourceId", "lines"],
-      "properties": { "sourceId": { "type": "string" }, "lines": { "type": "array", "items": { "$ref": "#/$defs/keyLine" } } }
+      "type": "object", "additionalProperties": false, "required": [ "sourceId" ],
+      "properties": { "sourceId": { "type": "string" }, "lines": { "type": "array", "items": { "$ref": "#/$defs/keyLine" } }, "balancesRead": { "type": "boolean", "description": "Solana only: all public balance scopes read successfully in the coalesced round. False retains prior figures/time; see the continuing balances snapshot for scope facts. Absent on the existing Binance answer." } },
+      "anyOf": [
+        {
+          "required": [
+            "lines"
+          ]
+        },
+        {
+          "required": [
+            "balancesRead"
+          ]
+        }
+      ]
     },
     "keepAliveAnswer": {
       "type": "object", "additionalProperties": false, "required": ["sourceId", "on"],
@@ -388,6 +415,452 @@
       "type": "object", "additionalProperties": false, "required": ["sourceId", "lines"],
       "properties": { "sourceId": { "type": "string", "minLength": 1 }, "lines": { "type": "array", "items": { "$ref": "#/$defs/keyLine" } }, "already": { "$ref": "#/$defs/already" } }
     },
-    "rows": { "description": "GET /api/v1/accounts. With no account connected: `[]` (200, never 404), and the rest of what the panel reads answers empty too: the settings their defaults, the history an empty page (`{rows: []}`), the `orders`, `positions` and `bots` topics an empty snapshot, and `account-state`, `balances` and `leverage/…` are accepted and send nothing until an account exists; market data is served as always.", "type": "array", "items": { "$ref": "#/$defs/row" } }
+    "rows": { "description": "GET /api/v1/accounts. Solana records are selected by sourceId, with a case-sensitive public address; acknowledged duplicates can repeat that address with independent credentialId/walletKey/removing/inPortfolio facts. With no account connected: `[]` (200, never 404), and the rest of what the panel reads answers empty too: the settings their defaults, the history an empty page (`{rows: []}`), the `orders`, `positions` and `bots` topics an empty snapshot, and `account-state`, `balances` and `leverage/…` are accepted and send nothing until an account exists; market data is served as always.", "type": "array", "items": { "$ref": "#/$defs/row" } },
+    "solanaCandidateBalancesAsk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "addresses"
+      ],
+      "properties": {
+        "addresses": {
+          "type": "array",
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+          }
+        }
+      }
+    },
+    "solanaCandidateBalances": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "balances"
+      ],
+      "properties": {
+        "balances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "address",
+              "at",
+              "failed",
+              "holdings"
+            ],
+            "properties": {
+              "address": {
+                "type": "string"
+              },
+              "at": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "failed": {
+                "type": "boolean"
+              },
+              "tokenDisplay": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "mint",
+                    "symbol",
+                    "name",
+                    "verified"
+                  ],
+                  "properties": {
+                    "mint": {
+                      "type": "string"
+                    },
+                    "symbol": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "icon": {
+                      "type": "string"
+                    },
+                    "verified": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "holdings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "asset",
+                    "amount"
+                  ],
+                  "properties": {
+                    "asset": {
+                      "type": "string"
+                    },
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^[0-9]+(\\.[0-9]+)?$"
+                    },
+                    "usd": {
+                      "description": "The holding's value in US dollars where its coin has a price; absent where it has none",
+                      "type": "string",
+                      "pattern": "^[0-9]+(\\.[0-9]+)?$"
+                    }
+                  }
+                }
+              },
+              "totalUsd": {
+                "description": "The wallet's value in US dollars: the sum of its priced holdings; absent where none is priced",
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "solanaSetup": {
+      "description": "Secret POST only: the first key-store passphrase on a host without an OS unlock source. Never the recovery-phrase passphrase.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "storePassphrase"
+      ],
+      "properties": {
+        "storePassphrase": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "solanaSetupAnswer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ready"
+      ],
+      "properties": {
+        "ready": {
+          "const": true
+        }
+      }
+    },
+    "solanaPhrase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phrase",
+        "family",
+        "accountNumber"
+      ],
+      "properties": {
+        "phrase": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "passphrase": {
+          "type": "string"
+        },
+        "family": {
+          "enum": [
+            "standard",
+            "short",
+            "deprecated"
+          ]
+        },
+        "accountNumber": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "description": "Secret English BIP39 phrase of 12 or 24 words. Numbering, quotes, a leading label and separators are read as pasted. The optional recovery passphrase is passed through to BIP39, which applies its standard NFKD normalization. Account numbers span the entire BIP32 child-index domain."
+    },
+    "solanaWallet": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "privateKey"
+          ],
+          "properties": {
+            "privateKey": {
+              "description": "Secret: base58 or a JSON string/array of exactly 64 integer bytes. The route checks the pasted format and the key store verifies ownership. Every unreadable representation returns invalid-key. A string is at most 1,024 characters before trimming or unwrapping.",
+              "if": { "type": "string" },
+              "then": { "type": "string", "maxLength": 1024 }
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/solanaPhrase"
+        }
+      ]
+    },
+    "solanaCandidatesAsk": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "phrase",
+            "family",
+            "accountNumber"
+          ],
+          "properties": {
+            "phrase": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "passphrase": {
+              "type": "string"
+            },
+            "family": {
+              "enum": [
+                "standard",
+                "short",
+                "deprecated"
+              ]
+            },
+            "accountNumber": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "expectedAddress": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "privateKey"
+          ],
+          "properties": {
+            "privateKey": {
+              "type": "string",
+              "maxLength": 1024
+            }
+          }
+        }
+      ]
+    },
+    "solanaCandidatesRefusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rejected", "text"],
+      "properties": {
+        "rejected": { "enum": ["invalid-key", "address", "number"] },
+        "text": { "type": "string", "description": "The field's refusal sentence." },
+        "word": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24,
+          "description": "Present with invalid-key when a 12- or 24-word recovery phrase has an unknown word. The position is one-based and the word itself is omitted. The add route uses the same field for this refusal."
+        }
+      }
+    },
+    "solanaAdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId"
+      ],
+      "anyOf": [{ "required": ["wallet"] }, { "required": ["address"] }],
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 50,
+          "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+          "description": "The wallet's account name, as the add form sends it: at most 50 characters, no control character; spaces at either end are trimmed; empty, only spaces or absent: the next free name (Solana, Solana-2, ...). connect-lands, 2026-11-21."
+        },
+        "wallet": {
+          "$ref": "#/$defs/solanaWallet"
+        },
+        "address": {
+          "type": "string"
+        },
+        "replace": {
+          "type": "string"
+        },
+        "anyway": {
+          "type": "boolean",
+          "description": "Acknowledge the shared duplicate warning and create an independent custody record."
+        }
+      }
+    },
+    "solanaCandidate": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "address",
+            "family",
+            "accountNumber",
+            "path",
+            "expected"
+          ],
+          "properties": {
+            "address": {
+              "type": "string"
+            },
+            "family": {
+              "enum": [
+                "standard",
+                "short",
+                "deprecated"
+              ]
+            },
+            "accountNumber": {
+              "type": "integer"
+            },
+            "path": {
+              "type": "string"
+            },
+            "expected": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "address"
+          ],
+          "properties": {
+            "address": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "solanaCandidates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidates",
+        "nextAccountNumber"
+      ],
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/solanaCandidate"
+          }
+        },
+        "nextAccountNumber": {
+          "type": "integer"
+        }
+      }
+    },
+    "solanaAdded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "address"
+      ],
+      "properties": {
+        "upgraded": {"type": "boolean", "description": "The tracked account gained its key; its id and history are unchanged."},
+        "sourceId": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "already": {
+          "type": "object",
+          "required": [
+            "sourceId",
+            "label"
+          ],
+          "properties": {
+            "sourceId": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "description": "The selected record and case-sensitive wallet address. A new request for an active address returns the shared 422 duplicate diagnostic with already; anyway creates an independent record. Same request retries remain idempotent; replace repairs/restores the selected record only."
+    },
+    "solanaExportAsk": {
+      "type": "object",
+      "description": "Local, verified person session only. Set up a passkey or passphrase in Settings › General. With neither method, export returns 403 identity-method. The session's proof must be at most 60 seconds old even with the lock switch off.",
+      "additionalProperties": false,
+      "required": [
+        "sourceId"
+      ],
+      "properties": {
+        "sourceId": {
+          "type": "string"
+        }
+      }
+    },
+    "solanaExportRefusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rejected", "text"],
+      "properties": {
+        "rejected": {
+          "enum": ["identity-method", "fresh-proof", "person"],
+          "description": "identity-method means neither a passkey nor a passphrase is set. fresh-proof means this session needs to confirm its identity again. person requires a verified local person session."
+        },
+        "text": { "type": "string", "description": "The action the person can take." }
+      }
+    },
+    "solanaExport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "address",
+        "privateKey",
+        "json"
+      ],
+      "properties": {
+        "sourceId": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "privateKey": {
+          "type": "string"
+        },
+        "json": {
+          "type": "array",
+          "minItems": 64,
+          "maxItems": 64,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
+    }
   }
 }

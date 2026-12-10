@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/affiliate-api.schema.json",
   "title": "Referral program routes",
-  "description": "The routes of Settings \u203a Referral program (decision 0021 S1; docs/referral-program.md): this gcx's one partner code, and a partner's own key. Every read is any access key's (API-MCP-320), the partner key itself (GET /api/v1/partner) excepted; every action is a signed-in person's only. All are additions to /api/v1; a runtime with no partner signing key built in answers 404. Percentages are decimal strings.",
+  "description": "The routes of Settings › Referral program (decision 0021 S1; docs/referral-program.md): this gcx's one partner code, and a partner's own key. Every read is any access key's (API-MCP-320), the partner key itself (GET /api/v1/partner) excepted; every action is a signed-in person's only. All are additions to /api/v1; a runtime with no partner signing key built in answers 404. Percentages are decimal strings.",
   "$defs": {
     "join": {
       "description": "POST /api/v1/referral: a friend's referral code (gcx- and eight characters: gcx-7K3MQ2AD; case and whitespace around it do not matter) or a partner's code, as pasted. A referral code is sent to goodcryptoX's server, which knows the installation that shared it and the split; it is stored from the server's answer only (the join it holds, also when it refuses a second code), once, never changed or removed. A partner's code is verified offline against our key. 422 {error: \"Invalid code\"} or {error: \"You can't refer yourself\"}; 409 {error: \"You're already referred\"} or {error: \"Available in a few minutes\"}; 503 {error: \"unreachable\"} when the server gave no answer (nothing is stored; send it again). Internal startup tier: the same checks; this installation's own code is accepted as separate local test metadata, without fee or server effects.",
@@ -33,7 +33,7 @@
       }
     },
     "referral": {
-      "description": "GET /api/v1/referral, and the answer of POST: the code this gcx joined with and what it changes. Without a code: code null, discount \"0\", fee \"0.03\", since null.",
+      "description": "GET /api/v1/referral, and the answer of POST: the code this gcx joined with and what it changes. Without a code: code null, discount \"0\", fee \"0.03\", solanaFee \"0.3\", since null.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -59,6 +59,11 @@
           "type": "string",
           "pattern": "^0\\.0[0-9]+$",
           "description": "gcx's builder fee on every order from the next one on, a percent of the trade (0.03 without a code, 0.027 with a 10% code)."
+        },
+        "solanaFee": {
+          "type": "string",
+          "pattern": "^0\\.[0-9]+$",
+          "description": "Additive (0042 amendment 2): gcx's fee on a Solana swap from the next one on, a percent of the trade: 0.3 without a code, less the code's discount rounded down to a whole basis point (0.28 with a 5% code, 0.27 with 10%, 0.15 with 50%). A swap Jupiter routes itself pays 0.5% whatever the code. Absent from older versions."
         },
         "since": {
           "type": [
@@ -378,6 +383,38 @@
         "joined"
       ],
       "properties": {
+        "nativeFees": {
+          "type": "array",
+          "maxItems": 100,
+          "description": "One bounded page of native earnings with opaque ids, state, unit and share; no payer or transaction identifiers. Cursor orders by server time and row number. A share in SOL, USDC or USDT counts in the dollar payout totals; a share in another coin stays separate.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "share": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "unresolved",
+                  "received",
+                  "waived",
+                  "unattributed"
+                ]
+              }
+            }
+          }
+        },
         "earned": {
           "type": "string",
           "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
@@ -448,6 +485,9 @@
             "null"
           ],
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "nextCursor": {
+          "type": "string"
         }
       }
     },

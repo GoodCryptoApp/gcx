@@ -5,7 +5,7 @@ goodcryptoX can open on your home network directly, without our server: turn on 
 ### Turn it on
 
 1. Open goodcryptoX the way you already do: at the machine, through my.goodcrypto.app, or with the link the install printed. You can do this from anywhere, even from a phone that is not at home.
-2. Open **Settings › Devices** and turn on **Connect directly at home**, in the **Home network** card at the bottom.
+2. Open **Settings › General › Devices** and turn on **Connect directly at home**, in the **Home network** card at the bottom.
 3. The card shows one link and its QR code: "Open this link or scan the QR code on any device on your home network".
 
 The link stays the same until you turn the switch off. Keep it where you keep things: in your browser, in a note, in a message to yourself.
@@ -18,11 +18,13 @@ Open this link or scan the QR code on any device on your home network. Click the
 
 The device then opens goodcryptoX at that address from the browser's history, or from the same link again: a device that is already in opens it with no second step and no new row in Devices.
 
+To connect an AI app or a program from this address, open **Settings › MCP & API** and copy the setup for that app with its access key. Use a home network address the computer running the app can reach. See [AI agents](../../docs/agents/README.md#connect-any-mcp-app-or-program).
+
 On a Mac or an iPhone, the browser may first ask whether it may find devices on your local network: allow it. If the page says the address is unreachable, allow the browser under System Settings › Privacy & Security › Local Network (on an iPhone: Settings › the browser › Local Network) and reload.
 
 ### On a NAS or a server
 
-Through my.goodcrypto.app you turn it on in Settings › Devices, as above. With no contact with our server, or before any device is in, the machine's log says how at every start: "Connect directly at home: gcx network on in the container's Terminal, or docker exec gcx gcx network on".
+Through my.goodcrypto.app you turn it on in Settings › General › Devices, as above. With no contact with our server, or before any device is in, the machine's log says how at every start: "Connect directly at home: gcx network on in the container's Terminal, or docker exec gcx gcx network on".
 
 1. Open the container's Terminal (on a NAS, the `gcx` container in Container Manager; on a server, your provider's console).
 2. Run `gcx network on` (from the machine's shell: `sudo docker exec gcx gcx network on`). It prints the link and its QR code.
@@ -43,9 +45,9 @@ A goodcryptoX that runs as a service on a computer without a screen (not in Dock
 
 Turn this on at home, on a network you trust. Do not forward the port on your router.
 
-Anyone who has this link and is on your network can add a device while it is on. The link works wherever it was shown or sent: a screenshot, a chat, the machine's log. You see every device in **Settings › Devices**: remove any device you did not add. To end the link itself, turn the switch off and on again: that makes a new link, and the old one stops working. Devices you already added open goodcryptoX again when you turn it back on, until you remove them.
+Anyone who has this link and is on your network can add a device while it is on. The link works wherever it was shown or sent: a screenshot, a chat, the machine's log. You see every device in **Settings › General › Devices**: remove any device you did not add. To end the link itself, turn the switch off and on again: that makes a new link, and the old one stops working. Devices you already added open goodcryptoX again when you turn it back on, until you remove them.
 
-Anyone else who opens the address sees only the logo and "To open goodcryptoX in this browser, use the home link from Settings › Devices on a device where it is open."
+Anyone else who opens the address sees only the logo and "To open goodcryptoX in this browser, use the home link from Settings › General › Devices on a device where it is open."
 
 If a device is lost or you suspect someone else got in: remove the device, turn the switch off and on again for a new link, then check Devices and remove any device you did not add; revoke keys made meanwhile and any key that may have been copied.
 
@@ -98,7 +100,7 @@ A proxy on this machine that passes goodcryptoX a `localhost` address reaches it
 
 ### Your devices
 
-* Each device added this way has its row in **Settings › Devices**, marked **Home network**, with **Can trade** or **Read-only** and **Remove**. Remove ends it at once.
+* Each device added this way has its row in **Settings › General › Devices**, marked **Home network**, with **Can trade** or **Read-only** and **Remove**. Remove ends it at once.
 * A device unused for 90 days must be added again. One you use stays signed in. Your browser keeps its sign-in for the address it was added at, so the same machine at another address (a name instead of a number) is added again; the browser may also forget it sooner if you clear its data.
 * A phone that uses both our server (away) and the home link (at home) has two rows: one for each way in. Remove removes the row you press.
 * Turning the switch off closes goodcryptoX to every home-network device; their rows stay, and turning it on again lets them back in. Devices that use our server are not affected (Phone access).
@@ -115,9 +117,9 @@ If the wallet service ever refuses this address, the wallet window closes and a 
 
 ### If something goes wrong
 
-* **The link no longer works:** the switch was turned off, and turning it on made a new link. Open the new one from **Settings › Devices** on a device that is in, or run `gcx network` at the machine.
-* **The page shows "To open goodcryptoX in this browser, use the home link from Settings › Devices on a device where it is open."** The device is not added: it was removed, unused for 90 days, or its browser forgot it. Open the link again.
+* **The link no longer works:** the switch was turned off, and turning it on made a new link. Open the new one from **Settings › General › Devices** on a device that is in, or run `gcx network` at the machine.
+* **The page shows "To open goodcryptoX in this browser, use the home link from Settings › General › Devices on a device where it is open."** The device is not added: it was removed, unused for 90 days, or its browser forgot it. Open the link again.
 * **Every device is lost:** at the machine's console run `gcx network` (`gcx network on` if the switch is off) and open the link it prints. There is no e-mail reset.
-* **The address changed** (a router can hand out another), **or the browser's data was cleared:** open the link again from **Settings › Devices**: it names the new address. [Your own address](#your-own-address) avoids the first.
+* **The address changed** (a router can hand out another), **or the browser's data was cleared:** open the link again from **Settings › General › Devices**: it names the new address. [Your own address](#your-own-address) avoids the first.
 * **The card says "goodcryptoX is locked":** unlock goodcryptoX first; the link shows again. Devices already added, and the link itself, keep working meanwhile.
 * **After you moved goodcryptoX with Bring** from a device that was open on the home network: the new machine starts with the switch off, no home-network devices and no link, so that device loses goodcryptoX at the restart. Turn the switch on there and open its new link.

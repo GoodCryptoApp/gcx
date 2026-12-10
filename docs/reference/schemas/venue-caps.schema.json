@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/venue-caps.schema.json",
   "title": "Venue capabilities, per instrument kind",
-  "description": "What a venue offers for one kind of instrument (perpetual or spot), as the venue port declares it (src/venues/port.ts, Caps; Hyperliquid's values in src/venues/hyperliquid/port.ts, HL_CAPS; design 0013 decision 10). The send path refuses before signing what the venue does not offer. Price and size precision are the instrument's, not the venue's (hl-instrument).",
+  "description": "What a venue offers for one kind of instrument (perpetual, spot or AMM), as the venue port declares it (src/venues/port.ts, Caps; Hyperliquid's values in src/venues/hyperliquid/port.ts, HL_CAPS; design 0013 decision 10). The send path refuses before signing what the venue does not offer. Price and size precision are the instrument's, not the venue's (hl-instrument).",
   "type": "object",
   "additionalProperties": false,
   "required": ["reduceOnly", "nativeStops", "modify", "batchOrders", "expiresAfterMs"],
@@ -25,13 +25,24 @@
       "description": "The venue's own trigger orders and the price they fire on; null where the venue has none for this kind or they are not used.",
       "oneOf": [
         { "type": "null" },
-        { "type": "object", "additionalProperties": false, "required": ["triggerPrice"], "properties": { "triggerPrice": { "const": "mark" } } }
+        { "type": "object", "additionalProperties": false, "required": ["triggerPrice"], "properties": {
+          "triggerPrice": { "enum": ["mark", "last"], "description": "The price its stops fire on. Widened 2026-11-20 (0004 amendment 5 §8) from the one value mark: last is a new value of this served field." },
+          "triggerBy": { "type": "array", "items": { "enum": ["last", "mark", "index"] }, "uniqueItems": true, "description": "Added 2026-11-20: the prices an order sent through the API may name (triggerBy). Absent: triggerPrice only." },
+          "types": { "type": "array", "items": { "enum": ["stop-market", "stop-limit", "trailing-stop"] }, "uniqueItems": true, "description": "Added 2026-11-20: the order kinds the exchange can hold for goodcryptoX (a take profit or stop loss at market is a stop-market). Absent or empty: none." },
+          "holdsCoins": { "const": true, "description": "Added 2026-11-20: a spot stop holds its coins from placement until it fires. Absent: it holds nothing." },
+          "countLimit": { "type": "object", "additionalProperties": false, "required": ["n", "per"], "properties": { "n": { "type": "integer", "minimum": 1 }, "per": { "enum": ["coin", "account"] } }, "description": "Added 2026-11-20: how many stops the exchange takes, per coin or in all; the order form warns when it would be passed. Absent: no known count." },
+          "amend": { "const": true, "description": "Added 2026-11-20: a stop is changed in place, proven against the exchange. Absent: cancel, then place." },
+          "reduceOnlySum": { "enum": ["kept", "trims"], "description": "Added 2026-11-20: whether the exchange trims reduce-only orders that add up to more than the position (trims). Absent: not known." },
+          "trail": { "type": "object", "additionalProperties": false, "required": ["units"], "properties": { "units": { "type": "array", "items": { "enum": ["percent", "quote"] }, "uniqueItems": true }, "step": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" }, "min": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" }, "max": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" } }, "description": "Added 2026-11-20 (0004 amendment 5 d4, d5): what its trailing stop takes: the distance's units, and for a percent its step and range (Binance futures 0.1 to 20 by 0.1). A distance it does not take is goodcryptoX's; outside the range the form warns. Absent: not stated." },
+          "linkedPair": { "const": true, "description": "Added 2026-11-20 (0004 amendment 5 d6): on spot, one take profit and one stop loss go as the exchange's linked pair (Binance's OCO), so a stop beside a limit take profit can rest there. Absent: no pair." },
+          "postOnly": { "const": true, "description": "Added 2026-11-23 (0004 amendment 5, finding 11 of the whole-branch verdict): the order a stop limit places when it fires can be post-only (Bybit PostOnly, Binance GTX). Absent: it cannot (Hyperliquid), so a post-only stop limit is goodcryptoX's there and an explicit exchange place for one is refused." }
+        } }
       ]
     },
     "placesTriggers": { "const": true, "description": "Added 2026-11-14 (venue-playbook §8d). The venue's wire places its own trigger orders on this kind, so a stop placed outside the app can be changed as one; absent: it places none (an outside stop is Cancel only)." },
-    "modify": { "const": "cancel-then-place", "description": "A resting order is changed by cancelling it and placing a new one with a new client order id; the venue's own modify is not used." },
+    "modify": { "enum": [ "cancel-then-place", "none" ], "description": "A resting order is changed by cancelling it and placing a new one with a new client order id; the venue's own modify is not used." },
     "batchOrders": { "type": "boolean", "description": "Several orders in one signed action." },
-    "expiresAfterMs": { "type": "integer", "minimum": 1, "description": "Every order and cancel expires this many milliseconds after it is stamped." },
+    "expiresAfterMs": { "type": [ "integer", "null" ], "minimum": 1, "description": "Every order and cancel expires this many milliseconds after stamping; null for a blockhash lifetime measured on chain." },
     "buyFeeInBase": {
       "description": "Added 2026-10-03 (ruling 151): a buy's fee is taken in the coin bought (Hyperliquid spot), so a DCA bot's buys are topped up from its first; fallbackRate is the venue's highest standard taker rate, a fraction (Hyperliquid spot: 0.0007), assumed when the account's own rate cannot be read. Null where the fee is taken in the quote; absent reads as null.",
       "oneOf": [
@@ -44,9 +55,37 @@
       "pattern": "^[0-9]+(\\.[0-9]+)?$",
       "description": "Added 2026-10-03 (B13, release plan B10a): the venue's limit-distance rule, in percent: a limit order priced further than this from the venue's reference price is refused when placed (Hyperliquid perpetuals: 80, the figure of the venue's own refusal text; spot: none known). Absent: no bound, the default for a venue or kind without a known figure. gcx refuses a manual limit beyond it before signing, and a DCA bot holds a level beyond it until the price brings it inside."
     },
-    "stamp": { "enum": ["nonce", "window"], "description": "Added 2026-10-22 (0037 §10 d1): how a write is stamped: a nonce with its expiry (Hyperliquid), or a timestamp in a receive window (Binance). A journal's send keeps either in its nonce and expiresAfter fields. Absent reads as nonce." },
-    "sameIdGuard": { "enum": ["nonce", "none"], "description": "Added 2026-10-22 (0037 §10 d1): what stops a second send of one order from executing twice: the nonce, under which at most one executes, so the same order may go again under it (0013 Amendment 1 d7 (a), Hyperliquid); none where the venue's own id guard ends with the first order. Absent reads as nonce." },
+    "stamp": { "enum": [ "nonce", "window", "blockhash" ], "description": "Added 2026-10-22 (0037 §10 d1): how a write is stamped: a nonce with its expiry (Hyperliquid), or a timestamp in a receive window (Binance). Nonce/window sends keep their existing fields; a blockhash send uses send.transaction and never enters topNonce. Absent reads as nonce." },
+    "sameIdGuard": { "enum": [ "nonce", "none", "signature" ], "description": "Added 2026-10-22 (0037 §10 d1): what stops a second send of one order from executing twice: the nonce, under which at most one executes, so the same order may go again under it (0013 Amendment 1 d7 (a), Hyperliquid); none where the venue's own id guard ends with the first order. Signature means replay saved bytes only. Absent reads as nonce." },
     "builderFee": { "type": "boolean", "description": "Added 2026-10-22 (0037 §10 d1): gcx's fee rides each order as the venue's builder fee (Hyperliquid: true); false where the venue has none. Absent reads as true." },
-    "marketOrder": { "enum": ["native", "bounded"], "description": "Added 2026-10-22 (0037 §10 d1, ruling 141 (a)): bounded, a limit priced through the touch within ruling 141's bound, with the order form's Est and Max line (Hyperliquid); native, the venue's own market order. Absent reads as bounded." }
+    "spotBuyHoldsLimit": { "const": true, "description": "Added 2026-11-20 (0033, spot-market-coins): a spot Market buy sized in coins makes the exchange hold the quote for size × the order's limit price (Hyperliquid spot), so its limit is kept within the free quote. Absent: the exchange holds no more than the order fills for." },
+    "marketOrder": { "enum": [ "native", "bounded", "swap" ], "description": "Added 2026-10-22 (0037 §10 d1, ruling 141 (a)): bounded, a limit priced through the touch within ruling 141's bound, with the order form's Est and Max line (Hyperliquid); native, the venue's own market order. Absent reads as bounded." },
+    "feeCollection": {
+      "enum": [
+        "credits",
+        "venue",
+        "swap"
+      ],
+      "description": "Added 2026-11-09 (0042 amendment 1 A7). How goodcryptoX collects its trading fee. Optional; absent derives from the effective builderFee (including its existing default of true when omitted): true means venue, false means credits. Explicit swap never uses credits or free CEX volume, including a waived fee or a missing company receiving wallet. This is a venue capability, never an account setting."
+    },
+    "book": {
+      "type": "boolean",
+      "description": "Whether this kind has an orderbook; absent preserves existing venue behavior."
+    },
+    "postOnly": {
+      "type": "boolean",
+      "description": "Whether post-only is offered; absent preserves existing venue behavior."
+    },
+    "orderTypes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Explicit supported local order types; absent preserves existing venue behavior."
+    },
+    "feeModel": {
+      "const": "route-dependent",
+      "description": "Quote supplies net amounts and actual fee coins; absent preserves static fee behavior."
+    }
   }
 }

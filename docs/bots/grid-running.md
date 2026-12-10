@@ -8,7 +8,7 @@ On **Trade**, open **Bots**, choose **Grid**, then click your bot. The row shows
 
 <figure><img src="../pictures/grid/running-1-bots-list.webp" alt="The Bots list on Grid, the arrow at the Trades column" width="563"><figcaption></figcaption></figure>
 
-The details show your account, pair, bot name, status, position and total PnL. Edit the name or note here to make this grid easier to recognise. Work down through Parameters, Profitability, Position, Progress, Notifications, Open and Activity.
+The details show your account, pair, bot name, status, position and total PnL. To name the grid or add a note, press the pencil beside its title: the name and the note open together, with one Save. On a coin that taxes every buy and sell, a short line under the account and pair says so ("3% buy/sell tax"). Point at it to read it in full. Work down through Parameters, Profitability, Position, Progress, Notifications, Open and Activity.
 
 ## Change a setting
 
@@ -22,21 +22,27 @@ The **+ level** and **− level** controls add or remove a level at that edge. C
 
 A change to **Grid top**, **Grid bottom**, **Levels** or **Between levels** keeps your **Investment** and changes the **Level size**. The **+ level** and **− level** controls keep the **Level size** and change the **Investment**.
 
-A change that moves other figures asks first. **Grid top**, **Grid bottom**, **Levels**, **Between levels**, **Investment**, **Level size** and the **+ level** and **− level** controls each change the figures that depend on them and move orders. After the tick, a **Save changes?** window shows the figures that change, before and after, how many orders are new, resized or canceled, and the new **Approx. margin** (**Funds needed** on spot) and **PnL per level**. **Save** applies the change; **Cancel** returns the setting to its value. Every other setting saves when you confirm it.
+A change that moves other figures asks first. **Grid top**, **Grid bottom**, **Levels**, **Between levels**, **Investment**, **Level size** and the **+ level** and **− level** controls each change the figures that depend on them and move orders. After the tick, a **Save changes?** window shows the figures that change, before and after, how many orders are new, resized or canceled alongside **Unchanged orders**, and the new **Approx. margin** (**Funds needed** on spot) and **PnL per level**. **Save** applies the change; **Cancel** returns the setting to its value. Every other setting saves when you confirm it.
+
+For a Grid launched by market cap, edit **Grid top** and **Grid bottom** in market cap. The Grid keeps the unit it was launched with. Check the before-and-after orders and funds in **Save changes?** before applying the new range.
 
 **Entry condition** and **Grid mode** record how the grid started. While waiting, you can edit the entry price or signal conditions. Once it starts, use the live settings to adjust the trading plan.
 
-Changes take effect immediately. A price stop or PnL target already reached can stop the bot as soon as you save; read the warning first. Changing **Max drawdown** starts its peak from total PnL at that time.
+A newly launched Grid that needs a starting trade waits for that trade before placing its levels. If it can start from coins you already hold, the levels go live once the Grid takes those coins into its position. If the starting trade ends with no fill and the Grid took in none of the coins you already held, the Grid stops before its levels go live.
+
+Changes take effect immediately. A PnL target, PnL stop-loss, or drawdown limit already reached can stop the bot as soon as you save; a price stop (**Stop above** or **Stop below**) saved past the market is judged at the next trade. Changing **Max drawdown** starts its peak from total PnL at that time.
+
+When an agent edits a running Grid it created (by Modify or the **+ level** / **− level** controls), goodcryptoX checks the key's limits against the openings the change actually creates or alters (and against **Max per bot** and the bots' **Max 24h volume** when the change raises Investment) in one step. If over, the whole change is refused before anything is canceled or saved; a stop-only change is never blocked for orders it does not send. See [Trading keys — Its bots](../agents/README.md#its-bots).
 
 With Follow on, review **Up to** or **Down to** as well as the range. Without a Follow limit, that direction has no price stop. Turning Follow off leaves the grid trading in its current range.
 
 ## Profitability
 
-**Total PnL** is **Realized PnL** plus **Unreal. PnL**. If you have +20 realized and −30 unrealized, the total is −10 before closing fees. Open Realized PnL for trading result, exchange fees, platform fees and funding. Profit kept in the coin appears separately.
+**Total PnL** is **Realized PnL** plus **Unreal. PnL**. If you have 20 realized and −30 unrealized, the total is −10 before closing fees. Open Realized PnL for trading result, exchange fees, platform fees and funding. With [Profit in](grid-setup.md#profit-in) on the coin, Realized PnL and **Grid profit** read in the quote with the kept coins at their value when they were kept, and one row under Realized PnL, for example **SOL kept**, shows the coins with that value in brackets: "0.0909 SOL (10.00 USDC)". With nothing kept there is no row. The coins are yours: later changes in their value belong to your balance, not to the grid.
 
 <figure><img src="../pictures/grid/running-3-profitability.webp" alt="Profitability with Realized PnL opened, the arrow at its chevron" width="430"><figcaption></figcaption></figure>
 
-**Trailing exits** shows what completed trailing exits earned compared with Limit exits at their levels, after fees. +4 means four more in the quote currency; a negative figure means trailing earned less.
+**Trailing exits** shows what completed trailing exits earned compared with Limit exits at their levels, after fees. 4 means four more in the quote currency; a negative figure means trailing earned less. On a grid that keeps its profit in the coin it reads in the coin, with its value in brackets: "0.0045 SOL (0.45 USDC) against limit exits". On Solana, where exits swap at market rather than resting as limit orders, the label reads **against plain exits**.
 
 Choose a base under **Invested** or **Own funds**:
 
@@ -84,11 +90,13 @@ A size label shows a level whose size changed. Use it to see differences after R
 
 ## Orders and notifications
 
-**Open** shows active orders. A bot launched before 3.2.1 places the orders it had held back for the exchange's minimum as soon as it runs on 3.2.1. Use **Show all** to see the rest. **Activity** shows filled orders; **Show funding** includes the bot's funding payments and **Show more** opens more history.
+**Open** shows active orders and starts expanded. Select **Open** to fold the list and bring **Activity** closer. Select it again to see your open orders. goodcryptoX remembers your choice in this browser. A bot launched before 3.2.1 places the orders it had held back for the exchange's minimum when it first runs on 3.2.1 or later. Use **Show all** to see the rest. **Activity** shows filled orders and limit orders the exchange confirms it canceled for margin, liquidation or auto-deleveraging. A canceled order shows the quantity filled so far. **Show funding** includes the bot's funding payments and **Show more** opens more history.
 
 <figure><img src="../pictures/grid/running-5-orders.webp" alt="Notifications, Open and Activity of a Grid, the arrow at Show funding" width="300"><figcaption></figcaption></figure>
 
-A row can read **Sell 1 SOL × 101.00 · +0.91 USDC**. Open its order card for fills, fees and times. **Closed** or **Closed by** links the paired orders; open one to inspect the other half of the trade. Liquidation and auto-deleveraging appear as **Liquidation** and **ADL** in red.
+A row can read **Sell 1 SOL × 101.00 · 0.91 USDC**. Open its order card for fills, fees and times. **Closed** or **Closed by** links the paired orders; open one to inspect the other half of the trade. Liquidation and auto-deleveraging appear as **Liquidation** and **ADL** in red.
+
+On Solana, a level's swap may land with less input spent or output received than planned. When it receives coins, the swap shows **Filled** and the Grid counts the actual spend and receipt. There is no resting remainder. With **Profit in the coin**, each completed exit counts what it kept at the time of the swap. Those kept coins belong to you and sit outside the Grid's position.
 
 <figure><img src="../pictures/grid/running-6-order-card.webp" alt="An order's card, the arrow at the link to the order it closed" width="430"><figcaption></figcaption></figure>
 
@@ -114,7 +122,11 @@ The bot's card and the Bots list count the grid's failed orders. They don't go i
 
 A failed order says **Error**; open it to see why. Press the wrench on its row, or **Retry** on the order, to place that one order again.
 
+A Solana swap that lands with zero output also shows **Error**, even if it spent some input. Open the order card and check the recorded amounts and transaction result before using **Retry** or **Fix failed**. If the result is still unknown, use **Refresh** and read the order again before deciding. [When a trade's answer is lost](../trading/lost-answer.md)
+
 If the bot needs a decision about its position, its status says so. Existing exits keep working while it takes no new risk. A notice about other resting orders alone leaves it running.
+
+**Make the exchange match the bot** shows the order's side, size, cost and fee before you confirm. Where there is no orderbook, as on Solana, the cost is worked out from the current price and has no maximum: the swap spends a set amount, so what can change is how much you receive. The fee shown is goodcryptoX's fee on the swap.
 
 ## Questions
 
@@ -160,15 +172,21 @@ Yes. On perpetuals, funding paid or received is included in **Realized PnL**. Op
 
 ### Can I use coins I already hold on spot?
 
-Yes. **Use them** lets free coins replace part of the grid's starting purchase. Check **You hold**, the purchase and **Funds needed** before launching. Spot has no short mode or leverage. **Profit in the coin** can retain earnings in the coin; those coins appear separately from quote PnL. The bot can still sell and buy within the range, so choose it for ongoing trading.
+Yes. **Use them** lets free coins replace part of the grid's starting purchase. Check **You hold**, the purchase and **Funds needed** before launching. Spot has no short mode or leverage. [Profit in](grid-setup.md#profit-in) can keep earnings in the coin; the coins it kept show in their own row under Realized PnL. The bot can still sell and buy within the range, so choose it for ongoing trading.
 
 ### Why did my bot's profit change overnight?
 
 Once a day, at 00:00 UTC, Hyperliquid sells any coin balance too small to trade (worth 1 USD or less). If some of those coins were your bot's leftovers, the sale counts in the bot's realized PnL.
 
+### Why did my grid's profit and buy size change after the update?
+
+At this update, a Grid that keeps its profit in the coin counts those coins in Total at their value when it kept them. Later changes in their value belong to your balance. Any Target or Loss that was on was adjusted once to preserve its distance from the profit figure it watches, so the update alone triggers neither. With Count open position off, that figure is realized profit.
+
+What you may notice: Total moves by the kept coins' value then, less their value now, which on a grid that kept coins through a large rise can be a large fall; **Grid profit** rises by what they gained between their purchase and the moment they were kept, and Unrealized falls by what they gained up to the price now. Reinvest shows off and greyed, because the engine does not use it while the coin is picked. The next openings go back to the plain level size, and openings already resting keep theirs. **Stop** with **Close position** no longer sells the kept coins. No alert is sent: the update is not a deviation from your settings.
+
 ### Do fees matter with a small gap?
 
-Yes. PnL per level previews the return after exchange and platform fees; a narrow gap can leave little after those fees. **Trailing exits** close at market, and their actual result depends on the fill. The Trailing exits figure compares completed exits with Limit exits after fees. Review both the expected gap in setup and the fees on actual order cards as the grid runs.
+Yes. PnL per level previews the return after exchange and platform fees, on a DEX after two network fees too, and on coins with a transfer tax (Token-2022) after each coin's transfer tax on the buy and sell; a narrow gap can leave little after those fees. **Trailing exits** close at market, and their actual result depends on the fill. The Trailing exits figure compares completed exits with Limit exits (on Solana, plain exits) after fees. Review both the expected gap in setup and the fees on actual order cards as the grid runs.
 
 ### Do the stops work if goodcryptoX is off?
 

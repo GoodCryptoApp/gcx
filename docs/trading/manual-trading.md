@@ -8,17 +8,31 @@ Words in quotes are the form's own, which are goodcryptoX's.
 
 ## Resting on the exchange, or watched by goodcryptoX
 
-Market and Limit orders go to the exchange when you send them. Stop and trailing orders wait for their trigger; keep goodcryptoX running for orders it watches.
+Market and Limit orders go to the exchange when you send them. A stop or trailing order waits for its trigger. See [Where a stop rests](take-profit-stop-loss.md#where-a-stop-rests) to check whether goodcryptoX needs to be running for it to fire.
 
-A stop-loss closes a position when its trigger is reached. A stop that can open or add to a position (such as a breakout entry) has a 1% price limit.
+A stop-loss sends an order to reduce or close your position when it fires. A standalone stop can also open a position.
+
+## Swap quotes
+
+The Solana form checks the route after you finish entering an amount or change a coin. If the router is busy, the last figures for the same swap stay visible. Pressing Swap checks a fresh route before the order goes out. Looking at a quote does not create an alert.
+
+## Stops and trails on an AMM
+
+For a Solana wallet, crossing a stop's level asks for a quote at the order's size. The quote must confirm the level within your Max slippage setting, including an explicit zero. A quote that does not confirm leaves the order waiting. A trailing order follows the best net price quoted at its size: a brief spike in the displayed price alone cannot move its trigger. The confirmed mark and trigger survive a restart.
+
+Price protection uses the USD value given and received. Exactly the chosen protection passes; a greater loss waits. A stop-loss, whichever way it trades, and a Close go through at any price impact, while take-profits remain protected. Your on-chain slippage limit still applies.
+
+For example, with 5% protection, giving 100 USD in value for 95 USD passes the check. A quote below 95 USD waits unless the order is exempt.
+
+If a Solana price changes while its source is stale, goodcryptoX checks the latest price for the pair once the source becomes fresh. A swap still needs a quote that meets the order’s conditions.
 
 ## Change an order
 
 Open the order's details. **Modify** opens the order form itself, filled in with the order as it is now: its side and type, its values, each flag as it is, and its take-profit and stop-loss as they are now. While it is open it takes the place of the details' rows. Only what can change on this order, of this type and in this state, is a field; what must be seen but cannot change (the side, the type, a filled order's size and price, time in force) reads as plain words; the rest is not shown. **Save** stays off until something differs, then asks once, "Apply these changes to the order?", with a line for each change ("Price to 72 USDC", "Take profit 2 to 11%"); **Cancel**, Escape, another order or another list tab leaves with nothing sent.
 
-One Save is one change: the order's part and its take-profit and stop-loss go together, and both are applied or neither. A refusal leaves the order as it was, its reason under the form (a warning stays under the form and **Save** sends it anyway). If the exchange then refuses the order's new values, the old order and its take-profit and stop-loss come back as they were, and you are told once. If the old order fills before the new one is placed, the fill counts and the take-profit and stop-loss it had before the Save are the ones that arm. With no answer at all, the form stays with "Unconfirmed, check open orders" and **Reload**; Save again sends the same change, applied once at most.
+One Save is one change: the order's part and its take-profit and stop-loss go together, and both are applied or neither. A refusal leaves the order as it was, its reason in the message at the bottom right, which stays until you close it (a warning stays under the form and **Save** sends it anyway). If the exchange then refuses the order's new values, the old order and its take-profit and stop-loss come back as they were, and you are told once. If the old order fills before the new one is placed, the fill counts and the take-profit and stop-loss it had before the Save are the ones that arm. When you change an order that is partly filled, the new order is for what the exchange says is left. With no answer at all, the form stays with "Unconfirmed, check open orders" and **Reload**; Save again sends the same change, applied once at most.
 
-Each value you can change also has a pencil in the details, for one quick change: **Size**, **Limit price**, **Trigger price**, **Trailing distance** and a waiting trailing order's **Trailing start price**, as that order type and its state allow; **Trigger timeout** is a list. A flag that is on (**Post only**, **Reduce only**, **Improve only**) shows as its own row with a click to turn it off; a flag is turned on from Modify. Type or pick the new value and press the check mark: that one change is sent at once. The cross puts the old value back. If the change is refused, the field stays open with its edge red and the reason in its tooltip. A bot's order has no pencils and no Modify: a bot's orders change from the bot.
+Each value you can change also has a pencil in the details, for one quick change: **Size**, **Limit price**, **Trigger price**, **Trailing distance** and a waiting trailing order's **Trailing start**, as that order type and its state allow; **Trigger timeout** is a list. A flag that is on (**Post only**, **Reduce only**, **Improve only**) shows as its own row with a click to turn it off; a flag is turned on from Modify. Type or pick the new value and press the check mark: that one change is sent at once. The cross puts the old value back. If the change is refused, the field stays open with its edge red and the reason in its tooltip. A bot's order has no pencils and no Modify: a bot's orders change from the bot.
 
 **An order sized in USDC.** An order you size in the quote currency, say 100 USDC, stays a 100 USDC order. Its coins are worked out each time it is sent, at the price it is sent at: move a limit from 75,000 to 74,000 and it buys 100 USDC worth at 74,000. Modify opens with 100 USDC in it; type a size in the coin to make it a coin order. If part of it has filled, the rest is what is left of the 100 USDC.
 
@@ -26,13 +40,13 @@ An order goodcryptoX watches itself (a stop, a trailing stop) changes in place, 
 
 **Take profit and stop loss.** Until the order fills, its take-profits and stop-loss are a plan: they are not on the exchange and not rows of Open orders; the order's row shows them as +TP and +SL, and its details list them under it. There each one's price and size (its share, in %) have a pencil; a stop-loss's size is the whole. Once the order has filled, each one is an order of its own: open it from the list under the order; its **Modify** opens the first part of the form with that one take-profit or stop-loss, and everything in it changes but the size: its type (a take-profit's while it is the only one; several targets share one type, changed from the order's own form), its level (by price or by percent), a trailing take-profit's or stop-loss's distance, a trailing take-profit's minimum profit while it waits, a stop-loss's trigger timeout and Follow TPs, and the time in force of the order's take-profits and stop-loss (one for all of them). Its size is set by the plan and does not change there; Reduce only, one setting for all of the order's take-profits and stop-loss, reads as words there. On its page the **Trailing distance** of a trailing take-profit or stop-loss has a pencil too, and moving its lines on the chart (a trailing take-profit's **Activate**, a stop-loss's trigger) changes the same plan as the form does.
 
-You can also move an order's lines on the chart: turn on the chart's Modify, drag a line, and confirm.
+While Modify is open, the order's lines on the chart move as you type, and dragging a line changes its field (a price, or a percent to 0.01%). The chart's Modify button opens the same form. Save sends the change; Cancel puts the lines back.
 
 **An order placed outside goodcryptoX** (marked ext) changes the same way: goodcryptoX reads it fresh from the exchange, takes it in on that first change, cancels it by its exchange id and places the new one once the exchange confirms the cancel. From then on it is your order in goodcryptoX in everything but the ext mark, which stays. Its details say **Source: Imported from exchange**, and its event log starts with when it was placed on the exchange and its exchange id. A take-profit or a position take-profit and stop-loss placed in the exchange's app, an order grouped with others there, and one another copy of goodcryptoX placed can only be cancelled here: change them in the app that placed them. Take-profit and stop-loss are not attached to an order placed outside goodcryptoX.
 
 ## The order types
 
-The form's type row is Market, Limit and a third cell that shows the type you last chose from the caret's menu, Trailing at first. The menu always lists Stop Market, Stop Limit, Trailing Stop, Trailing Stop Limit, Reverse Trailing Stop and Reverse Trailing Stop Limit in that order, with a check beside the selected one. The side selector above says Buy or Sell, so no name does; only the reverse ones keep their nickname, (Buy the Dip) or (Sell the Pump), by side.
+Where the exchange can hold a stop, its order type is marked **(native)**. Reverse trailing orders show **Buy the Dip** or **Sell the Pump** in their name.
 
 ### Close position, liquidation and ADL
 
@@ -40,9 +54,17 @@ The form's type row is Market, Limit and a third cell that shows the type you la
 
 **Liquidation** means the exchange closed the position under its margin rules. **ADL** means the exchange auto-deleveraged it by closing it against an account it liquidated. These are exchange actions, not order types you select in the form.
 
-**The trigger price** is compared with the last trade on the exchange. A stop fires at the trade that crosses its trigger, not at the trigger itself: if the price jumps from 105 to 111 over a stop at 110, the order goes at 111. A stop placed exactly at the last price fires at once (there it counts as a take-profit).
+**Trigger price** is the level your stop waits for. On a market with an orderbook, a stop in goodcryptoX watches the last trade. On a swap market, the quote for your order size must confirm the price. A stop on the exchange uses the price that exchange triggers it on. A stop-market can fill at a different price from its trigger, especially if the market jumps past it.
 
 **The minimum.** The minimum order value and any exception for a reduce-only order that closes the whole position depend on the exchange and market. The form warns when an order is below the applicable minimum; **Send anyway** sends it for the exchange to accept or refuse. On perpetuals, an order whose size closes the whole position exactly goes reduce-only by itself; the form says "reduce only" under the button and leaves the box unchanged. Where the exchange exempts a full-position close from its minimum, that order and **Close** are not warned about. Where it takes any reduce-only order under its minimum (Binance futures), no reduce-only order is warned about, take profits included. Bybit futures have no minimum order value, only a minimum size; Bybit spot has one.
+
+## Profit in
+
+On spot, with a take-profit on the order form, **Profit in** chooses which coin you are left with as profit when the take-profit fills. It is the last row of the Take Profit block, after the take-profit's own rows and its targets, once for all of them, and is not there while Take Profit is off: **USDT | BTC** on BTC/USDT, the coin the price is in first and picked by default. On Solana that is the coin the pair's price is shown in, whichever box each coin is in: selling USDT for SOL, it is USDT.
+
+With the quote, each target sells its share of the position. With the coin, each target sells only enough coins to give back its share of what the order cost, fees included, at the target's price, and the coins left over are yours: a stop-loss of the order never sells them. Buy 1 BTC at 100 with two targets of half each, at 110 and at 120: the first sells 0.4546 and keeps 0.0454, the second sells 0.4167 and keeps 0.0833, so 0.1287 BTC is kept. On a sell order the take-profit is a buy back: it spends all the USDT the sale brought in, and the extra coins are your profit.
+
+The row shows only on spot, with a take-profit on and an entry known: never on futures, never for a stop-loss alone, and not on a holding whose entry goodcryptoX does not know. The choice is remembered for each pair on each exchange in this browser, for the order, DCA and Grid forms. Once a target has filled, its details show the coins it kept with their value at the fill. A target's own **Modify** shows **Profit in** as words; you change it from the order's form. [Take-profit and stop-loss](take-profit-stop-loss.md) covers the types.
 
 ## The ticks under the size
 
@@ -52,13 +74,13 @@ The form's type row is Market, Limit and a third cell that shows the type you la
 
 ### Reduce only
 
-**Reduce only** (futures): "Ensures that this order will only reduce your position, not increase it. It will be amended down or canceled otherwise". The exchange amends down, cancels or refuses an order that would increase your position, according to its rules. A position shortcut (Position 25%, 50%, 75%, 100%) sets the size only, as in goodcryptoX; a size that closes the whole position exactly makes that side's order reduce only by itself, the box untouched. Tick it on a stop or a trailing stop that protects a position: goodcryptoX then treats the order as an exit and, if the market cannot fill it, sends the rest again with a wider price. Spot has no Reduce only: there is no position to reduce.
+**Reduce only** (futures): "Ensures that this order will only reduce your position, not increase it. It will be amended down or canceled otherwise". The exchange amends down, cancels or refuses an order that would increase your position, according to its rules. A position shortcut (Position 25%, 50%, 75%, 100%) sets the size only, as in goodcryptoX; a size that closes the whole position exactly makes that side's order reduce only by itself, the box untouched. Tick it on a stop or trailing stop when you want it to close or reduce an open position. Spot has no Reduce only: there is no position to reduce.
 
 ### Trigger timeout
 
 **Trigger timeout** (stops): "Minimum amount of time Trigger condition should be satisfied for the order to execute. Use Timeout to ignore short-term price spikes." The first crossing starts the clock; when it runs out, goodcryptoX looks at the price again: still across, the order fires; back, it waits for the next crossing. The timeout adds risk: the price can run further while it counts.
 
-**SL trigger timeout**: None, 1 s, 3 s, 5 s, 10 s, 30 s, 60 s or 120 s, as a stop’s trigger timeout above.
+**SL timeout** offers None, 1 s, 3 s, 5 s, 10 s, 30 s, 60 s or 120 s for an attached Stop Loss. It works the same way as **Trigger timeout**.
 
 ### Time in force
 
@@ -77,6 +99,15 @@ An attached Take Profit and Stop Loss have their own Time in force. A duration c
 On perpetuals, **Margin** is your own money backing the position. At 5x leverage, an order worth 1,000 needs about 200 in margin: order value divided by leverage, before fees and losses. **Leverage** increases the exposure backed by your funds; it does not multiply the amount of money you own.
 
 **Isolated margin** backs a position with a designated amount. Higher leverage needs less initial margin but brings liquidation closer. **Cross margin** shares your available account collateral across positions: it can give one position more room, while putting that shared balance at risk. Check which account balances the exchange accepts as collateral. Where supported, choose isolated leverage in the form; in Cross, the whole eligible balance backs the position.
+
+## Notes on orders
+
+A note is a line or two of your own on an order, for the day you come back to it: why you placed it, what you expect, when to look again. The **Note** field is the last row of the order form, above Buy and Sell, on every exchange, every order type and the swap form. Type in it and place the order. It holds up to 500 characters and is optional. A longer note grows the field. The bots keep **+ Add a note** under their name.
+
+The note shows under the title on the order's card, and on the cards of its take-profit and stop-loss: it is one note. Change it or empty it with the pencil on any of them and all of them change. Once the order has filled, it stays on the order in History. The position the order opens keeps its own note, [as before](../panel/lists.md#details-in-place).
+
+An agent you have given a key writes its reason in the note of every order and bot it places or proposes. A proposal opens in the form with the agent's note already in the field; keep it, change it or empty it before you launch ([Agents](../agents/README.md#proposals)). Copy and Reverse start a new order with no note.
+
 <a id="repeat"></a>
 
 ## Copy
@@ -105,6 +136,8 @@ If the account's API wallet or API key expires in under 24 hours, the form says 
 
 **Margin** is the funds backing the position. **ROE**, Return on Equity, is Unrealized PnL divided by position margin, expressed as a percentage. For example, 20 unrealized profit on 200 margin is 10% ROE. A bot's own return figures use its own investment base, so they need not match the account position.
 
+To change isolated margin, open **Margin** with its pencil in the position details or the bot's **Position** section. Enter the total you want left in the position and confirm. If your total is below a minimum goodcryptoX can calculate, the field shows how much must stay. You can still confirm and get the exchange's answer. A refused reduction tells you to leave more margin and includes the minimum when available. After an accepted change, the **Margin** row updates from the exchange.
+
 **Liquidation** is the Mark Price at which the exchange liquidates the position. In Cross, it can move as your other positions and shared collateral change. It is not a fixed stop order.
 
 Funding is what the exchange paid you (positive) or charged you (negative), in the contract's settlement coin. Realized PnL is the profit or loss already realized on this position, as the exchange reports it. It starts again when you reopen. Funding is separate and counted once. Until the position's opening is known, Realized PnL and Funding show –. In Binance hedge mode a position's Funding shows –, because Binance doesn't say which side a payment was for.
@@ -112,6 +145,8 @@ Funding is what the exchange paid you (positive) or charged you (negative), in t
 ## Sources in the trade lists
 
 An order's source says who or what placed it; a bot's source says who or what created it. A position can have several contributors, because orders from you, bots, agents or outside goodcryptoX can all change the same account position. Its source shows those contributions rather than assigning the entire position to its latest trade.
+
+**Keep-alive** marks the small order goodcryptoX places by itself, far from the price, and cancels right away, so an exchange that deletes unused API keys keeps yours active (see [Keep your API key alive](../venues/binance.md#keep-your-api-key-alive)). It ends **Canceled**.
 
 **External** marks an order placed outside this goodcryptoX. It can still appear in your account's orders and history. The mark describes its origin, not another balance or a separate position.
 

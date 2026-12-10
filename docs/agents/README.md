@@ -13,37 +13,109 @@ These actions are available through both MCP and the API. The key sets what good
 
 With any key, it can:
 
-- **Accounts and holdings**: read your accounts, balances, positions, open orders and bots, plus account and goodcryptoX status. The `portfolio` tool identifies known coins across accounts and unmatched exchange assets, with each holding's own price and any missing prices ([API](api.md#portfolio-identities)).
-- **Collateral settings**: read each account's collateral settings in the `balances` snapshot (`perCoinCollateral`). It names the wallet, whether the exchange accepts each coin and whether it is used as collateral; a missing value doesn't mean Off. Only the person can change collateral settings in goodcryptoX; API keys and MCP tools can read them. Demo accounts and their settings are available only in a person session.
+- **Accounts and holdings**: read your accounts, balances, positions, open orders and bots, confirmed futures position modes (`position_mode`), local TradFi and stock agreement receipts (`account_agreements`), the take-profit and stop-loss on them, the Dashboard's Worth a look and Since you were last here, plus account and goodcryptoX status, the version it runs and whether an update is waiting (`updates`). The `portfolio` tool identifies known coins across accounts and unmatched exchange assets, with each holding's own price and any missing prices ([API](api.md#portfolio-identities)).
+- **Collateral settings**: read each account's collateral settings in the `balances` snapshot (`perCoinCollateral`), or read one coin fresh from the exchange with `collateral`. It names the wallet, whether the exchange accepts each coin and whether it is used as collateral; a missing value doesn't mean Off. Only the person can change collateral settings in goodcryptoX; API keys and MCP tools can read them. Demo accounts and their settings are available only in a person session.
+- **Transfer history** shows deposits, withdrawals and transfers for accounts your key can read. Use `transfers` to list movements by account, asset or date, then pass an ID from that list to `transfer` for the details.
 - **Trading volume**: read how much you traded since you connected each account, your filled trades, fees and closed P&L, by account and who placed the order, all time or by UTC day. The answer tells you where history or prices are missing ([API](api.md#trading-volume)).
-- **Orders and history**: read order details and finished orders, and ask the exchange about one order now, as the order card's Refresh does (nothing changes at the exchange).
-- **Bot details**: read plans, orders, results and funding payments.
+- **Hidden coins**: each holding the `portfolio` tool reads says whether it counts in the Total: `hidden` names why it doesn't (you, scam, lowLiquidity, frozen, noPrice, dust or unjudged), `factor` and `pending` say how a coin with no deep market is valued, and the `coin` tool gives a Solana coin's `verdict`. Only the person hides or shows a coin: an agent tells them which coin and on which account.
+- **Portfolio over time**: read what your portfolio was worth over a day, a week, a month, the year to date, the last 1, 2, 5 or 10 years, or all time, as goodcryptoX recorded it on this computer since you updated to the version that records it, and the coins you held at any moment of it. The year to date and the years are there once your history goes back further than them; ask which periods apply.
+- **Orders and history**: read order details, finished orders, paginated and filtered list pages (`lists` across positions, orders, bots and history) and your notes on orders and positions, and ask the exchange about one order now, as the order card's Refresh does (nothing changes at the exchange).
+- **Bot details**: read plans, orders, results, funding payments and the **Make the exchange match the bot** repair market-order estimate (`bot_restore_estimate`).
 - **Funding payments**: read what an account paid or received on a market, the payment coin and each bot's share.
-- **Markets**: read available markets, their trading rules, and candle prices and volumes.
-- **Base currency**: read the currency you chose for goodcryptoX and its rate to the dollar.
-- **Credits**: read your credits, the starter CEX volume left (`remaining`; add what `balance` buys at `rate` for the panel’s total CEX volume left), the fee, which of your exchanges pay with credits, whether they run low or new orders and bots are paused, and how to add more. On Solana, credits can also be paid in $GOOD, held or bought from any coin in the same payment, at the $GOOD discount; a program can quote a payment with `POST /api/v1/credits/pay` (`input`, the coin amount, or `amount`, with `build: false`); the payment itself stays yours, from your wallet. The same `credits` tool returns `totals`: lifetime paid USD, payment credits, grants, CEX volume and fees; average daily and 30-day monthly volume and fees; the date window, whether cash is estimated, and the balance difference. Per-day reads with `before` remain available.
-- **Referral code**: read the code you joined with and your fee, your own three codes, what they earned, how many friends joined and how many of them traded, and your payout.
-- **Its own key**: read its scope, accounts, markets and limits, and how much of the 24 hours it has used.
+- **Markets**: read available markets, their trading rules, an account's fee rates on a market, candle prices and volumes, and each market's 24h line ([API](api.md)).
+- **Coins**: find Solana coins in the coin lists, in a wallet's holdings, or by name, ticker or mint, and read one coin's price, 24-hour change, liquidity, market cap, volume and creator powers.
+- **Base currency**: read the currency you chose for goodcryptoX and its rate to the dollar, with the `rates` tool.
+- **Credits**: read your credits, the starter CEX volume left (`remaining`; add what `balance` buys at `rate` for the panel’s total CEX volume left), the fee, which of your exchanges pay with credits, whether they run low or new orders and bots are paused, and how to add more. On Solana, credits can also be paid in $GOOD, held or bought from any coin in the same payment, at the $GOOD discount; a program can quote a payment with `POST /api/v1/credits/pay` (`input`, the coin amount, or `amount`, with `build: false`); the payment itself stays yours, from your wallet. The same `credits` tool returns `totals`: lifetime paid USD, payment credits, grants, CEX volume and fees; average daily and 30-day monthly volume and fees; the date window, whether cash is estimated, and the balance difference. Per-day reads with `before` remain available. Use `credits_solana_status` with `{body: {id}}` to read a Solana payment signature's chain status. The `credits` tool provides the independently booked credits and any reversal.
+- **Referral code**: read the code you joined with and your fee, your own three codes (`referral_codes`), what they earned, how many friends joined and how many of them traded, your saved payout address (`referral_destination`), your payout, and weekly partner figures (`partner_figures`).
+- **Its own key**: read its scope, accounts, markets and limits, how much of the 24 hours it has used, its proposals still waiting for you and whether your Telegram is connected, with the `my_key` tool.
 - **Exchange API keys**: check a Binance account's API key again after you changed its permissions on Binance, and read what it can do now.
 - **Previews and reports**: preview orders and bots without trading, and investigate what happened.
+- **Portfolio**: Read each account's recorded values at the start of each period. Read realized profit after fees over the last 24 hours, week and month, the year to date, the last 1, 2, 5 or 10 years, and all time. Use balances and token prices for current values. Use rates to convert USD to your display currency.
+- **Preferences**: Read `solanaAutoTopUp` and `solanaTopUpSol` with `GET /api/v1/settings` or MCP `settings`. The switch defaults to On and the amount to `"0.02"` SOL. Only you change them, in Settings › Trading; your agent can tell you where. Read global swap settings with `dex_settings`.
+- **Wallet tools**: preview the SOL needed for fees and read SOL top-up orders. Check whether wallet keys need to be set up or unlocked, and whether Helius, Jupiter and Titan API keys are saved and have passed their checks. With access to all accounts and markets, an agent can read active Solana provider incidents and incidents that closed in the past 30 days.
+- **Blockchain nodes**: read the nodes goodcryptoX uses for each blockchain, yours and the public ones, each one's state, which one your trades go through, and a warning when they go through free public nodes or your trading node is at its limit or has refused access. A node's address is never shown. Only you add, remove or choose nodes, in Settings; your agent can tell you where.
+- **Stock data**: check whether a Finnhub API key is saved and has passed its check (`stock_data_providers`), never the key itself; Finnhub stock prices stay on your own panel screen, while SEC filings figures for US stock tokens are read through `coin` with `company: true`.
+- **Storage and usage**: read disk usage by folder part, account and month (`runtime_storage`), and daily usage records (`usage`).
+- **By API only**: a program also reads, with no MCP tool, the chart library's resolutions and symbol metadata (`GET /api/v1/chart/config`, `GET /api/v1/chart/symbol/{id}`) and quotes unsigned credits payments (`POST /api/v1/credits/pay`, [Local API](../reference/runtime/api.md#endpoints)).
 
 With a **Trade** key, it can also:
 
-- **Orders**: place orders with take-profit and stop-loss, change its own orders and cancel non-bot orders on permitted accounts.
+- **Orders**: place orders with take-profit and stop-loss, change its own orders and cancel non-bot orders on permitted accounts. On an order it placed, it can also add, change or cancel the take-profit and stop-loss later, and press Retry or Send now when the order failed or waits (`retry_order`, `send_order_now`, `attach_exits`, `edit_exits`, `cancel_exits`). When an answer is lost, it can learn for certain what became of an order, a Close or a bot launch it sent with a ticket: done, still under way, not sent, or unknown (`press_ticket`, `request_verdict`, `recent_presses`).
 - **Leverage**: set leverage and margin mode.
+- **Solana**: use `solana_wrap` to wrap SOL or unwrap wrapped SOL in a permitted Solana wallet. The wallet pays the network fee and any rent needed to open the wrapped SOL account. Repeat the same request to refresh an unknown result. [API reference](../reference/runtime/api.md#solana-wallet-tools)
 - **Keep the API key alive**: it sees whether Keep my API key alive is on for a Binance account; only you can turn it on or off.
 - **Pay fees in BNB**: it sees whether a Binance account pays its fees in BNB; only you can turn it on or off.
 - **Isolated margin**: add or remove margin on an isolated position.
-- **Bots**: create and launch bots; change, stop or close bots it created.
+- **Bots**: create and launch bots; change, stop or close bots it created, start one now, move its take-profit to breakeven, retry a failed order, add or remove a Grid's top and bottom levels, and turn the bot's notifications on or off.
 - **Bulk actions**: cancel non-bot orders, stop its own bots or close positions matching a filter, including yours. Bot holdings stay unless it also stops its own bots with their positions closed.
 
 Trading follows your [accounts, markets and limits](#keys-and-limits); cancellations reach non-bot orders on permitted accounts regardless of market. You pause and resume its bots through the key's **Suspend** and **Resume** in goodcryptoX; the agent cannot do that directly.
 
 A **Propose** or **Trade** key can prepare orders and bots for you to review and launch in goodcryptoX. [Proposals](#proposals) do not trade until you launch them. It can take back a proposal of its own while it waits.
 
-No key can withdraw or transfer funds, change your settings or create another key. A Trade key modifies only its own orders and bots, but can cancel any non-bot order on permitted accounts. It cannot cancel bot orders directly, even after the bot stops.
+No key can withdraw or transfer funds, change your settings or create another key. A Trade key changes only its own orders and bots, within its limits. When a bot needs an answer from you, only you can give it. It can cancel any non-bot order on permitted accounts. It cannot cancel bot orders directly, even after the bot stops.
 
 A key's **Order proposal** and **Bot proposal**, and the moment it is **at its limit**, reach you in Telegram, named after the key. **Order accepted**, **Cancel accepted** and **Bot created** come too unless you turn off **Notify me in Telegram** in the key's details; it starts on. What you do yourself in the panel sends none. The key's details in **Settings › MCP & API** keep its activity under **What it did**: the orders it placed and canceled, the leverage it set and the margin it added or took out.
+
+
+Use `q` with `instruments` to find a product by its own ticker or name or by what it tracks when that link is known. For example, `q: "Tesla"` can return both TSLA and TSLL.
+
+### Solana
+
+List your Solana wallet records and their public addresses. Two records may name the same wallet after the person accepts Save anyway. Select by `sourceId`: each has its own key readiness, removal state, portfolio inclusion, bots and history. Both included records count that wallet twice on the Dashboard; pending claims still cover one physical balance. Check whether each wallet's key is ready. Use `snapshot` to read balances, tokens and the time of the last successful read.
+
+Add or repair wallet keys and export a private key yourself in goodcryptoX. Your agent can explain the steps.
+
+Your wallet keys and exchange API secrets stay encrypted on the computer running goodcryptoX. No access key can read, add or export them. See [Security](../security.md).
+
+Check whether your Helius, Jupiter and Titan API keys are saved and have passed their checks. Add, replace or remove them in Settings › Accounts › Solana › Power up Solana.
+
+Call `case` with `id` set to `solana-reports` to read Solana errors waiting to be reported and when the oldest was recorded. If a swap's result is unknown, check it before trying again. Send reports yourself in goodcryptoX.
+
+On Solana, use `solana:mainnet:<baseMint>:<quoteMint>` with the full mint addresses. Call instruments with venue set to solana and instrumentId set to the pair ID.
+
+For a pair with SOL on one side, `wrappedNative: true` selects wrapped SOL in an order command or the bot's `settings.wrappedNative`. By default the trade uses native SOL. The pair ID stays the same and network fees are paid in native SOL. A wrapped-SOL Holdings row can carry its holding ID in `mint`. For an exact `coin` lookup, use the bare mint.
+
+Solana offers `market` (the panel reads Swap), `stop-market` (the panel reads Limit: a swap sent at the market price once your price is reached), `trailing-stop` (Trailing) and `trailing-reverse` (Reverse Trailing: buy the dip, sell the pump). A reverse trailing's swap is checked against its stop as a take profit's is: a buy goes through no more than your Max slippage above the stop, a sell no more than that below it, and Price protection applies. `trailing-reverse-limit` is refused there, as every type that rests on a book. Only the panel, the lists, the alerts and the messages say Limit there. goodcryptoX watches the price and sends the order when its stop or trailing condition is met. A `triggerTimeout` on a `stop-market`, and on `bracket.sl`, works as on every exchange: after the price first crosses, goodcryptoX waits that long, and if the price is still across it asks for a quote at your size and swaps. A sent swap cannot be changed or canceled. A resting limit order at a price is not offered.
+
+A swap spends its input coin. With Buy Value, you choose how much of the quote coin to spend. With Sell Size, you choose how much of the base coin to sell. Buy Size and Sell Value are estimates. The input is calculated when the swap is sent, including when a stop fires. Set Max slippage with `amm.slippage`.
+
+Set `amm.broadcast` to `priority` or `jito`. Priority uses `amm.priority` and `amm.maximumPrioritySol`. Jito uses `amm.tipSol` and sends as a bundle. When Titan routes a Jito swap, it uses Jito's ordinary send with 70% of `amm.tipSol` as a priority fee and 30% as the tip. If that swap fails on-chain, it costs the network fee and the 70% priority fee. Jupiter's managed route is unavailable in Jito mode. A Jito swap that does not land ends with `closeReason: "rejected"` and the sentence "Jito didn't take this swap. Set Broadcast mode to Priority, or try again" in `why`.
+
+Use `amm.titan` to allow Titan as the second router. A saved key enables Titan Portal. With no saved key, eligible swaps on DART-supported pairs can use keyless DART. `GET /api/v1/settings/dex/solana:mainnet` reports saved key presence as `titanKey`. Jupiter's managed route is the last resort where the broadcast mode and routing rules allow it. The legacy `amm.fallback` field is accepted as a no-op.
+
+Price protection applies to orders that run by themselves. A market preview carries `priceImpactPct` as a fraction for you to review. The form warns over 1% and asks over 5%.
+
+Leave a field out to follow the person's saved settings for manual orders (`manual`), DCA bots (`dca`) or Grid bots (`grid`). Read each set's defaults under `sets.<name>.values` from `GET /api/v1/settings/dex/solana:mainnet`. To change a set as the owner, send `POST` with its `scope`, for example `{"set": {"slippage": "1"}, "scope": "dca"}`. An omitted `scope` applies the update to all three sets. `titan` and `priceProtection` are shared by all three sets. Clear a take-profit or stop-loss setting to follow its parent order's setting again. The legacy `ammFallbackConsent` field is accepted as a no-op. After acknowledging a simulation warning, copy its returned handle into `ammSimulationConsent`. See the [swap settings limits](api.md#solana-wallet-and-trading-reads) for a key’s slippage, priority fee cap, tip and Price protection.
+
+To use the displayed quote on a market swap, send `ammExpected` and `ammExpectedInput` from the preview's `amm.output.amount` and `amm.input.amount`. Include the preview's `amm.minimum` as `ammExpectedMinimum` when present. Each route and rebuild uses the shown minimum with a 1% tolerance. If the price moves beyond the allowed tolerance, `amm.priceChanged` carries the new figures for review.
+
+If the preview shows `solanaGas.code: "top-up-first"`, use `ammStep: "buySol"` to buy just the SOL for network fees. The 422 `amm.solFirst` reply includes the purchase's order ID in `topUp`. Check that order before buying again if its outcome is unknown. Once it fills, read a fresh preview and send `ammStep: "swap"` with a new `requestId`. The swap step buys no SOL and returns `amm.solRequired` if a purchase is still needed. Older clients that omit `ammStep` can still get a purchase-only reply from an ordinary market command. The legacy `ammTopUpOnly: true` explicitly requests the purchase.
+
+When a quote is available, preview shows expected output, fees and route. A quote may omit minimum output. Check `ammState` to see whether no quote was found or the quote could not be read. In `preview_order`, `solanaGas.code: "top-up-first"` means the wallet needs to buy SOL before the swap. `topUp` gives the SOL amount in `lamports`, the spending coin in `coin`, its amount in `spend`, and the estimated network fee recovery in `networkRecoveredLamports`. `sol-required` means no top-up can cover the fees and the swap will be refused for lack of SOL. An absent `solanaGas` means the check is unknown.
+
+In `preview_order` on a spot pair, `available` is what the account can spend now of the coin the order spends (`asset`: `base` on a sell, `quote` on a buy): its balance less its pending spends. On Solana it also carries `atoms` and `decimals`, and for SOL it takes off what a swap needs to go through (the network fee, the priority fee or tip, the rent of an account the swap opens and the wallet's own minimum): a wallet with 2 SOL and a cost of 0.00289 SOL has `available` 1.99711 SOL, `atoms` `"1997110000"`. The cost taken off is the one of the wallet's latest read: an answer without `solanaGas` may carry another pair's cost, or none before the wallet's first read. When `solanaGas.aside.coin` is the coin you spend, leave `aside.spend` aside too: the SOL purchase that comes first is paid from it. A larger amount is still sent, and the chain refuses what it cannot pay.
+
+Read `solanaFee` with `GET /api/v1/referral` or MCP `referral` for the discounted Solana fee in percent, such as `"0.28"` for a 5/5 code. A swap no other router can make, sent through Jupiter's own route as a last resort, charges 0.5% with no referral discount; read the order's fee lines for the amount charged. A payment from a wallet is the person's, never an agent's.
+
+For an unsent swap order you placed, use `changes.amm.set` to change settings. Use `changes.amm.unset` to follow the person's set for orders again, or, on a take-profit or stop-loss, the parent order's settings. On an order it placed, a Trade key also adds, changes or cancels the take-profit and stop-loss later, alone (`attach_exits`, `edit_exits`, `cancel_exits`) or together with a change of the order (`exits`).
+
+Read a swap's fees, route and transaction signature. Open `https://solscan.io/tx/<signature>` to view it. feeWaived means goodcryptoX waived its swap fee.
+
+Run DCA and Grid bots on a Solana pair with the same tools. Set their swap settings in `settings.amm`, including Fallback routing (`titan`) and Price protection. Leave a field out to use the person's set for that kind of bot (`dca` or `grid`). Clear a setting on Modify to use that set again. New settings apply to swaps that have not been signed yet. Price protection applies to entries, averaging orders, take-profits and Grid orders. It does not apply to sell stop orders.
+
+
+### Public Solana catalogue and pool statistics
+
+`instruments` with `venue: "solana"` works without a connected wallet and serves `caps.defaultMarket` (canonical SOL/USDC). A browser's valid remembered pair wins; optional `instrumentId` resolves another exact pair without saving a wallet selection. `baseId`/`quoteId` are mints; `baseHolding`/`quoteHolding` also bind the token program. `baseIcon`/`quoteIcon` are the exact-mint Tokens v2 artwork, absent when unavailable. Equal symbols are not equal assets. Head and full catalogue reads return without optional pool reads. Connected order/bot commands preserve their exact pair for restart with the panel closed.
+
+`snapshot` with `topic: "instrument-stats/solana"` returns the known pairs' selected-pool statistics. `stats24h` gives pool, base/quote mints, `volumeUnit` (`usd` or `quote`), local `receivedAt` and nullable provider `asOf`/`windowStart`/`windowEnd` in UTC milliseconds. Missing scope on older rows means unknown scope. The current GeckoTerminal pool read supports `volume_usd.h24`; it does not establish the required quote-token last-trade baseline, so `change24h` is null. Null figures named in `invalidate` clear older values; served zero remains zero. Token-wide Jupiter volume is not selected-pool volume. Snapshot demand is released after its answer or timeout; a cached reply retains its original receipt time.
+
+`snapshot` with `topic: "ticks"` or `"md-state"` and the exact `instrumentId` reads the current reference/pool price or freshness through the existing demand-owned topic. Reads release demand on answer or timeout; an unavailable answer is unknown. The direct APIs are `/api/v1/instruments?venue=solana`, `/api/v1/topics/instrument-stats%2Fsolana` and `/api/v1/topics/ticks?instrumentId=…` (or `md-state`). [Solana guide](../venues/solana.md).
+
+The `order` tool shows SOL that an emptied coin account returned in the swap as a `rent-returned` cost entry. A separate close returns SOL directly to the wallet balance.
+
+See the [Solana API field mapping](api.md#solana-wallet-and-trading-reads) for balances, provider state, prices, trading costs, credits, referral receipts and error-report state. All these reads use the same connection.
 
 ## Connect any MCP app or program
 
@@ -114,7 +186,7 @@ Any other app that runs MCP servers over standard input and output takes the sam
 
 The line copied through our relay works from any computer. When goodcryptoX does not run on the computer where your app runs, the connector reaches your installation through our relay, which cannot read your access key, requests or replies. Open goodcryptoX from that computer through our relay, copy your app's line and paste it as above.
 
-The first time an app starts the connector, it pairs that computer with your installation, with a one-use code the line carries. The code works until it is used, for a day at most, whether or not goodcryptoX's page stays open; restarting goodcryptoX also ends it. From then on every app on that computer connects by itself. The computer appears in **Settings › Devices** as **Programs on …**, with **Remove**.
+The first time an app starts the connector, it pairs that computer with your installation, with a one-use code the line carries. The code works until it is used, for a day at most, whether or not goodcryptoX's page stays open; restarting goodcryptoX also ends it. From then on every app on that computer connects by itself. The computer appears in **Settings › General › Devices** as **Programs on …**, with **Remove**.
 
 If your app says **This connector has expired. Download it again from goodcryptoX**, a day has not always passed: restarting goodcryptoX or using the code on another computer also makes the old line unusable. Copy a new line from **Settings › MCP & API** and replace your app's entry, following its steps above (in Claude Code, `claude mcp remove` the old one first); for Claude Desktop, download its file again. If the saved connection cannot be opened, use the steps below.
 
@@ -163,7 +235,7 @@ Programs use that same local address and their own key. Closing the SSH command 
 
 <!-- Picture placeholder: ../pictures/agents/05-program-devices.webp — separate browser and Programs on … rows, Rename and Remove. -->
 
-**Settings › Devices** lists paired browsers and computers. Each **Programs on …** row covers the apps and programs sharing one computer login; you can rename or **Remove** it. Browser connections have separate rows.
+**Settings › General › Devices** lists paired browsers and computers. Each **Programs on …** row covers the apps and programs sharing one computer login; you can rename or **Remove** it. Browser connections have separate rows.
 
 **Remove** ends that computer's program connections, not its access keys. Pair it again to reconnect. Other computers remain connected. Orders already sent may finish; removal does not cancel orders, stop bots or close positions. Revoke a key separately to take away its access everywhere it is used.
 
@@ -183,12 +255,14 @@ Each key's row in **Settings › MCP & API** shows its open orders and bots, tra
 
 For a **Trade** key, choose **Accounts** and **Markets** (**All**, **Spot**, **Perps**, or **Custom**: a search and the markets you tick from its matches), then the limits you want. **All**, **Spot** and **Perps** include markets listed later. Accounts and markets restrict what it trades on; reading and proposing are not restricted. With no accounts or markets set, it cannot trade.
 
-Every money limit starts off and reads **No limit**: turn on the ones you want and type their value. Limits are in your base currency (**Settings › General › Base currency**, US dollar until you choose another): a key keeps the currency its limits were set in. A market quoted in a stablecoin counts one to one with the dollar; a market quoted in a coin such as BTC is valued at that coin's price. A limit bounds the size of what the agent trades, its value, never the margin it uses: at 5x, a 1,000 USD order uses about 200 USD of margin.
+Every money limit starts off and reads **No limit**: turn on the ones you want and type their value. Limits are in your base currency (**Settings › General › Base currency**, US dollar until you choose another): a key keeps the currency its limits were set in. A market quoted in a stablecoin counts one to one with the dollar; a market quoted in a coin such as BTC is valued at that coin's price. When goodcryptoX holds no recent price for that coin, it gets one first, so the answer can take up to five seconds; only when no source has a price is the order refused ("No TUSD rate yet to check this against the key's limits. You can propose it instead."), and the agent can propose it for you to launch. A limit bounds the size of what the agent trades, its value, never the margin it uses: at 5x, a 1,000 USD order uses about 200 USD of margin.
 
 Picking another base currency converts each key's limits once, at that day's rate, and they stay amounts in the new currency: a 1,000 USD limit becomes 900 EUR at 0.9, and what is enforced is 900 EUR whatever the rate does afterwards. The 24-hour limits add the key's orders and bots across markets quoted in different currencies, each valued in the limits' currency when the order is checked; nothing in the last 24 hours is rewritten by a switch. A bot sized near its limit can be held by a move of the rate; **Retry** runs it once it fits. Over a limit, the refusal names both amounts in the limits' currency ("Order value 945.00 EUR is over this key's limit of 900.00 EUR"). With BTC or ETH as the base, limits are coin amounts and the dollars they allow move with the coin's price.
 
 | Section | Limit | What you allow |
 |---|---|---|
+| **Loss** | **Max 24h loss** | The most the key may lose in the last 24 hours: what it lost on trades that ended, after fees, plus what its open positions are down now, its bots' included. A profit on a position it still holds offsets it. At the limit it stops ([below](#when-a-key-reaches-its-loss-limit)). |
+| | **Max total loss** | The same, counted from when you set it, or turn the key back on after this limit stopped it. |
 | **Orders** | **Max per order** | The value of one order the agent places, including after a change. Exits from its own trades are not counted. |
 | | **Max 24h volume** | Its orders in the last 24 hours, filled or still open. Exits from its own trades and its bots' orders are not counted. |
 | **Bots** | **May run bots** | On (the default): all kinds of bots, or only the kinds you tick. Off: orders only. |
@@ -215,13 +289,15 @@ Treat the key like a password: anyone holding it can use its permissions whereve
 
 It can place market, limit, stop and trailing orders, with take-profit and stop-loss, on its allowed accounts and markets. A change to one of its orders must fit its limits at the changed value.
 
+The agent writes its reason in the note of every order and bot it places or proposes. You read it on the card: an order's note shows on its take-profits and stop-loss too. You can change it on any of them; the agent can change it only on its own orders and bots.
+
 It can cancel non-bot orders on its allowed accounts: yours, another key's and orders placed outside goodcryptoX as well as its own. The key uses the permitted commands on its own bots; you can cancel a stopped bot's leftover order yourself.
 
 It may sell coins you already own or trade against your position within its limits. If this agent sells 0.1 ETH against your 1 ETH long on an account where positions are combined, your long becomes 0.9 ETH. Keep unrelated trading on another account if you want to avoid this.
 
 ### What the limits do not bound
 
-These limits bound exposure, not loss. They do not cap losses on positions built over several days, prevent a badly timed trade or stop a key from moving or cancelling its own stop-loss. Several keys sharing an account add their exposure together.
+The order, bot and position limits bound exposure, not loss; the loss limits stop the key once its loss reaches them, and the final loss can end a little over the figure, as the closes fill at market. No limit prevents a badly timed trade or stops a key from moving or cancelling its own stop-loss. Several keys sharing an account add their exposure together. goodcryptoX's own stops, trails, a key's loss limit and waiting bot orders work only while it runs with working keys and market data; at a start the loss is counted before the key trades again.
 
 Use a separate sub-account with only the funds you are prepared to risk. This separates the funds available to the agent from your other trading; it does not make its strategy safe.
 
@@ -231,11 +307,33 @@ A bot is bounded by its own limits, never by the order limits: its entry, averag
 
 The bots' **Max 24h volume** counts each DCA cycle's money when the cycle starts, and a Grid bot's investment when it is launched and whenever it grows. If this agent launches three DCA bots with an entry of 500 USD and four averaging orders of 300 USD each, every cycle is 1,700 USD. Under a 5,000 USD limit the first two start; the third is created and waits, and you receive a Telegram message. It starts by itself once the first start is 24 hours old. Existing take-profits and stop-losses keep working meanwhile.
 
+When a trading key changes a **running Grid** (`modify`, `levelButtons`, or any of `add-top`, `add-low`, `remove-top`, `remove-low`), goodcryptoX checks the change as one step against the key's current limits:
+
+- **Max per bot** and the bots' **Max 24h volume** are checked when the change raises the Grid's investment. If over, the whole change is refused (`422` `key.perBot` or `key.bot24h`) before anything is canceled or saved. Automatic rises from Reinvest or account sizing still wait at the key's limit without consuming 24h volume while held.
+- A change that does not raise investment and creates or alters no opening orders (such as a stop-only edit or a rename) is never refused for order size; account, market, margin mode and leverage ceiling permissions still apply. A change that names no size does not carry a newly changed exchange leverage into the edit, so a stop saves and any leverage resize waits on its own step.
+- On a **stored key** (a key made before the bot limits, without **May run bots**), per-order and 24-hour limits apply only to the openings the change actually creates or alters, at their real sizes and prices (including queued replacements and openings waiting for a wallet read). Over: the whole change is refused (`422` `key.botOrder` naming the side and price, e.g. `The sell at 120: value 120 USDC is over this key's limit of 115 USDC per order`, or `key.bot24h`) with nothing canceled or saved. On Solana, a Grid swap's executable input is checked again right before signing; if the live quote puts it over the limit, it is not signed and waits at the key's limit until the limit or quote fits.
+- A **waiting Grid** (waiting for its start signal or activation price) keeps the launch-style check.
+
 A create that leaves out `leverage` or `marginMode` takes the open position's, else isolated 5x, as the API's reference says. If the exchange refuses the leverage or margin mode, the create is refused and no bot starts.
 
 The key can change only bots it created directly. Use a strategy sheet (the example at the end of [Proposals](#proposals)) to prepare and review a complete plan before allowing it to launch.
 
 A key made before these limits keeps its old rule until you save its limits again: each bot order must fit its largest order, and each cycle counts up front against the one 24-hour allowance it shares with its orders.
+
+### When a key reaches its loss limit
+
+Its loss counts the key's own trades and the bots it started, never yours, another key's or a proposal you launched. When it reaches **Max 24h loss** or **Max total loss**:
+
+- The key stops trading; it can still read and propose.
+- The bots it started stop and close their positions.
+- Its resting orders are cancelled; its stop-losses stay until its positions are closed.
+- What it opened is closed at market: only its own part, never yours.
+- You get one Telegram message with what was closed and the loss.
+- It stays off until you press **Resume** (its full limit again) or raise the limit in **Settings › MCP & API**.
+
+A profit on a position it still holds counts too: a key up 500 there can lose 600 on other trades before a 100 limit stops it. If you trade a coin the agent holds, its part of that coin becomes yours from your trade: its loss so far stays counted; after that the limit does not watch it and the stop leaves it to you; if the agent later sells that coin, that is a sale of yours, counted only if it buys it back; what the agent buys after your trade is its own again. What a bot it started still held when that bot stopped stays the agent's the same way: counted, and closed at the limit, until you trade that coin yourself. What it sells of yours, by any order, is its own trade: its loss counts when it buys them back, never the coin's rise while they are sold; at the limit nothing is bought back. On futures in one-way mode a plain order is always the agent's own trade, also when it reduced a position of yours.
+
+The funding of its standalone orders is not counted (its bots' is). If the exchange refuses a spot sale at the stop, that coin has no stop-loss of its own and the message names it as still open. What goodcryptoX cannot see (a transfer, Earn, a trade before this version kept its record, a Solana swap it does not read) can leave a part of the key's that is not there: its stop then sells only what the exchange holds. If goodcryptoX can't read how much of a coin the account holds, the stop sends the agent's whole part; if the account holds less than that, the exchange refuses the sale and the message names the coin as still open.
 
 ### When a key meets a limit
 
@@ -247,11 +345,19 @@ Ask for a preview before placing an order. It shows the proposed size, price, va
 
 A DCA bot's preview has, for each side, `liquidation.price`: where the exchange would liquidate the position as the bot's orders fill. On Cross it is an estimate that assumes nothing else in the account changes. `"0"` means there is no liquidation price (the account fully covers the position); `liquidation` is `null` where the exchange gives a position none (portfolio margin).
 
-A DCA bot's preview also has `margin`: `survive` is what the account needs for the bot to reach its stop loss, and `toLast` what it needs to fill its last averaging order, both fees included and in the currency the market settles in, as the form's **Approx. margin** shows them. Each order's size rounds to the exchange's step, so `margin.range`, `position.range` and `stop.range` give the bounds the figure moves between with the price; the figure on the page is what would be sent now. They are absent when both bounds are alike. A Grid's preview does not yet carry its need: an agent reads the DCA's.
+A DCA bot's preview also has `margin`: `survive` is what the account needs for the bot to reach its stop loss, and `toLast` what it needs to fill its last averaging order, both fees included and in the currency the market settles in, as the form's **Approx. margin** shows them. Each order's size rounds to the exchange's step, so `margin.range`, `position.range` and `stop.range` give the bounds the figure moves between with the price; the figure on the page is what would be sent now. They are absent when both bounds are alike.
+
+A Grid bot's preview returns the form's **Est. liquidation** in `liquidation`. It gives a `side` (`buy` for long, `sell` for short) and a decimal-string `price`. On Cross it uses Available and assumes nothing else in the account changes as the planned orders fill. With Available unread, Cross uses the planned orders' margin. On Isolated it follows the planned openings. A Neutral grid shows the side selected by the form. A price of `"0"` means there is no liquidation price. The field is `null` for spot, portfolio margin or no planned position. When the estimate is unavailable, the field is omitted.
+
+On Solana, a Grid preview can also return `amm` with the start-swap quote. For a launch you confirm yourself, including from a proposal, goodcryptoX checks funds, the start and full-exit quotes against the 10% impact threshold, a route for one level and native SOL for fees. Review any returned warnings before confirming.
 
 A Grid bot's preview also has `maxLoss`, the Grid form's **Max loss** line: for Stop below and Stop above, the most the grid can lose when that stop fires, fees included (`loss` in money; `lossPct` a percent of the Investment (the orders' value), as the form shows it; `by` says whether the stop, a Stop loss, Max drawdown or a liquidation ends it first). `by: none` with a `reason` means there is no most, for example with both follows on. It is an estimate at the price now; see [Max loss at a stop](../bots/grid-setup.md#max-loss-at-a-stop).
 
 A trading key's orders go through with the form's warnings; the exchange may still refuse them. Ask the agent to explain those warnings before trading. A Propose key keeps that decision in your hands.
+
+### Reading a bot's signal
+
+Ask your agent to read the same period rating you see in a waiting bot's details. It uses `snapshot` with a topic such as `ta/ETH/15m`. Send the topic as plain text in MCP, or percent-encode it as one path segment in HTTP, for example `/api/v1/topics/ta%2FETH%2F15m`. The connector accepts the same forms. For an order ID such as `x1/tp1`, use the same rule with `order` or `/api/v1/orders/x1%2Ftp1`. Use a period the exchange serves when asking the agent to propose, launch, copy or modify a bot's start signal. [Signals in the API](api.md#a-bots-start)
 
 ## Proposals
 
@@ -259,9 +365,9 @@ A proposal is an order or a bot that a **Propose** or **Trade** key prepared for
 
 It reaches you in Telegram, with an **Open** link once you have paired a device, and waits at the top of the Dashboard in **Needs your attention**. To act on it:
 
-1. Press **Open** in the Telegram message, or on the Dashboard row. The Trade page opens on its **Proposals** tab (it also lists every proposal waiting).
-2. The order or bot form is filled with what the agent proposed, with a note saying who proposed it. Change what you like.
-3. Launch it with the button the note names, or press **Discard** (also on the Dashboard row).
+1. Press **Launch** in the Telegram message to place an order as proposed (it reads it again first, see [Telegram buttons](../notifications/telegram.md#buttons)), or press **Open** there or on the Dashboard row. The Trade page opens on its **Proposals** tab (it also lists every proposal waiting).
+2. The order or bot form is filled with what the agent proposed, with a line saying who proposed it. Change what you like.
+3. Launch it with the button that line names, or press **Discard** (also on the Dashboard row).
 
 A proposal launches once. What you launch is yours: the key cannot change it. A key set to **Read** discards its waiting proposals, and so does revoking it.
 
@@ -330,3 +436,36 @@ Claude Desktop, Claude Code, Codex and Cursor each have their own row in **Setti
 ### Is there an API?
 
 Yes: your own program reads and trades through goodcryptoX's API, with the same keys, permissions and limits as an AI agent ([API](api.md)).
+
+The `accounts` tool also reads tracked wallets. Rows add `role` (`trading` or `read-only`; absent on older runtimes means trading); Solana rows add `notifyIncoming` (the wallet's older incoming-coins preference, on by default, for both roles; it no longer decides alerts: the `settings` tool's `notifyArrivals` and `notifyArrivalsOff` do) and omit `walletKey` for a tracked wallet. A keyless wallet can be read but cannot sign: order and bot commands return `read-only`. An exchange key reported read-only still accepts commands for the exchange to decide. Adding a wallet, attaching its key and changing its notification preference remain the person's actions: an agent cannot do them.
+
+### How does a percentage Investment size the orders?
+
+For a buying spot DCA or a spot Grid, `investment: {unit: "account", amount: "50"}` uses 50% of the trading account's total quote-coin balance, including exchange holds. Unrelated coins do not count: 0.5 BTC on ETH/BTC gives a 0.25 BTC budget. A spot Grid sizes each new opening from the account as it is then: the quote coin held, read from the exchange when an exit fills, plus the coins this grid bought, at cost (coins lent through Use them excluded); deposits and withdrawals change its next opening. Use them controls held coins for the opening sells. Perpetuals target Approx. margin. A DCA reads the balance of the coin it spends (the quote coin buying, the base coin selling) from the exchange as each cycle starts and sizes that cycle once. Existing orders keep their amounts. An unread balance waits, a read coin not held is zero, and a failed read uses the last balance. The direct bot preview uses the same native coin basis.
+
+Keep decimal strings intact when proposing or creating a bot. The forms show derived amounts at their box's precision while preserving every digit for sizing. Each order is rounded down to the exchange's size step, or one step up where that would take it below the exchange's minimum, however the ladder was entered; the remainder stays in the account. A sell-first spot DCA's share is of the coin it sells: 50% of 2 ETH sells 1 ETH across its ladder. On Solana, a bot on % of account that spends SOL keeps the SOL its own network fees need: the wallet's low line once, plus every swap a DCA cycle can make (two for each Grid level). So 100% of 1 SOL plans about 0.993 SOL. `preview_order`'s `solanaGas` gives the two figures as `lineLamports` and `swapLamports`. When nothing is left, a DCA waits in repair with `entry-no-sol` (Retry after adding SOL), and a Grid's opening joins its failed orders. A typed Investment is sent as typed.
+
+### How does an agent find Solana coins?
+
+Use `coins` (**Read coin lists**, read scope) with `venue: "solana"`. It defaults
+to Trending; `list` selects another preset or Holdings (`sourceId` required).
+`q` searches by name, ticker or mint address. Read `state` and `at`: a failed list
+keeps its last rows, and the next successful read clears the failure. Prices and
+percentages are decimal strings; null is unknown. Rows identify coins by mint,
+never by name or ticker. List figures are for display, not sizing or triggers.
+Trade using the existing pair id and tools; the default pay coin is SOL (USDC for
+SOL), then the last used pay coin. [API contract](../reference/coins.md).
+
+
+To inspect a particular listing, pass its exact `instrumentId` to `coin` (**Read a coin**, read scope). For example, `{"instrumentId":"binance:spot:BTCUSDT","side":"quote"}` reads the USDT side of that spot market. Use the HTTP v2 representation when you need source progress or a cache-only follow-up. [Coin card API](api.md#coin-card)
+
+Use `coin` (**Read a coin**, read scope) with `venue` and a valid mint to read
+that coin's price, 24-hour change, liquidity, market cap, volume and creator
+powers. Each power is a boolean or null when unread; a missing part does not
+hide the other figures. `coins` with `sourceId` puts held matches first, and
+`list: "holdings"` confines search to the selected wallet. `settings` reads
+`coinFavorites`, separate from pair favourites. A Solana list you have never
+saved starts with GOOD, SOL, USDC, USDT, Portal ETH and WBTC. An explicitly saved empty list stays empty.
+Change it yourself in goodcryptoX. [Fields and limits](../reference/coins.md).
+
+See [First-swap previews for DCA and Grid](api.md#preview-a-solana-bots-first-swap), [planned cap exit edits](api.md#edit-planned-solana-exits-by-market-cap) and [buying SOL before a swap](api.md#solana-wallet-and-trading-reads).

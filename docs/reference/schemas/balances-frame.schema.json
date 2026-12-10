@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "required": ["source", "mode", "modeReadAt", "state", "receivedAt", "collateral", "dexes", "spot"],
   "properties": {
+    "walletWait": {"type": "object", "additionalProperties": false, "required": ["kind", "since", "expiresAt"], "properties": {"kind": {"const": "wallet-public-limit"}, "since": {"type": "integer", "minimum": 0}, "expiresAt": {"type": "integer", "minimum": 0}}},
     "balanceState": { "enum": ["loading", "unread", "live", "stale"], "description": "Public read summary covering required parts only: the trading wallets and the account's status. Optional parts carry their own state. Raw internal wallet groups are not published; older frames may retain groups." },
     "accountValue": { "type": "string", "description": "0040 A2 d61: held runtime yardstick for bot sizing, including unrealized PnL. Optional for older peers; absence is unknown, never Available." },
     "walletValues": { "type": "array", "items": { "$ref": "#/$defs/walletValue" }, "description": "Quote-only venue valuations counted instead of asset detail, never holdings or available collateral. Binance PM/Pro uses the selected pool actualEquity in USD; components remain non-additive details and P/R/O retain incomplete. USD is already dollar value. Absent on older frames defaults to no value-only owners; existing spot/collateral/extra rows still count." },
@@ -61,9 +62,10 @@
     "sourceId": { "type": "string", "description": "The same as `source`, as the panel reads it (roadmap P3; added, optional)." },
     "assets": {
       "type": "object",
-      "description": "The panel's free balance per spot token: its total less what is held, as the spot read gave them (roadmap P3; added, optional). Absent while the spot state was never read, so the panel waits rather than show 0.",
+      "description": "The panel's free balance per spot token: its total less what is held, as the spot read gave them (roadmap P3; added, optional). Absent while the spot state was never read, so the panel waits rather than show 0. Solana publishes known raw-mint and canonical holding-id aliases; missing rows use readScopes, never an unconditional zero. The raw-mint alias So11111111111111111111111111111111111111112 is DEPRECATED (0080 d3, 2026-12-01): it still adds the wallet's own SOL and wrapped SOL, as before, for one release, and goes with the next; read `solana:mainnet:native` (the wallet's SOL) and `solana:mainnet:TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA:So11111111111111111111111111111111111111112` (wrapped SOL), two coins.",
       "additionalProperties": { "$ref": "#/$defs/figure" }
     },
+    "partsLoading": { "const": true, "description": "0013 amendment 9 W2 (added, optional): a part no stream carries has not been read under the account's latest event, and the account has had no whole frame yet, so the frame makes no Total and no bot size. Once it has had one, the reader serves that frame's money with `balanceState` stale instead. Absent: every part is current." },
     "assetsUnread": { "const": true, "description": "The spot wallet's first read failed, so `assets` is absent and the panel says the figure was not read yet rather than wait (added, optional). Absent on older frames." },
     "own": {
       "type": "object",
@@ -75,7 +77,7 @@
     "mode": { "enum": ["standard", "unified", "portfolio", "dexAbstraction", "unknown"] },
     "modeReadAt": { "type": ["integer", "null"] },
     "state": { "$ref": "#/$defs/state" },
-    "receivedAt": { "type": "integer" },
+    "receivedAt": { "type": [ "integer", "null" ], "description": "Oldest accepted receipt time; null before the first successful read." },
     "collateral": {
       "type": "array",
       "items": {
@@ -86,7 +88,8 @@
           "token": { "type": ["integer", "null"], "minimum": 0, "description": "Hyperliquid spot token index of the collateral; null for Binance, whose asset has no such index." },
           "coin": { "type": "string" },
           "total": { "$ref": "#/$defs/figure" },
-          "unrealizedPnl": { "type": "string", "description": "Added by C71/MH170: sum of open positions’ unrealised PnL on this collateral’s dexes, from the same snapshot, in collateral units. The Portfolio total includes it in owned equity; this component is detail, never added a second time. Absent on older wire means zero. Unified/portfolio margin uses spot only and omits this field." },
+          "held": { "$ref": "#/$defs/money", "description": "Additive (0003a amendment 2, 2026-11-19): the coin held, where it differs from total, which stays the venue's equity with the open positions' unrealised PnL. It changes only when money moves into or out of the coin (a trade, a fee, funding, a transfer, the exchange settling a position's PnL into it), never with an open position's price; the Dashboard's coin rows show it. Absent: total." },
+          "unrealizedPnl": { "type": "string", "description": "Added by C71/MH170: sum of open positions’ unrealised PnL on this collateral’s dexes, from the same snapshot, in collateral units. The Portfolio total includes it in owned equity; this component is detail, never added a second time. Absent on older wire means zero. On a unified or portfolio margin account it is stated too: the spot total carries the open PnL (0003a A2, P3)." },
           "withdrawable": { "$ref": "#/$defs/figure" },
           "lockedMargin": { "$ref": "#/$defs/figure" },
           "lockedOrders": { "$ref": "#/$defs/figure" },
@@ -133,11 +136,175 @@
           "token": { "type": ["integer", "null"] },
           "coin": { "type": "string" },
           "total": { "$ref": "#/$defs/figure" },
+          "held": { "$ref": "#/$defs/money", "description": "Additive (0003a amendment 2, 2026-11-19): the coin held, where it differs from total, which stays the venue's equity with the open positions' unrealised PnL. It changes only when money moves into or out of the coin (a trade, a fee, funding, a transfer, the exchange settling a position's PnL into it), never with an open position's price; the Dashboard's coin rows show it. Absent: total." },
           "hold": { "$ref": "#/$defs/figure" },
+          "walletBalance": { "$ref": "#/$defs/money", "description": "A Bybit unified wallet's coin only, where it differs from total (the equity, with the futures' unrealised profit or loss): the coin's wallet balance, which a bot's share of the coin is taken from. Absent: total." },
           "state": { "$ref": "#/$defs/state" },
-          "asOf": { "type": "integer", "description": "Receipt time: spot state carries no venue time." }
+          "asOf": { "type": [ "integer", "null" ], "description": "Receipt time: spot state carries no venue time; null before the first successful read." }
         }
       }
+    },
+    "wrappedSolAta": {
+      "description": "Spendable wrapped SOL in the wallet's associated token account. Null when the account is absent, omitted when its presence is unknown.",
+      "type": ["string", "null"],
+      "pattern": "^[0-9]+(\\.[0-9]+)?$"
+    },
+    "readScopes": {
+      "type": "object",
+      "description": "Solana complete read coverage by native or token-program id. Optional on older frames: coverage unknown. readAt/slot null means never read; readFailed false and failedSince null before a failed attempt. A missing coin proves zero only after a successful complete scope, never when readFailed is true. Retained amounts keep their own readAt.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "readAt",
+          "readFailed",
+          "failedSince",
+          "slot"
+        ],
+        "properties": {
+          "readAt": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "readFailed": {
+            "type": "boolean"
+          },
+          "failedSince": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "slot": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+$"
+          }
+        }
+      }
+    },
+    "readWarning": {
+      "type": "object",
+      "description": "One account read-failure episode after three failed rounds; absent means no persistent warning (including older frames). Each scope clears only on its accepted successful snapshot. Provider refusal never means wallet key revoked.",
+      "additionalProperties": false,
+      "required": [
+        "since",
+        "scopes"
+      ],
+      "properties": {
+        "since": {
+          "type": "integer"
+        },
+        "scopes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "since"
+            ],
+            "properties": {
+              "since": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "providerNotice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "saved"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "helius",
+            "jupiter"
+          ]
+        },
+        "saved": {
+          "type": "boolean"
+        }
+      }
+    },
+    "openInbox": {
+      "description": "0067 d14 (additive; absent: false): anyone can send any coin to this account (a Solana wallet), so its coins can be hidden as junk; `coins` then lists every held identity, and one it does not list is not judged yet.",
+      "const": true
+    },
+    "coins": {
+      "description": "0067 d14 (additive; absent on an older runtime's frame: every holding counts as before): what decides whether each holding counts in the Total, by the held identity of `spot[].coin`. An `openInbox` frame lists every held identity; any other lists only the coins with a word. `reason`: scam, lowLiquidity (no real market), frozen or unjudged (not judged yet); `curve` the coin is still on a launchpad's curve; `known` SOL or the venue's quote coin, counted at its price; `verified` absent while never answered, false for an answered unverified coin; `bought` this wallet bought it; `unfrozen` the units not frozen where some are; the sale quote's usable part (`factor`, `covered`, `label`, `proceeds`, `basis`) and its latest answer (`quote` usable or noRoute, `answered` the quantity it answered for); `word` the person's hidden or shown; `read` a read for the holding still waiting or failed this round. Decimal strings throughout. Dust and No price are decided where the Total is made, with the row's own price.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["coin"],
+        "properties": {
+          "coin": {"type": "string"},
+          "reason": {"enum": ["scam", "lowLiquidity", "frozen", "unjudged"]},
+          "curve": {"const": true},
+          "known": {"const": true},
+          "verified": {"type": "boolean"},
+          "bought": {"const": true},
+          "unfrozen": {"type": "string"},
+          "factor": {"type": "string"},
+          "covered": {"type": "string"},
+          "label": {"type": "string"},
+          "proceeds": {"type": "string"},
+          "basis": {"type": "string"},
+          "quote": {"enum": ["usable", "noRoute"]},
+          "answered": {"type": "string"},
+          "word": {"enum": ["hidden", "shown"]},
+          "read": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "facts": {"enum": ["waiting", "failed"]},
+              "price": {"enum": ["waiting", "failed"]},
+              "quote": {"enum": ["waiting", "failed"]},
+              "search": {"enum": ["waiting", "failed"]}
+            }
+          }
+        }
+      }
+    },
+    "tokenDisplay": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mint",
+          "symbol",
+          "name",
+          "verified"
+        ],
+        "properties": {
+          "mint": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        }
+      },
+      "description": "Optional exact-mint display metadata only; absence keeps the short mint and never changes balances or pricing."
     }
   },
   "allOf": [

@@ -7,12 +7,12 @@ Between the export and the import, goodcryptoX's own stops, trailing stops and b
 ## The steps
 
 1. **Set up goodcryptoX on the new machine** and open it, but do not connect an account there yet.
-2. **Export.** On the old machine, open **Settings › General › Move or remove goodcryptoX**, press **Export** and choose a passphrase of 4 characters or more. A shorter one still works, but goodcryptoX warns you: it is easy to guess. goodcryptoX saves the file on that machine, in your Downloads folder on a computer, and shows where.
+2. **Export.** On the old machine, open **Settings › General › Move or remove goodcryptoX**, press **Export** and choose a passphrase of 4 characters or more. A shorter one still works, but goodcryptoX warns you: it is easy to guess. goodcryptoX saves the file on that machine, in your Downloads folder on a computer, and shows where. On a Mac, macOS may ask for access to your Downloads folder, because the file is saved there: allow it.
 3. **Bring.** On the new machine, open **Settings › General › Move or remove goodcryptoX › Bring goodcryptoX from another machine** (or its card on the Dashboard), choose the file, enter its passphrase and press **Import**.
 
 From the export, the old machine places no new orders. Your accounts and bots continue on the new one by themselves, with the same API wallets: nothing to approve. Phones and computers paired through our relay with the old machine come along; devices added over the home network and the home link do not, and the new machine starts with that switch off (turn it on there for a new link, [Your home network](mac.md#your-home-network)). A browser paired only with the new one signs in there again ([Sign in](server.md#sign-in)).
 
-Keep the file and its passphrase safe: together they can trade your accounts, never withdraw. Once goodcryptoX runs on the new machine, delete the file, and never leave it in a cloud folder: it holds your keys, locked only by its passphrase.
+Anyone who has the Move file and its passphrase can recover the keys it contains, including a Solana key that can spend the wallet's funds. Once goodcryptoX runs on the new machine, delete the file, and never leave it in a cloud folder: it holds your keys, locked only by its passphrase.
 
 The file holds your keys, so goodcryptoX makes it only on the machine itself and never sends it anywhere. On a phone or another device the page has no **Export**: when goodcryptoX runs on a Mac or a PC, open it there and press **Export**. On a NAS or a server every page shows one line instead of **Export**: sign in to that machine over SSH, paste the line and press Return. It asks for a passphrase, then tells you where the file is and how to copy it to your computer.
 
@@ -34,7 +34,7 @@ Install goodcryptoX on the computer, export on the server as in the step above (
 
 ## The old machine afterwards
 
-Every page there shows the moved date, **Bring it back** and **Start fresh here**; both keep the old data in a `moved-<date>` folder. If the same file runs on two machines, both trade the same accounts: keep one running.
+Every page there shows the day you exported and that goodcryptoX stopped trading on that machine, with **Bring it back** and **Start fresh here**; both keep the old data in a `moved-<date>` folder. If the same file runs on two machines, both trade the same accounts: keep one running.
 
 ## Questions
 

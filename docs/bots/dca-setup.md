@@ -4,11 +4,11 @@
 
 You set up goodcryptoX's DCA bot on the Trade page, in the form beside the chart: when and how it enters, its averaging orders, its exits and what happens after each cycle. It can start at once, at a set time or on a signal from TA rating, RSI, MACD, Bollinger bands or a price move.
 
-First, connect your exchange account in **Settings › Exchanges**. On **Trade**, choose your account and pair, then select **Bots** and **DCA** in the right column. The bot's PnL is in the pair's quote currency, such as USDC.
+First, connect your exchange account in **Settings › Accounts**. On **Trade**, choose your account and pair, then select **Bots** and **DCA** in the right column. The bot's PnL is in the pair's quote currency, such as USDC.
 
 <figure><img src="../pictures/dca/setup-1-bots-tab.webp" alt="The bot form, the arrow at Bots" width="430"><figcaption></figcaption></figure>
 
-**Only this bot trades this pair** is ticked for a new bot unless a position is already open on that perp. Leave it ticked if nobody else will trade this pair in this account, neither you nor another bot. When another bot is on the pair the box is unticked and a short line under it names that bot (with "and others" when there are several); if that bot has it ticked, launching this one turns it off for both. When orders that are not a bot's already rest on the pair (yours, or ones placed on the exchange), a second line says how many ("2 orders already open"); it is a warning only, and the bot's notice names them once it runs. This choice does not prevent other trading; see [Running the bot](dca-running.md#when-the-bot-needs-you) if a position needs review.
+**Only this bot trades this pair** is ticked for a new bot unless a position is already open on that perp. Leave it ticked if nobody else will trade this pair in this account, neither you nor another bot. When another bot is on the pair the box is unticked and a short line under it names that bot (with "and others" when there are several); if that bot has it ticked, launching this one turns it off for both. When orders that are not a bot's already rest on the pair (yours, or ones placed on the exchange), a second line says how many ("2 orders already open"); it is a warning only, and the bot's notice names them once it runs. The box is there only on futures: a spot or swap pair holds no position, so the form and the bot's **Parameters** do not show it, nor the line about orders already open. On a spot or swap pair the bot still asks you when the account holds fewer coins than it counts, unless another bot trades the pair. This choice does not prevent other trading; see [Running the bot](dca-running.md#when-the-bot-needs-you) if a position needs review.
 
 Choose when to enter:
 
@@ -16,7 +16,7 @@ Choose when to enter:
 
 **Entry condition** — **Manual** starts each cycle after its start time and cooldown. **Signal** waits for your **Start when** conditions. Choose TA rating, RSI, MACD, Bollinger bands or Price move; use **+ Add condition** to combine them.
 
-**Start when** — choose the state and candle intervals for each indicator. Buy and sell signals count separately: a buy signal needs every condition with a buy state ticked to show it on every selected interval (Buy on 5m AND 15m needs both), and a condition with no buy state ticked doesn't hold it back; sell signals work the same way. For example, with Bollinger bands at the upper band, RSI oversold or overbought and the price rose, on Inverse the bot goes long when all three hold and short on RSI oversold alone. Buy includes Strong Buy; Sell includes Strong Sell. Select only the intervals you want the bot to wait for. The candle menu offers more intervals; all your selected intervals must agree, including those outside the visible strip. Check all your selections before launching.
+**Start when** — choose the state and candle intervals for each indicator. Buy and sell signals count separately: a buy signal needs every condition with a buy state ticked to show it on every selected interval (Buy on 5m AND 15m needs both), and a condition with no buy state ticked doesn't hold it back; sell signals work the same way. For example, with Bollinger bands at the upper band, RSI oversold or overbought and the price rose, on Inverse the bot goes long when all three hold and short on RSI oversold alone. Buy includes Strong Buy; Sell includes Strong Sell. Select only the intervals you want the bot to wait for. The candle menu offers more intervals; all your selected intervals must agree, including those outside the visible strip. Check all your selections before launching. The candle menu offers the intervals your exchange serves; a period carried over from another exchange's pair shows its line at the field until you untick it ([candle periods by exchange](../reference/ta-rating.md#candle-periods-by-exchange)). On Solana without a node, a TA rating on 1m or 5m or a Price move shows a line suggesting a free Helius key.
 
 {% include "../../.gitbook/includes/signals.md" %}
 
@@ -34,15 +34,15 @@ Next, choose how to enter:
 
 **Entry type** — **Market** enters at market when the cycle starts. **Limit** waits at your **Limit distance**: with price 100 and a 5% distance, a Buy limit is 95 and a Sell limit is 105. Each new cycle measures from its starting market price. Choose Limit when you want to wait for a better price.
 
-**Trailing Stop**, the default, follows a falling price and buys on a rebound by your **Trailing distance**. Starting at 100, a fall to 90 with a 10% distance gives a trigger of 99. A Sell entry works the other way round. Averaging orders are always Limit orders.
+**Trailing Stop**, the default, follows a falling price and buys on a rebound by your **Trailing distance**. Starting at 100, a fall to 90 with a 10% distance gives a trigger of 99. A Sell entry works the other way round. A distance under 0.1% or over 99% asks with **Launch anyway**; a Sell entry's distance stays under 100%. Averaging orders are always Limit orders.
 
 **Margin**, on perpetuals, shows the exchange's margin mode and leverage for the coin and changes them where supported. On a coin whose leverage you've never set, that is the exchange's own default, which can be Cross at the highest leverage, so check it before you launch. A change goes to the exchange as soon as you pick it, as in the order form; if the exchange refuses it, the reason shows under the row and the row goes back to what the exchange has. If the exchange still has another leverage when you launch, the bot runs at the exchange's and tells you which after Launch. Check [Margin and liquidation](dca.md#margin-and-liquidation) before using leverage. With % of account, DCA and Grid size their orders using your chosen leverage, including in portfolio margin. In portfolio margin, a refused leverage change is shown as a warning; the bot can still submit orders.
 
 ## Investment and entry size
 
-**Investment** — the planned total of your entry and averaging orders. Orders of 100, 200 and 400 total 700. Type Investment and the app works out the sizes from it, keeping the ladder's shape, and shows them in grey; type the sizes and Investment shows their total in grey. Changing any of the ladder's settings after typing Investment works the sizes out again. Choose **% of account** to use a share of your account value, including unrealized PnL: it targets Approx. margin on perpetuals, the most your account needs for the bot to reach its stop loss, and the orders' total on spot.
+**Investment** — the planned total of your entry and averaging orders. Orders of 100, 200 and 400 total 700. Type Investment and the app works out the sizes from it, keeping the ladder's shape, and shows them in grey; type the sizes and Investment shows their total in grey. Changing any of the ladder's settings after typing Investment works the sizes out again. Derived amounts keep their precision until each order is rounded down to the exchange's size step, or one step up where that would take it below the exchange's minimum. Any amount too small to send stays in your account. On a buying spot bot, **% of account** uses the total balance of the pair’s quote coin, including amounts locked in orders. With 1,000 USDC, 0.5 BTC and 300 USDT, 50% on a USDC pair plans 500 USDC; on ETH/BTC it plans 0.25 BTC. Other coins do not count. A bot that sells first uses the coin it sells: with 2 ETH and 1,000 USDC, 50% sells 1 ETH across its orders. A bot that buys and sells on signals sizes its buys from the quote coin and its sells from the coin. On perpetuals the share targets **Approx. margin**, using account value including unrealized PnL. Each new cycle reads the balance from the exchange as it starts, so it includes what the last take profit returned. If your balance cannot be read, the bot uses the last one it saw. Before the first balance arrives, it waits; a coin you do not hold counts as zero. On a pair priced in SOL, **% of account** leaves the SOL the bot needs for its network fees: the 0.005 SOL or so the wallet always keeps, plus the fee of every swap one cycle can make. With 1 SOL, 100% plans about 0.9927 SOL, and two bots at 50% plan about 0.4963 SOL each.
 
-**Entry size** — the first order's value in the quote currency, or quantity in the coin. Averaging orders use the same unit. We suggest sticking with the quote currency for **Entry size**, unless you want a fixed coin amount at each level. Typing Entry size returns Investment to the quote currency.
+**Entry size** — the first order's value in the quote currency, or quantity in the coin. Averaging orders use the same unit. On futures the unit you pick is remembered for each pair on each exchange in this browser; a pair you have not sized yet opens in the quote currency (in the coin on a coin-margined market), and Copy carries the bot's own. We suggest sticking with the quote currency for **Entry size**, unless you want a fixed coin amount at each level. Typing Entry size returns Investment to the quote currency.
 
 Sizing in the quote currency keeps the planned funds and potential profit broadly similar from cycle to cycle as the coin price changes. A fixed coin size needs less money, and earns less at the same percentage target, when price falls; it needs more money as price rises.
 
@@ -53,7 +53,7 @@ On a coin-margined (inverse) futures market, size the bot in USD or in the coin 
 - **In USD**, every order puts up the same dollars, times the multiplier. As the price falls, the same dollars buy more of the coin. On a contract worth 100 USD, an entry of 300 USD with ×1.5 sends 300, 400, 600 and 1,000 USD: 450 and 675 round down to 400 and 600.
 - **In the coin**, every order puts up the same amount of the coin, times the multiplier, at that order's own price. As the price falls, the same coin is fewer dollars. On a contract worth 1 USD, an entry of 3.52 HYPE at 71 sends 249 USD, and an averaging order of 7.04 HYPE at 70.29 sends 494 USD.
 
-Sizes worked out from Investment are rounded down the same way. Every order is rounded down to what the market trades: for example, steps of 100 USD on Binance's BTC contract, 10 USD on its others and 1 USD on Bybit. An averaging order that rounds to nothing is not placed; an entry that does holds the bot until you press Retry or Stop. When you leave a USD **Entry size** or **First averaging order** field, it snaps down to that step: 250 becomes 200 on a contract worth 100 USD. A size in the coin stays as you typed it, and the planned orders show what each one sends.
+Sizes worked out from Investment are rounded down the same way. Every order is rounded down to what the market trades: for example, steps of 100 USD on Binance's BTC contract, 10 USD on its others and 1 USD on Bybit. An averaging order that rounds to nothing is not placed (the bot's list shows it as **Not sent**); an entry that does holds the bot until you press Retry or Stop. When you leave a USD **Entry size** or **First averaging order** field, it snaps down to that step: 250 becomes 200 on a contract worth 100 USD. A size in the coin stays as you typed it, and the planned orders show what each one sends.
 
 **Investment** and **Approx. margin** are in the coin the market settles in, the coin your account holds. A bot sized in the coin has the coins you typed as its Investment (3.52 + 7.04 = 10.56 HYPE, whatever the price); a bot sized in USD has an Investment that moves with the price.
 
@@ -93,7 +93,7 @@ Now set the averaging ladder:
 
 **Avg price step** — the basic percentage gap between averaging orders.
 
-**Avg step multiplier** — widens or narrows later gaps: above 1 widens them, below 1 narrows them, and 1 keeps the same percentage step. With a 2.5% price step and multiplier 1, every gap is 2.5%. At multiplier 2, the first order is 2.5% below entry, the second 2.5% below the first, the third 5% below the second, and the fourth 10% below the third. Check the ladder rather than assuming every gap doubles from entry.
+**Avg step multiplier** — widens or narrows later gaps: above 1 widens them, below 1 narrows them, and 1 keeps the same percentage step. With a 2.5% price step and multiplier 1, every gap is 2.5%. At multiplier 2, the first order is 2.5% below entry, the second 2.5% below the first, the third 5% below the second, and the fourth 10% below the third. Check the ladder rather than assuming every gap doubles from entry. A multiplier under 0.1 or over 10 asks with **Launch anyway**.
 
 ## Exits
 
@@ -109,6 +109,8 @@ Next, choose your exits. Both are optional:
 - **Market** closes at market when price reaches the target.
 - **Trailing** starts following at **Trailing start**. It follows a favourable move at **Trailing distance** and closes at market on a reversal. Once trailing begins, averaging orders and Stop Loss are canceled.
 
+When a spot limit take-profit holds the coins and the stop-loss rests in goodcryptoX, the form says **May cause sell price slippage**. See [Spot stop-loss with a Limit take-profit](../trading/take-profit-stop-loss.md#spot-stop-loss-with-a-limit-take-profit).
+
 ### Trailing Take Profit
 
 **Trailing start** is the distance from the position's average entry at which Take Profit begins following the market. **Trailing distance** is how far behind the favourable price it follows: below a rising price for a long, above a falling price for a short. It stays fixed when price reverses and closes at market when touched.
@@ -121,21 +123,39 @@ For a long with an average entry of 100, a 10% start activates at 110. With a 2%
 
 **Fix TP as % from entry order price** keeps the target tied to entry. Buying at 20,000 with 50% sets 30,000, however low you average. Choose it when that original price remains your target.
 
+### Profit in
+
+On spot, **Profit in** chooses which coin you are left with as profit when the take profit fills. It comes after the take profit's own rows (its type and, for a trailing take profit, its distance), just before **Fix TP as % from entry order price**. The row shows the pair's two coins, the money coin first: **USDT | BTC** on BTC/USDT. It starts on the money coin, USDT. On Solana it starts on the coin the bot spends, the one in **Spend**, for a Manual entry and for a Signal that only buys or only sells. A webhook entry, or a Signal that both buys and sells, has no side until it enters, so it starts on the pair's money coin: USDC on GOOD/USDC and on USDC/GOOD alike, even where USDC is the coin the bot trades rather than the one its price is in.
+
+With the quote, the take profit sells everything the cycle holds and your profit is the USDT left over. With the coin, the take profit sells only enough BTC to give back what the cycle spent, fees included, at the take profit's price, and the BTC left over is your profit. Those coins are yours from that moment: the bot does not sell them again, count them in its position or close them, and a stop loss or Close pos. on stop leaves them.
+
+When the take profit would leave nothing over, the row says "Nothing left over to keep", the bot sells everything as with the quote, and you can still launch.
+
+On a selling cycle (a signal bot that sells on spot) the take profit is a buy back. With the coin, the buy back spends all the USDT the sale brought in, so you end with more BTC than you sold, and the extra BTC is your profit.
+
+The row shows only on spot with Take Profit on, never on futures and never for a stop loss. The choice is remembered for each pair on each exchange in this browser, for the DCA, Grid and order forms; Copy and Repeat carry the bot's own. While the coin is picked, **Reinvest** is greyed and off: there is no quote profit to grow the next cycle from, and its setting is kept for when you pick the quote again. You can change **Profit in** on a running bot in **Parameters**, and the resting take profit is sized again at once. [Running the bot](dca-running.md#profitability) shows the coins the bot kept under Realized PnL.
+
 ### Max distance from market price
 
 **Max distance from market price** shows how far the target would be from price after all averaging fills.
-
-> A Limit Take Profit works while goodcryptoX is off. Market and Trailing Take Profit, and Stop Loss, need goodcryptoX running. On spot, a Limit Take Profit must be canceled before Stop Loss sells, which can worsen the stop's fill price.
-
-On spot, with a Limit take-profit and a stop-loss both on, the form says **May cause sell price slippage**. The take-profit order holds your coins, so the stop-loss cancels it before selling. See [Spot stop-loss with a Limit take-profit](../trading/take-profit-stop-loss.md#spot-stop-loss-with-a-limit-take-profit) for the price and cancellation risks.
 
 ## Stop Loss
 
 <figure><img src="../pictures/dca/setup-5-stop-loss.webp" alt="The bot form, the arrow at the Stop Loss menu" width="300"><figcaption></figcaption></figure>
 
-**Stop Loss** — the percentage distance from the last planned averaging order, or entry when there are none. For a Buy ladder ending at 80, a 5% stop is 76. It closes the bot's position and cancels averaging orders and Take Profit. The menu also offers **Max loss, %**: the estimated loss if every planned order fills and the position closes at the stop price, fees included, as a percentage of the Investment. The line under the field shows the other one and the loss in money: under a distance, the Max loss; under Max loss, the distance. Choose the distance for where you want to exit, then review its estimated loss.
+**Stop Loss** — the percentage distance from the last planned averaging order, or entry when there are none. For a Buy ladder ending at 80, a 5% stop is 76. It closes the bot's position and cancels averaging orders and Take Profit. The menu also offers **Max loss, %**: the estimated loss if every planned order fills and the position closes at the stop price, fees included, as a percentage of the Investment. The line under the field shows the other one and the loss in money: under a distance, the Max loss; under Max loss, the distance. Choose the distance for where you want to exit, then review its estimated loss. A Max loss smaller than the loss already reached at the last averaging order puts the stop inside the ladder: the form says which averaging order the stop comes before, the bot never places that one or those after it, and **Launch** asks with **Launch anyway**.
 
 On a Sell ladder the stop sits above the last averaging order. The stop sends a Market order when triggered. Its distance from that last order is not your total loss percentage: the sizes and prices of the whole ladder determine the result. The expected-loss figure uses the current setup and assumes every averaging order fills.
+
+### Where Take Profit and Stop Loss rest
+
+On an exchange that can hold them, a small icon at the left of the **Take Profit** and **Stop Loss** fields shows where each one rests: the exchange's logo, or goodcryptoX's. Click it to choose; each choice has its explanation under it, as in the order form. The form remembers your last choice for each exchange, futures and spot apart, and shares it with the order form. A **Limit** Take Profit always rests on the exchange, so it has no icon. Where only goodcryptoX can run an exit as you set it (with **Reduce only** for take profit and stop loss off in Settings, on futures; or a stop loss beside a limit take profit on spot, where the take profit holds the coins), the icon shows goodcryptoX and the exchange's choice in its menu is greyed out, saying why in its own line ("Needs Reduce only on"). Copy and Repeat keep the bot's own choice.
+
+A stop loss on the exchange starts at the size of the bot's first fill. While goodcryptoX runs, the stop follows what the bot holds as more orders fill. If the bot holds 3 SOL and an averaging order adds 3 SOL while goodcryptoX is closed, the exchange stop still covers 3 SOL. If it fills before goodcryptoX comes back, goodcryptoX checks what the bot still holds and sells the remaining 3 SOL at market. The market price may be worse than the stop price.
+
+On a running bot, **Parameters** shows who holds each exit now. Protection starts after the entry fills. When a stop is due and its holder has yet to be confirmed, the icon shows your preferred holder and the row says protection is unconfirmed. If goodcryptoX takes over an exchange stop, the icon changes to goodcryptoX. The menu checks your saved choice. Pick a holder and press ✓. The icon follows the exit as it changes hands. When goodcryptoX starts trailing the take profit, it removes the stop loss. If you change the take profit so the exchange can no longer keep the stop loss beside it, the stop loss moves to goodcryptoX with that change. Programs and agents set it with `tpCustody` and `slCustody`.
+
+When moving a resting exit off the exchange, goodcryptoX waits for the exchange to confirm cancellation before taking over. A take-profit that is already trailing can move to goodcryptoX and keep trailing from its best price. At that point goodcryptoX cancels the remaining averaging orders and removes the stop loss. Moving an active trail to the exchange is refused. If the exit is waiting for repair, resolve the repair shown on the bot before changing who holds it.
 
 > Max loss is an estimate, not a guaranteed limit. It includes the fees on every order and on the stop, but not funding or credits. Gaps can make the loss larger, and on perpetuals liquidation can come first.
 
@@ -149,6 +169,8 @@ The chart draws the same ladder:
 
 <figure><img src="../pictures/dca/setup-10-chart-ladder.webp" alt="The Trade page while you set up the bot: the ladder on the chart" width="563"><figcaption></figcaption></figure>
 
+Before the entry fills, planned prices assume that it fills at the current market price. The actual fill can change the ladder.
+
 ## Repeating cycles
 
 Then choose what happens after a cycle:
@@ -160,6 +182,8 @@ Then choose what happens after a cycle:
 **Cooldown** — the wait before another cycle. Five minutes lets the bot wait after an exit before starting again.
 
 **Close pos. on stop** — on by default. Your Stop, an error or the end of a timed run also closes the position at market. Off leaves it yours to manage.
+
+Use the bot’s Close position action to close it yourself. This release has no built-in webhook URL for closing a bot position.
 
 ## Start time
 
@@ -177,13 +201,34 @@ Finally, check the funds:
 
 <figure><img src="../pictures/dca/setup-9-launch.webp" alt="The bot form with the liquidation warning, the arrow at Launch" width="430"><figcaption></figcaption></figure>
 
-**Max position** is what the bot holds after entry and all averaging orders fill. Each order's size rounds down to the step the exchange trades in. On coins that trade in coarse steps and orders sized as an amount of money, that moves the figures with the price. The figures show what would be sent at the price now; on those coins the tooltips of **Max position**, **Max loss** and **Approx. margin** add a line, "…–… depending on the price". On spot, **Funds needed** shows the coins or quote currency needed for the ladder. On perpetuals, check **Approx. margin** and **Est. liquidation** before launching; see [Margin and liquidation](dca.md#margin-and-liquidation). Check the warning against your intended stop and averaging range.
+**Max position** is what the bot holds after entry and all averaging orders fill. Each order's size rounds down to the step the exchange trades in. On coins that trade in coarse steps and orders sized as an amount of money, that moves the figures with the price. The figures show what would be sent at the price now; on those coins the tooltips of **Max position**, **Max loss** and **Approx. margin** add a line, "This can be anywhere from … to …, depending on the price the cycle starts at". On spot, **Funds needed** shows the coins or quote currency needed for the ladder. On perpetuals, check **Approx. margin** and **Est. liquidation** before launching; see [Margin and liquidation](dca.md#margin-and-liquidation). Check the warning against your intended stop and averaging range.
 
 Add a **Bot name** and **Note** if you like. Review the description under **Launch**, then launch. **Launch** asks once more and shows that description; press **Launch** in it to start the bot, or **Back** to leave the form as it is. Tick **Don't ask again** to skip the question; the switch **Launching a bot** in Settings brings it back. A trading warning asks with **Launch anyway** instead, and no second question follows. Check the named issue first, since the exchange may refuse the order.
 
 <figure><img src="../pictures/dca/setup-11-running-message.webp" alt="The message after Launch, the arrow at Details" width="300"><figcaption></figcaption></figure>
 
-Open **Details** or find the bot in **Bots**. Check the position and working orders there before leaving the bot to trade. A delayed start waits for its time; Signal then waits for its conditions. If you have no answer after Launch, check **Bots** before trying again. Continue with [Running the bot](dca-running.md).
+Open **Details** or find the bot in **Bots**. Check the position and working orders there before leaving the bot to trade. A delayed start waits for its time; Signal then waits for its conditions. If goodcryptoX can't confirm a launch, **Launch** waits until it finds out, after a reload and in another tab too; then the bot is running, or the message says "Not sent. Try again". Continue with [Running the bot](dca-running.md).
+
+## On a Solana wallet
+
+At the top of the form two cards, **Spend** and **Get**, show the coin the bot spends and the coin it gets, each with your balance inside it; press a coin to pick another one, as in the Grid form. The round switch between them turns the entry side, as **Entry side** does on any spot pair (a Signal entry keeps its **Entry mode**, and the switch turns that): with the quote coin in **Spend** the bot buys the coin and sells it higher; switched, it sells coins you already hold, sells more as the price rises and buys them back lower. The settings fold under the form reads **Settings** with its line, as the swap order form's does. Every percentage is of the coin's price in the quote coin, the price at the top of the page, and **Profit in** chooses whether your profit is the money left over or more of the coin. A bot you made on an earlier version by spending a coin and getting USDC keeps running as you set it, and Copy makes the same bot. On USDC/GOOD (USDC priced in GOOD), a Buy shows Spend GOOD and Get USDC, and a Sell on GOOD/USDC shows the same cards; the switch keeps the pair and its price basis. On USDC/GOOD the bot trades USDC priced in GOOD: its percentages count on that price, the other way up from the one at the top of the page. A 5% step is then 5.26% on the price you see, a 50% step is 100%, and a 50% take profit is 33.3% down.
+
+Choose your Solana wallet in the same DCA form. The entry defaults to **Market**. **Stop Market** waits at your trigger price; **Trailing Stop** follows the price and enters on the rebound. An amount in the coin you receive is an estimate: the swap spends the input calculated for that preparation, and the bot counts the tokens actually received.
+
+On coins that show a market cap, you can start a cycle at a market cap. Choose **Stop Market** as the entry, pick **Market cap, USD** in the **Trigger**'s unit menu (or on the chart's **Price | Market cap**; the closed menu then reads **M cap**) and type the market cap, such as 50k or 2M; the price it equals now is shown under it. The entry fires when the coin's market cap crosses that figure; if coins are burnt or minted while it waits, the price it fires at moves with them. On a pair paid in SOL or another coin, the market cap is worked from the coin's price in dollars, so a move of SOL alone can start the entry. If the coin has no dollar price yet, you can still launch: the bot shows **Waiting for a price** and starts as soon as one arrives. Averaging, take profit and stop loss stay price percentages. Pick a price unit in the menu to use it again. Switch the chart back to **Price** to return to the unit you used before. A turned price reads **When 1 USDC is worth** on BONK / USDC.
+
+Averaging levels are local Stop Market swaps, armed one at a time: the next eligible level after the previous one fills or fails. The form has no **On exchange** row here, since nothing rests on the exchange. A bot made earlier with **All at once** keeps it: it arms all levels, and does not buy or sell them all at launch.
+
+When you press **Launch**, the form checks that the bot can carry out its plan: your wallet covers the entry and every averaging order, the whole ladder can be bought in one swap without moving the price more than 10%, and you hold the SOL for one full cycle's network fees. The check takes a few seconds at most. Each part that fails is a warning, and **Launch anyway** still starts the bot. When either coin charges a transfer tax on every buy and sell (Token-2022), a short line in that coin's box at the top of the form says the tax ("3% buy/sell tax"), and a warning line under **Launch** shows the rate and any scheduled change in full. Your take profit, stop loss and averaging orders still trigger at the market price you set: the tax is a cost in the bot's P&L, so a take profit of +3% on a 3% coin can close at a small loss. Max loss and Profit in count the tax, and a stop set by Max loss sits where the loss after the tax is what you typed; when the tax alone costs more than that, the stop sits where it would on a coin with no tax and Max loss shows the larger loss. If a coin's transfer tax changed while you were setting up the bot, **Launch** stops and says "{coin}'s tax changed: check and launch again" so you can review the updated numbers before launching. Keep native SOL in the wallet for network fees or see [how SOL top-ups work](../venues/solana.md#sol-for-network-fees). A source price reaching a level asks for a quote for that order's amount. Until the quote confirms, the bot keeps waiting and activity says **Waiting for a better price**. A rejected quote consumes no averaging level.
+
+Take profit offers **Market** and **Trailing**. A trailing take-profit follows confirmed trade quotes at its own amount, so a chart spike alone cannot raise its mark. Every stop loss goes through at any price impact, whichever way it trades, and so does a Stop that sells; entries, averaging and take profits keep price protection (10% by default). A definitive transaction refusal follows the bot's usual failure and repair flow. A selling bot's buy back spends USDC, so the swap can bring slightly fewer coins than the bot sold; the bot then buys the rest with one more small swap, at one more network fee. A rest too small to swap is left, and the cycle ends. An averaging order the wallet cannot pay for is refused once and joins the bot's failed orders; the bot goes on, and **Fix failed** tries it again.
+
+**Max slippage**, **Broadcast mode**, and the relevant priority fee or Jito tip sit in one closed fold above Funds needed; its line shows their values ("15% slippage · Priority: auto", or "15% slippage · Jito: 0.001 SOL"), as an order's Settings line does. Each is the same two-part switch as in Trading settings (**Auto | 15%**, **Priority | Jito**, **Auto | 0.01 SOL**). Each row follows the **Solana swap defaults** card in Trading settings until you change it for this bot; choosing the card's value again makes the row follow the card. Fallback routing and Price protection are set in the card only. A running bot's **Parameters** show the same fold under **Trading**; its pencil changes the three rows. The next unsent swap reads current settings, including after Modify or restart. A signed transaction keeps its settings. Limit, Post only, leverage and margin controls do not apply. Copying an incompatible template names the fields to change before it can launch.
+
+Profit uses net swap amounts and counts each wallet-paid network fee once. Fees already included in the amounts are informational. Rent is neither profit nor Invested. Max planned includes the ladder; Max reached and Average count proven holdings, excluding waiting local levels and pending input. Unpriced costs retain their original coin and amount, and profit is marked approximate until valuation evidence is available.
+## A Solana entry either way up
+
+On a Solana pair the Stop Market entry's trigger can be typed the other way up from its unit menu ("When 1 USDC is worth 800 GOOD"). The bot keeps the figure as you typed it, and every cycle's entry waits at the price it stands for.
 
 ## Questions
 
@@ -197,8 +242,12 @@ Yes: with **Signal**, it waits for your **Start when** conditions from TA rating
 
 ### Does the bot work while goodcryptoX is off?
 
-A Limit Take Profit works while goodcryptoX is off. Market and Trailing Take Profit, and Stop Loss, need goodcryptoX running.
+A Limit Take Profit works while goodcryptoX is off. Market and Trailing Take Profit, and Stop Loss, need goodcryptoX running unless they rest on the exchange ([Where Take Profit and Stop Loss rest](#where-take-profit-and-stop-loss-rest)).
+
+A take profit or stop loss on the exchange can fire while goodcryptoX is closed. Keep goodcryptoX running for it to follow what the bot holds. Say that bot's stop is for 3 SOL. An averaging order fills while goodcryptoX is off, taking the bot to 6 SOL. If the stop then fills, it sells 3 SOL and ends the cycle. When goodcryptoX starts again, the bot sends one market order for the remaining 3 SOL.
 
 ### Can the bot repeat after Take Profit?
 
 Yes: **Repeat after** chooses **TP** and **SL** separately, and **Cooldown** sets the wait before the next cycle.
+
+Settings › Alerts › Bot defaults sets the alerts every new DCA bot starts with: Stops, TP/SL and Entry and averaging orders from the selected level. Change the bot’s own alerts in its form or details. Grid keeps its separate defaults.

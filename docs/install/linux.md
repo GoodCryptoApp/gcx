@@ -39,9 +39,9 @@ The secret that unlocks your API wallet keys is kept in your desktop's keyring (
 
 ## Add a phone or another computer
 
-Your phone and your other computers connect from Settings › Devices › **Add a device** ([Phone access](../phone.md)).
+Your phone and your other computers connect from Settings › General › Devices › **Add a device** ([Phone access](../phone.md)).
 
-At home, turn on **Connect directly at home** in **Settings › Devices**, then open its link on your other devices; it starts **Off**. If your firewall asks whether goodcryptoX may accept connections, allow it. On a machine without a screen, run `gcx network on` in its terminal. [Your home network](#your-home-network) walks you through it.
+At home, turn on **Connect directly at home** in **Settings › General › Devices**, then open its link on your other devices; it starts **Off**. If your firewall asks whether goodcryptoX may accept connections, allow it. On a machine without a screen, run `gcx network on` in its terminal. [Your home network](#your-home-network) walks you through it.
 
 ## Stop, update, remove
 

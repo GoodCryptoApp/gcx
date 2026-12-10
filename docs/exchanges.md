@@ -33,6 +33,10 @@ On Bybit, change leverage and supported contracts’ hedge mode in goodcryptoX. 
 
 Trades you place outside goodcryptoX pay us no fee. A [referral code](referral-program.md) lowers goodcryptoX’s fee on your trades.
 
+## Solana
+
+On Solana, connect your own [trading wallet](panel/solana-wallets.md) to swap tokens by hand or with DCA and Grid bots. The wallet pays the network fee in SOL. The goodcryptoX swap fee comes from the trade. See [Connect Solana](venues/solana.md#our-fee) for the fee and [Trading credits](credits.md) for trading on Binance and Bybit.
+
 ## Is my IP address fixed?
 
 Exchanges see the IP address of the computer running goodcryptoX. A fixed IP address is one that stays the same for months, so a key tied to it keeps working. Some keys, like the ones Binance makes (Sign in with Binance and System-generated API keys), trade only from IP addresses you whitelist, so it matters whether that address stays the same. goodcryptoX shows the address it read and asks if it is fixed. If you can't tell, here is how to check:
@@ -41,18 +45,18 @@ Exchanges see the IP address of the computer running goodcryptoX. A fixed IP add
 * **At home,** most lines change their address from time to time, for example when the router restarts. Some providers sell a fixed address (a static IP) as an extra.
 * **On a laptop,** the address changes with the network.
 * **By asking.** Your internet provider or hosting company can tell you if the address is fixed, and sells one if it is not.
-* **By looking.** Open the exchange's page in Settings › Exchanges and note the address on the question. Look again in a few days, and after the machine restarts. If it never changes, it is probably fixed.
+* **By looking.** Open the exchange's page in Settings › Accounts and note the address on the question. Look again in a few days, and after the machine restarts. If it never changes, it is probably fixed.
 * **With a proxy,** exchanges see the proxy's address. It is fixed if your proxy provider keeps it; ask them.
 
 **Yes:** whitelist the fixed IP address for the key. **No** or **Not sure:** choose a key that works without a whitelisted address; the form tells you whether it expires.
 
-**If the address changes later,** a key tied to it stops trading until the new address is whitelisted. The account's card in Settings › Exchanges shows the new address with **Copy**. On Binance, open **API Management**, edit the key's trusted IPs and add it, or press **Replace API key** and connect again.
+**If the address changes later,** a key tied to it stops trading until the new address is whitelisted. The account's card in Settings › Accounts shows the new address with **Copy**. On Binance, open **API Management**, edit the key's trusted IPs and add it, or press **Replace API key** and connect again.
 
 ## Removing an account
 
-In **Settings › Exchanges**, open the account's removal dialog. Removing it stops goodcryptoX from following or trading that account. It leaves positions and orders resting on the exchange as they are; stops watched by goodcryptoX end and its bots stop. The dialog says what is open on the account: its running bots, its open orders and its open positions. Check it before removing it. Other connected accounts keep their own records.
+In **Settings › Accounts**, open the account's removal dialog. Removing it stops goodcryptoX from following or trading that account. It leaves positions and orders resting on the exchange as they are; stops watched by goodcryptoX end and its bots stop. The dialog says what is open on the account: its running bots, its open orders and its open positions. Check it before removing it. Other connected accounts keep their own records.
 
-**Keep trading history** decides what stays on this computer. Ticked, the removed account's orders and bots remain available for reference, without trading actions. Unticked, every order, trade, bot and note of that account is erased permanently; goodcryptoX restarts to do it. This cannot be undone.
+**Keep account history** decides what stays on this computer. Ticked, the removed account's balance history stays in the Dashboard's history and its orders and bots remain available for reference, without trading actions. Unticked, every balance, order, trade, bot and note of that account is erased permanently; goodcryptoX restarts to do it. This cannot be undone.
 
 Where an API wallet is used, **Also remove the API wallet** is a separate choice. Unticked, that wallet stays approved on the named exchange until it expires or you remove it there. Ticked, your wallet asks you to revoke it. If other accounts share that approval, the dialog says they stop trading: revoking the shared API wallet also takes away their ability to trade with it. Removing one account and revoking a shared trading key are different actions.
 
@@ -62,7 +66,7 @@ Where each account has its own API key, as on Binance, there is no shared approv
 
 ### Which exchanges does goodcryptoX support?
 
-Hyperliquid, Binance, Bybit and Bybit EU. See the table above for each exchange’s markets and accounts.
+Hyperliquid, Binance, Bybit and Bybit EU. See the table above for their markets and accounts. You can also trade on [Solana](venues/solana.md) with a wallet.
 
 ### What does goodcryptoX cost on each exchange?
 

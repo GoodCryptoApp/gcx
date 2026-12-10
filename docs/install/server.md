@@ -146,11 +146,11 @@ curl -fsSLo compose.yaml https://github.com/GoodCryptoApp/gcx/releases/latest/do
 
 <figure><img src="../pictures/install/hostinger/22-logs-link.webp" alt="The Logs tab at the first start, the arrow at the link" width="563"><figcaption></figcaption></figure>
 
-**17. Open it.** Paste the link into the browser on your computer and create a passkey with Touch ID, Face ID or your computer's own unlock. goodcryptoX opens at my.goodcrypto.app, and from now on that address is the way in on this device. A passkey saved in iCloud or Google works on your other devices in the same account; any other device is added from Settings › Devices › **Add a device**. Your phone comes next, from the panel: Settings › Devices › **Add a device** shows a QR code that scans ([Add a phone or another computer](#add-a-phone-or-another-computer)).
+**17. Open it.** Paste the link into the browser on your computer and create a passkey with your face, fingerprint or screen lock. goodcryptoX opens at my.goodcrypto.app, and from now on that address is the way in on this device. A passkey that a password manager syncs works on your other devices; any other device is added from Settings › General › Devices › **Add a device**. Your phone comes next, from the panel: Settings › General › Devices › **Add a device** shows a QR code that scans ([Add a phone or another computer](#add-a-phone-or-another-computer)).
 
 The link works once: it dies the moment a device uses it. It also expires after 10 minutes; for a fresh one, press **Restart** in the row's menu. If my.goodcrypto.app says Offline since, the link's 10 minutes have passed and no device is paired yet: get a fresh link and open it within 10 minutes. The link is a key: never share it or paste it anywhere else.
 
-The same device opens the panel from its bookmark or home-screen icon and signs in with Face ID or Touch ID, no link, no code. That is the passkey the pairing created. **Set up goodcryptoX** on the Dashboard walks you through the rest: your exchange accounts, then your Telegram bot.
+The same device opens the panel from its bookmark or home-screen icon and signs in with your face, fingerprint or screen lock, no link, no code. That is the passkey the pairing created. **Set up goodcryptoX** on the Dashboard walks you through the rest: your exchange accounts, then your Telegram bot.
 
 <details>
 <summary>What my.goodcrypto.app relies on</summary>
@@ -178,13 +178,13 @@ Answer `yes` the first time, then enter the server's password (on Hostinger, the
 
 Once your phone is added, no computer is needed: you can run everything from it.
 
-A new phone or computer is added from a device that is already in: Settings › Devices › **Add a device** ([Phone access](../phone.md)).
+A new phone or computer is added from a device that is already in: Settings › General › Devices › **Add a device** ([Phone access](../phone.md)).
 
 Every device lost is the only case that goes back to the server: on Hostinger, **Terminal** on the `gcx` row, then `gcx pair` for a fresh link (elsewhere `docker exec gcx gcx pair`). That is the recovery; no e-mail reset, since there is no account with us.
 
 ## On your own network
 
-For a server that sits at home, goodcryptoX can also open from your laptop or phone with no relay: turn on **Connect directly at home** in Settings › Devices, or run `gcx network on` in the container's Terminal (`docker exec gcx gcx network on` elsewhere). It is off until you turn it on. The compose file above needs no change: it uses the machine's own network, so turning the switch on makes the port answer on the machine's addresses and nothing else changes; a firewall in front of the server must let that port through. For no contact with our relay at all, set `GCX_PHONE_RELAY: ""` on the `gcx` service before its first start. The steps, and what to do when a device is lost, are in [Your home network](#your-home-network).
+For a server that sits at home, goodcryptoX can also open from your laptop or phone with no relay: turn on **Connect directly at home** in Settings › General › Devices, or run `gcx network on` in the container's Terminal (`docker exec gcx gcx network on` elsewhere). It is off until you turn it on. The compose file above needs no change: it uses the machine's own network, so turning the switch on makes the port answer on the machine's addresses and nothing else changes; a firewall in front of the server must let that port through. For no contact with our relay at all, set `GCX_PHONE_RELAY: ""` on the `gcx` service before its first start. The steps, and what to do when a device is lost, are in [Your home network](#your-home-network).
 
 A rented server is not a home network: its addresses face the internet. Keep the switch off there and use the relay or the tunnel.
 

@@ -15,9 +15,11 @@ On **Trade**, open **Bots** under the chart and choose **DCA**:
 | Status dot and **Time** | Point at the dot for status. Time is creation while active, ending when done. |
 | **Instrument** | Pair and account. |
 | **Bot** | Your name for the DCA bot. |
-| **Progress** | **avg 2/8** means two of eight averaging orders filled; **cycle 3** is the current cycle. Failed orders appear in red. |
+| **Progress** | **avg 2/8**: the deepest averaging order filled so far is the 2nd of 8. An order too small to send keeps its number, so with the first two not sent and the next five filled it reads **avg 7/10**. **cycle 3** is the current cycle. Failed orders appear in red. Between cycles (in the cooldown, or while the bot waits for its next signal) it shows the next cycle: after cycle 18 it reads **avg 0/10 · cycle 19**. |
 | **Position** | Coin amount and dollar value. |
 | **R · U · APR** | Realized PnL, unrealized PnL and yearly rate so far. |
+
+**Progress** sorts by the share of averaging orders shown as filled; at the same share, the bot with more filled comes first. Descending puts the largest share first and bots with no averaging orders last; ascending puts them first. A failed-order count has no effect on the sort.
 
 Click a heading to sort, or a row for details. A bot's row has **Stop** while it runs and **Copy** once it has stopped, then **Chart**; **Copy** fills the form with this bot's settings. **Stop all** stops the running bots the filtered list shows, after confirmation, and says how many stopped and how many are stopping. A bot whose order's cancel the exchange never answered reads "An order of this bot needs a decision" while it stops: **Retry** on its item sends that cancel again; **Refresh** on the order's details asks the exchange about it. A bot still stopping, or still launching with a market entry, 5 minutes after it began sends you one message and shows in Needs attention: **Refresh** on its close order asks the exchange; a launch has **Stop** beside it.
 
@@ -29,10 +31,11 @@ The details open in the right column, from the top down.
 
 <figure><img src="../pictures/dca/running-2-header.webp" alt="The bot's details, the arrow at Chart" width="300"><figcaption></figcaption></figure>
 
-The header names the account, pair and bot, with status, cycle, position and total PnL. Use **+ Add a name** or **+ Add a note** to help identify it. Next to the bot's status, a red count such as **3 errors** tells you how many averaging orders failed.
+The header names the account, pair and bot, with status, cycle, position and total PnL. On a coin that taxes every buy and sell, a short line under the account and pair says so ("3% buy/sell tax"). Point at it to read it in full. To name the bot or add a note, press the pencil beside its title: the name and the note open together, with one Save. A note you have already written also has its own pencil at its end. Next to the bot's status, a red count such as **3 errors** tells you how many averaging orders failed.
 
 - **Stop** cancels all the bot's orders, including Take Profit and Stop Loss. With **Close pos. on stop** on, it also closes the position; otherwise you keep it.
 - **Close pos.** closes at market and ends the cycle. Another cycle needs **Repeat after** with **TP** selected, subject to Run, cooldown and entry conditions.
+- **Close** at the right end of **Unrealized PnL** in Profitability does the same while the bot holds a position. Where the row is narrow it shows only its cross; where not even the cross fits beside the figure, use **Close pos.** above.
 - **Chart** shows the bot on the chart.
 - **Fix failed** sends every failed averaging order again at its price. The wrench on a failed order's row sends just that order.
 - **Start now** starts a scheduled bot's entry process immediately.
@@ -44,15 +47,17 @@ The header names the account, pair and bot, with status, cycle, position and tot
 
 Open **Parameters** to edit settings. Confirm with ✓ or Enter; × or Escape cancels.
 
-**Reinvest**, the signals in **Entry condition**, **Close pos. on stop**, **Repeat after**, **Cooldown**, **TP from**, **Run**, **finish the cycle** and **Only this bot trades this pair** apply at once. Reinvest affects the next cycle's order sizes. Signal changes apply while the bot waits for an entry; this cycle's orders stay as they are. **Avg orders post only** applies at once, from the next averaging order the bot sends. Other changes apply next cycle while one is open. For example, changing Entry size from 100 to 150 leaves this cycle's entry unchanged. The next cycle's value appears below the current one; enter the current value again to cancel the change. See [Features & setup](dca-setup.md) for field meanings.
+**Reinvest**, **Profit in**, the signals in **Entry condition**, **Close pos. on stop**, **Repeat after**, **Cooldown**, **TP from**, **Run**, **finish the cycle** and **Only this bot trades this pair** apply at once. Reinvest affects the next cycle's order sizes. Signal changes apply while the bot waits for an entry; this cycle's orders stay as they are. **Avg orders post only** applies at once, from the next averaging order the bot sends. Save changes the take-profit and the stop-loss for this cycle and later cycles. Switching an exit off removes it; switching it back on places it again. A take-profit that has started trailing keeps the best price it has reached and trails at the new distance. On a trailing take-profit on the exchange, changing the distance replaces the exchange order: the new order starts trailing when the exchange places it. A new Trailing start saved while the take-profit trails applies from the next cycle. **Max loss** moves only the stop-loss. Its price uses the open position and the averaging orders that can fill before the stop; those orders stay as they are, and the ones this cycle left out stay out until the next cycle. After **Move to BE**, saving a new take-profit percentage, type or trailing distance replaces the break-even price: this cycle's take profit moves to the new setting. Other changes apply next cycle while one is open. For example, changing Entry size from 100 to 150 leaves this cycle's entry unchanged. The next cycle's value appears below the current one; enter the current value again to cancel the change. On a Solana swap pair, saving changes to the entry, ladder or swap settings checks funds, swap price impact across the ladder and SOL network fees first just as Launch does; if anything warns, the warning appears on the row and **Save anyway** applies the change. See [Features & setup](dca-setup.md) for field meanings.
 
-**BE** on the **Take Profit** line (**Move to breakeven**) sets this cycle's take profit at a price that covers the position's cost and the fees paid so far, not the closing fee. With the take profit off, it adds one there. Later averaging orders don't move it.
+**Move to BE** on the **Take Profit** line (**→BE** where the line is narrow) sets this cycle's take profit at a price that covers the position's cost and the fees paid so far, not the closing fee. With the take profit off, it adds one there. Later averaging orders don't move it.
 
 For a bot set up with Max loss, % before 3.2.1, the percentage now refers to the Investment: 20% of margin at 10x is shown as 2%. The stop price stays the same.
 
-A bot launched before 3.2.1 sends the orders it had held back for the exchange's minimum as soon as it runs on 3.2.1.
+A bot launched before 3.2.1 sends the orders it had held back for the exchange's minimum when it first runs on 3.2.1 or later.
 
 A stopped bot allows only its name and note to change. Use Copy to prepare another trading plan.
+
+On a futures bot, **Reduce-only on TP / SL** under the Stop Loss says whether its take profit and stop loss are sent reduce-only. It is set when the bot starts, from Settings or by the program that made the bot, and it doesn't change while the bot runs.
 
 ### Orders list
 
@@ -60,11 +65,15 @@ A stopped bot allows only its name and note to change. Use Copy to prepare anoth
 
 This is the planned ladder for the selected cycle: entry, averaging orders, Stop Loss and Take Profit, with size, value, distance and price. Failed orders are red; an order too small to send at all is grey. Use it to check which averaging levels remain before your stop.
 
+On Solana, a swap that lands with some output shows **Filled**, even if it used less input than planned. The bot counts the actual spend and receipt. There is no resting remainder. After an averaging swap lands this way, the bot can move on to the next eligible averaging level.
+
+Before the entry fills, planned prices assume that it fills at the current market price. The actual fill can change the ladder.
+
 ### Profitability
 
 <figure><img src="../pictures/dca/running-5-profitability.webp" alt="Profitability with Realized PnL opened, the arrow at its chevron" width="300"><figcaption></figcaption></figure>
 
-**Total PnL** combines **Realized PnL** and **Unreal. PnL**: +20 realized and −30 unrealized means −10 total, before closing fees. Open Realized PnL to see trading result, exchange fees, platform fees and funding. Unrealized values the open position at the last traded price.
+**Total PnL** combines **Realized PnL** and **Unreal. PnL**: 20 realized and −30 unrealized means −10 total, before closing fees. Open Realized PnL to see trading result, exchange fees, platform fees and funding. Unrealized values the open position at the last traded price. With [Profit in](dca-setup.md#profit-in) on the coin, Realized PnL reads in the quote with the kept coins at their value when they were kept, and one row under Realized PnL, for example **BTC kept**, shows the coins with that value in brackets: "0.0890 BTC (9.30 USDT)". With nothing kept there is no row. The coins are yours: later changes in their value belong to your balance, not to the bot.
 
 **Invested** is the bot's investment; **Own funds**, on perpetuals, is what the bot needs from your account to reach its stop loss, the figure **Approx. margin** showed on the form. Choose a base:
 
@@ -92,7 +101,9 @@ When a cycle was sized with Reinvest, **incl. … reinvested** shows profit incl
 
 <figure><img src="../pictures/dca/running-7-progress-activity.webp" alt="Progress and the cycle's orders, the arrow at the next-cycle arrow" width="430"><figcaption></figcaption></figure>
 
-**Progress** shows the cycle and runtime. Use the cycle arrows to review another cycle's orders. Click an order for its fills, fees and times; **Show more** opens more activity. **Show funding** includes funding payments. Liquidation and auto-deleveraging appear as **Liquidation** and **ADL** in red. An open order of a stopped or errored bot offers **Cancel**; Cancel all leaves bot orders alone.
+**Progress** shows the cycle and runtime; between cycles, the next cycle's number. Use the cycle arrows to review another cycle's orders. The order that ended a cycle is the top row of its list, with the cycle's PnL: **Take Profit**, **Stop Loss**, or **Exit** when you closed the position with **Close pos.** or **Close pos. on stop** closed it (each followed by Sell, or Buy on a short). The orders still open or waiting come first, the lowest price first; then the ones that ended, newest first, the averaging orders among them by level, the highest first. The name of an order that is open or waiting is in its side's colour; once it has ended, or reads **Error**, it is not. An averaging order the bot hasn't placed yet reads **Waiting** at its price; click it to see its size, its value and its price. An averaging order too small to send stays in the list, grey, as **Not sent**; hover over or tap the word to see why. Click an order for its fills, fees and times; **Show more** opens more activity. **Show funding** includes funding payments. Liquidation and auto-deleveraging appear as **Liquidation** and **ADL** in red. An open order of a stopped or errored bot offers **Cancel**; Cancel all leaves bot orders alone.
+
+If both the take-profit and stop-loss fill, the cycle uses the take-profit repeat setting when the take-profit filled in full; when it filled only in part and the stop-loss ended the cycle, it uses the stop-loss repeat setting. The bot waits for both exits to settle, then buys back what they sold beyond its position (sells back for a short). Look for **Put back** in the cycle’s orders. On futures that order goes without reduce-only, whatever the bot’s reduce-only setting, so it can buy the excess back: it is the one order of the bot that can open or add to a position. The exchange can still refuse it, and it can fill only in part. A late trade can leave more to put back. The bot settles that amount before starting another cycle. A trade the bot hears of only after you stop it, after its next cycle has begun, or after you choose **Leave the exchange position as it is**, is reported to you and not bought back. So is a trade of one exit beyond the bot's position when the other exit never trades. The fee of the put-back order counts in the cycle’s fees, and the bot does not buy it again; so does the fee of an exit that sells and pays its fee in the coin it sells. Any amount the bot can no longer put back appears under **Needs your attention**. After you stop the bot, that item can still go down if the exchange reports a late trade of the put-back order.
 
 On Hyperliquid spot, while you have other orders on the same coin, the bot places its limit orders as post-only, so one your balance doesn't cover is refused instead of canceling your other orders. One that would fill at once, and a market entry, go after goodcryptoX checks your balance. Its stop-loss goes as it is.
 
@@ -106,9 +117,17 @@ Choose **Stop/error**, **TP/SL** and **Entry/avg orders** in Notifications; From
 
 **Needs repair** names the problem and offers actions such as **Retry**, **Close position** or **Stop bot**. The bot takes no new risk while existing exits keep working. Read what each choice will do before confirming.
 
+**An averaging order that was not placed** shows **Error** in the cycle's orders, with **Retry** and **Close position** on its row. The bot keeps running: its other averaging orders and its exits carry on.
+
+**Ends this cycle.** An exit has already sold the whole position, so there is nothing left to close. Retry ends the cycle and the bot carries on.
+
+If you cancel a bot exit on the exchange, the bot asks what to do. Review the orders listed before you choose **Retry**. It sends every stuck order on that bot again.
+
 With Only this bot trades on, an unexpected position difference may need a decision: **Exchange is right** accepts the exchange position; **Bot is right** keeps the bot's count. A notice about other resting orders offers **Accept** or **Stop bot**; the bot keeps running meanwhile.
 
 A failed averaging order does not stop the bot. Its row says **Error**; open it to see why, and press **Retry** to send it again. [When an order fails](../trading/order-errors.md) explains each refusal. When the bot ends, **Copy** prepares another.
+
+On Solana, a swap that lands with zero output shows **Error**. Check the actual spend and receipt on the order before trying again. An entry that spent funds but received nothing waits for repair. If a transaction's result is still unknown, use **Refresh** and then read the order again before retrying. [When a trade's answer is lost](../trading/lost-answer.md)
 
 ### Accepting the exchange position
 
@@ -128,7 +147,13 @@ When your other orders hold the coins the bot needs to sell, **Cancel that order
 
 **Make the exchange match the bot** cancels every other order resting on the coin in this account, your own included, and buys or sells at market to restore the position the bot counts. Before confirming, read the side, size, target position, approximate cost, maximum cost and estimated fee. Only the fee affects the bot's profit; the repair trade does not become strategy profit.
 
+Where there is no orderbook, as on Solana, the cost is worked out from the current price and has no maximum: the swap spends a set amount, so what can change is how much you receive. The fee shown is goodcryptoX's fee on the swap.
+
 A thin-orderbook warning means the price may move more than 25%. The cost is an estimate, not a promised fill. This choice changes the account, so it can affect trading outside this bot too.
+
+## Two bots on one Solana wallet
+
+On a shared Solana wallet, each bot owns its swaps and actual net inventory. If 100 USDC buys 10 CAT with a 0.03 CAT output fee, the bot holds and can close 9.97 CAT; its average is 100 / 9.97. That fee is shown in Fees and is already included in the received amount. Network fees, priority fees and tips belong to the bot that sent the swap. Wallet top-ups and returned rent stay with the wallet; rent is principal, not trading profit. If the wallet has no SOL and nothing else to buy it with, the bot first sells a little of the coin it's selling for SOL. That shows in the bot's **Exchange fees**, and its sell is that much smaller. Stopping one bot closes only its own share when Close position on stop is selected; the other bot continues.
 
 ## Questions
 
@@ -143,6 +168,10 @@ Yes: open **Parameters** and edit a setting. Some apply at once; the others appl
 ### What if an averaging order fails?
 
 The bot keeps running, and a failed averaging order doesn't go into **Needs your attention**: the Bots list counts it. **Fix failed** sends failed averaging orders again at their prices; the wrench on a failed row, or **Retry** when you open it, sends just that one. You get one Telegram message while averaging orders remain failed. A later refusal after you send them again can send another message, as can a refusal in a new cycle. Immediate retry failures are shown in the bot.
+
+A failed averaging order never holds the ones after it: where the bot keeps one averaging order out at a time (a swap on Solana), the next one is placed as soon as this one fails, as if it had filled, and waits for its own price. On Solana, goodcryptoX automatically resends an averaging order that the exchange never received while its price still holds. Its row says **Error** meanwhile. **Fix failed** or **Retry** sends it at once.
+
+An averaging order also fails when the exchange cancels it by itself, for example for lack of free margin. What filled before the cancel stays in the position. **Fix failed** places only the rest. The message says how much the exchange canceled and why. If a complete fill message is still waiting, it can go with the cancel. If trades are missing, the cancel comes first. The fill message follows when the remaining trades arrive. The order's card reads **Canceled** and shows the exchange's reason when known. If nothing filled, the canceled order stays in Activity while you can retry it. If your bot invests a percentage of the account, changing leverage before you press **Fix failed** recalculates how much is left to place. If nothing is left, **Fix failed** isn't offered for that order.
 
 If an averaging order was refused because it was post only and would have filled at once, turn off **Avg orders post only** in **Parameters** and press **Fix failed**. The change applies to the next order the bot sends; orders already on the exchange stay as they are.
 

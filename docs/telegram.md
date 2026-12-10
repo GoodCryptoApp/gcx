@@ -61,7 +61,12 @@ This opens your browser, rather than the goodcryptoX icon saved on your home scr
 
 ## Order alerts and bot defaults
 
-In **Settings › Alerts**, choose which routine order events reach Telegram. **Orders placed outside goodcryptoX** includes orders placed in the exchange's app or through another trading tool, rather than through this goodcryptoX.
+In **Settings › Alerts**, **Orders** chooses which routine order events reach Telegram across all connected accounts and wallets, including wallets you track:
+
+- **Orders from goodcryptoX**: fills and triggers for orders placed in goodcryptoX.
+- **External orders**: orders and swaps placed in the exchange's app or through another trading tool, rather than through this goodcryptoX.
+
+Under **Transfers**, use **Incoming transfers and deposits** to choose which accounts alert you when money arrives. It starts at **All accounts**. Tick the accounts you want, including wallets you track. Clearing every account turns the alert off. While it is on, accounts you connect later start ticked. Withdrawals and outgoing transfers appear in transfer history without sending an alert. Open **Transfers** on the **Dashboard** to see several accounts’ transfer history together.
 
 **Bot defaults** are the alert choices every new bot starts with. Change an individual bot's alerts in its setup form or its details. Changing the defaults does not rewrite the notification choices of bots already running. Errors and problems needing your decision still arrive regardless of routine bot switches.
 
@@ -75,11 +80,14 @@ Under an alert about one of your bots or orders sit the buttons that fit it:
 - **A bot ended**: **Relaunch** starts a new one with its settings, and **Close position** if its position is still open.
 - **An order canceled on the exchange**: **Place again** places its unfilled remainder again; **Leave canceled** closes it in goodcryptoX. Other repairs and bots offer the answers that apply on their page. If you changed it on {venue}, the new order is already there.
 - **The hourly reminder**: its item's buttons, and **Silence** to stop the reminders.
+- **An agent's order proposal**: **Launch** places it as the agent proposed it; **Discard** throws it away and the message goes.
 
 Each button does what the same button in the panel does. Two switches in Settings › Alerts, under Telegram, both on at first:
 
 - **Shortcut buttons**: off, the alerts come without them.
 - **Confirm before acting**: a button first says what it is about to do, and acts only after you press **Confirm**.
+
+A button you tap while goodcryptoX is off, asleep or offline does nothing when it comes back: it asks you again.
 
 If someone else can use your phone or your Telegram, turn the shortcut buttons off.
 

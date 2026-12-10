@@ -1,9 +1,61 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/notify-api.schema.json",
-  "title": "Telegram routes",
-  "description": "The routes of Settings › Notifications › Telegram (decision 0009 slice B; docs/notifications/telegram.md), a signed-in person's only, never an access key's. All are additions to /api/v1.",
+  "title": "Notification API",
+  "description": "The scoped notices read and the personal routes of Settings › Notifications › Telegram (decision 0009 slice B).",
   "$defs": {
+    "notices": {
+      "description": "GET /api/v1/notices reads retained outbox evidence newest first by insertion. A key sees account notices within its account access and loss episodes for its own key. Without a cursor, the response is the caller's latest page. An empty array means no matching evidence on this page.",
+      "type": "object", "additionalProperties": false, "required": ["notices", "nextCursor"],
+      "properties": {
+        "notices": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/notice" } },
+        "nextCursor": { "type": ["string", "null"], "pattern": "^n1\\.[1-9][0-9]{0,15}$", "description": "Pass this value unchanged as cursor for the next page. Null means the last page, unless building is true. Omit cursor to start over, including after stored history is erased." },
+        "building": { "const": true, "description": "Notice history is still being indexed after an update, so this page is empty and not the last one. Send the same request again in a second: nextCursor is the cursor you sent, or null if you sent none." }
+      }
+    },
+    "notice": {
+      "description": "One retained outbox group. A newer fill can replace an earlier part in the same group. IDs are stable for the same retained group.",
+      "type": "object", "additionalProperties": false, "required": ["id", "queuedAt", "events", "delivery"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "queuedAt": { "type": "integer", "description": "First time this group was queued, in Unix milliseconds." },
+        "events": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/noticeEvent" } },
+        "delivery": { "$ref": "#/$defs/noticeDelivery" }
+      }
+    },
+    "noticeEvent": {
+      "type": "object", "additionalProperties": false, "required": ["templateId", "eventAt"],
+      "properties": {
+        "templateId": {
+          "description": "The stored notification template identifies the occurrence. The four loss templates identify daily, total, both, or unreadable loss.",
+          "enum": [
+            "bot.sol-required", "account.sol-low", "agent.loss-stop", "agent.loss-stop-total", "agent.loss-stop-both", "agent.loss-unsure",
+            "dca.avg-not-placed", "dca.avg-not-placed-min", "dca.avg-canceled", "dca.avg-part-canceled",
+            "dca.executed-safety", "dca.executed-safety-canceled", "dca.executed-enter", "dca.executed-tp",
+            "dca.executed-tp-coin", "dca.executed-sl", "dca.stopped.tp-coin", "dca.close-position", "grid.fill", "order.fill", "order.partial",
+            "dca.executed-enter-partial", "dca.executed-safety-partial", "dca.executed-tp-partial", "dca.executed-tp-coin-partial", "dca.executed-sl-partial",
+            "dca.close-position-partial", "grid.fill-partial"
+          ]
+        },
+        "eventAt": { "type": ["integer", "null"], "description": "Time of the retained occurrence in Unix milliseconds. Null if older evidence did not retain its time." },
+        "sourceId": { "type": "string", "description": "Account reference when it can be attributed." },
+        "orderId": { "type": "string", "description": "Order reference when known." },
+        "botId": { "type": "string", "description": "Bot reference for a bot occurrence." },
+        "keyId": { "type": "string", "description": "Access key reference for a key loss occurrence." }
+      }
+    },
+    "noticeDelivery": {
+      "type": "object", "additionalProperties": false, "required": ["state", "attempts", "releaseAt", "retryAt"],
+      "properties": {
+        "state": {
+          "enum": ["held", "pending", "retrying", "accepted", "unknown", "dropped"],
+          "description": "Held is a group retained with a release time, pending is queued, and retrying is waiting on a saved retry. Accepted means Telegram acknowledged the send. Unknown means the sender closed it without a recorded acknowledgement. Dropped means the outbox retired it or gave up."
+        },
+        "attempts": { "type": "integer", "minimum": 0, "description": "Send attempts marked in the outbox. Transient pauses may leave no mark." },
+        "releaseAt": { "type": "integer", "description": "Stored release time in Unix milliseconds. An open order's partial fills are grouped until one quiet minute or the order ends." },
+        "retryAt": { "type": ["integer", "null"], "description": "Saved backoff in Unix milliseconds, or null when there is no saved backoff." }
+      }
+    },
     "empty": {
       "description": "The body of POST /api/v1/notify/telegram/pair, /start, /recheck and /disconnect: nothing.",
       "type": "object", "additionalProperties": false
@@ -11,7 +63,7 @@
     "token": {
       "description": "POST /api/v1/notify/telegram/token: the token BotFather gave (d11 (b)). Telegram must accept it (getMe) before it is kept, in the file telegram.token in the data folder, readable by its owner only; it is never answered, logged or stored anywhere else.",
       "type": "object", "additionalProperties": false, "required": ["token"],
-      "properties": { "token": { "type": "string", "pattern": "^[0-9]{3,20}:[A-Za-z0-9_-]{30,64}$" } }
+      "properties": { "token": { "type": "string", "pattern": "^[\\x21\\x22\\x24\\x26-\\x2e\\x30-\\x3e\\x40-\\x5b\\x5d-\\x7e]{1,100}$", "description": "Any 1 to 100 printable characters with no space and none of # % / ? \\\\ (the token goes into Telegram's path); Telegram's getMe is the check. The form warns on another shape than BotFather's while it is typed (first judge, finding 2)." } }
     },
     "state": {
       "description": "GET /api/v1/notify/telegram, and the answer of POST /recheck: the bot, whether a chat is bound, the link's state, the topics, the outbox's counts and a one-touch set-up in progress.",
@@ -49,7 +101,7 @@
       "properties": { "url": { "type": "string" }, "expiresAt": { "type": "integer", "description": "Unix ms." } }
     },
     "sample": {
-      "description": "The body of POST /api/v1/dev/telegram/send (ruling 82, the Internal build only): the template to send with demo data, one of the `template` values of GET /api/v1/dev/telegram/samples.",
+      "description": "The body of POST /api/v1/dev/telegram/send (ruling 82, the Internal build only): the sample to send with demo data, one of the `template` values of GET /api/v1/dev/telegram/samples: a template's id, or `<id>:<state>` for a further state of one template (an agent's order proposal: `:question`, `:placed`).",
       "type": "object", "additionalProperties": false, "required": ["template"], "properties": { "template": { "type": "string" } }
     },
     "samples": {

@@ -1,21 +1,8 @@
 # Safety and keys
 
-goodcryptoX runs on your own machine and trades your exchange account through an **API wallet**: a key that can trade for your account and can never withdraw. Your own wallet's key never reaches goodcryptoX. This page says what goodcryptoX keeps, what never leaves your machine, how the API wallet works and ends, and what to do when you want everything stopped.
+goodcryptoX trades your Hyperliquid account through an **API wallet**, a key that can trade and cannot withdraw. Your own Hyperliquid wallet's key never reaches goodcryptoX. This page explains how the API wallet works and what to do when you want to stop trading.
 
-## What goodcryptoX keeps, and where
-
-Everything is in goodcryptoX's data folder on the machine that runs it (on a Mac `~/Library/Application Support/GCX`; the other systems are listed in the [privacy policy](../legal/privacy.md#what-stays-on-your-machine)):
-
-- **The key store**: the API wallet's key, one per main account you connect, encrypted in one file. goodcryptoX makes the key on your computer when you connect; your sub-accounts and vaults are signed for by their main account's key. When you remove a main account, its key is deleted.
-- **The ledger**: your orders, fills, positions, bots, settings and chart layouts, written down before goodcryptoX acts on them, so a crash or an update loses nothing.
-- **Your Telegram bot's token**, if you linked Telegram, in a file only you can read.
-- **Logs** (14 days at most) and the log of what goodcryptoX said to the exchange (7 days at most), together never above the size set in Settings › Installation › Storage (200 MB by default): addresses, order ids, Telegram ids and the names you give your accounts, never keys, tokens or passphrases.
-
-A copy or a backup of the data folder holds your history and your keys, encrypted: keep it as private as the computer. Removing the app does not delete the folder; deleting the folder deletes the API wallet's key, which costs you nothing, since your own wallet controls your funds.
-
-## What never leaves your machine
-
-The API wallet's key, the secret that unlocks the key store, a passphrase you type, your Telegram bot's token (except to Telegram) and your access keys. Hyperliquid receives your orders signed by the API wallet, never the key itself. What leaves your computer and who receives it, including your connected exchanges, is listed in the [privacy policy](../legal/privacy.md#what-leaves-your-machine). Even with reports off, goodcryptoX tells us when one of its orders fills without our fee, once a day per account, without saying who you are. The reports sent to us never hold your keys, your accounts' addresses or names, or your balances.
+See [Security](../security.md) for where goodcryptoX keeps keys and what it sends from your computer.
 
 ## What your wallet signs
 
@@ -28,7 +15,7 @@ Connecting a Hyperliquid account asks your wallet for two free signatures and se
 
 **What it can do**: place and cancel orders, set leverage and isolated margin, on your main account and on the sub-accounts and vaults you add to goodcryptoX. **What it cannot do**: withdraw or transfer.
 
-**It expires.** The deadline is the date Hyperliquid verifies for the signing API wallet. The approval asks for 180 days less one hour; that estimate is never substituted for a venue read. Settings › Exchanges › Hyperliquid shows the date on the account's card ("API wallet gcx expires …"), and goodcryptoX reminds you:
+**It expires.** The deadline is the date Hyperliquid verifies for the signing API wallet. The approval asks for 180 days less one hour; that estimate is never substituted for a venue read. Settings › Accounts › Hyperliquid shows the date on the account's card ("API wallet gcx expires …"), and goodcryptoX reminds you:
 
 - from 30 days before, a red line on the card: "API wallet expires in 30 days"; one red Dashboard row per shared key offers replacement, and the dot on the menu bar mark turns yellow;
 - in Telegram (when linked), 30 days and 7 days before ("Hyperliquid API wallet expires"), and within the last 24 hours and at expiry as a message that needs you;
@@ -40,17 +27,17 @@ Connecting a Hyperliquid account asks your wallet for two free signatures and se
 
 A day here is 24 hours, regardless of local midnight. Each API wallet gets one reminder at 30 days, 7 days, less than 24 hours, and expiry. After a restart, only the most urgent reminder due is sent. If Hyperliquid cannot be reached, goodcryptoX keeps the last expiry date it reported. If Hyperliquid lists the wallet without an expiry date, the expiry warning clears; that does not mean the wallet lasts forever. Binance has no expiry warning or hold.
 
-**Replacing it.** **Replace API wallet**, on the expiry line or in Edit account (Settings › Exchanges › Hyperliquid), renews the API wallet in the account's card, as goodcryptoX 2.0 did: you connect the main account's own wallet, goodcryptoX makes a new API wallet key on this computer (kept before anything is signed), and your wallet approves it under the same name, which replaces the old one on Hyperliquid; a second prompt asks for the builder fee only if it is not approved. Nothing stops meanwhile: goodcryptoX keeps trading with the old API wallet until Hyperliquid lists the new one, then uses the new one. Once Hyperliquid lists it, new orders and bots are taken again; a bot waiting in repair for the last 24 hours resumes by itself and tells you so once. A bot that stopped on Hyperliquid's error is not restarted: start a new one (Relaunch from its message or the bot's page). If Hyperliquid refuses an order because it no longer knows the old API wallet while goodcryptoX has not yet seen the new one, goodcryptoX reads Hyperliquid's list once at that refusal (at most once a minute) and switches if the new one is there; the refused order is not sent again by itself: it waits in repair for its **Retry**, as any refused order does. One renewal covers the main account's sub-accounts and vaults. If Hyperliquid no longer lists the API wallet because the main account holds nothing, fund it first.
+**Replacing it.** **Replace API wallet**, on the expiry line or in Edit account (Settings › Accounts › Hyperliquid), renews the API wallet in the account's card, as goodcryptoX 2.0 did: you connect the main account's own wallet, goodcryptoX makes a new API wallet key on this computer (kept before anything is signed), and your wallet approves it under the same name, which replaces the old one on Hyperliquid; a second prompt asks for the builder fee only if it is not approved. Nothing stops meanwhile: goodcryptoX keeps trading with the old API wallet until Hyperliquid lists the new one, then uses the new one. Once Hyperliquid lists it, new orders and bots are taken again; a bot waiting in repair for the last 24 hours resumes by itself and tells you so once. A bot that stopped on Hyperliquid's error is not restarted: start a new one (Relaunch from its message or the bot's page). If Hyperliquid refuses an order because it no longer knows the old API wallet while goodcryptoX has not yet seen the new one, goodcryptoX reads Hyperliquid's list once at that refusal (at most once a minute) and switches if the new one is there; the refused order is not sent again by itself: it waits in repair for its **Retry**, as any refused order does. One renewal covers the main account's sub-accounts and vaults. If Hyperliquid no longer lists the API wallet because the main account holds nothing, fund it first.
 
 ## The key store
 
-The key store opens by itself where the machine keeps a secret for it: on a Mac, a random secret in your login keychain, so you never type anything; on a server, a secret file given to goodcryptoX at start. Where a machine has neither, connecting an account is refused in this version; sealing the key store with a passphrase you type is *planned*. A key store sealed that way shows **goodcryptoX is locked** on every page after each start: "Type the passphrase to sign orders". Until then goodcryptoX checks your accounts but signs nothing: new orders are refused, and goodcryptoX's stops, trails and bots wait.
+The key store opens by itself when your computer provides its unlock secret. If the store is protected by a passphrase you typed, goodcryptoX opens it when you enter that passphrase after each start. Until then you see **goodcryptoX is locked** and “Type the passphrase to sign orders”. goodcryptoX checks your accounts while locked. It refuses new orders that need a signature. Stops, trails and bots that need a signature wait for the store to open.
 
 What this protects, honestly ([The key store](../reference/runtime/keystore.md#what-this-protects-honestly) has the detail):
 
 - **A stolen laptop**: the key is as safe as your login password, which unlocks the keychain. Turn on FileVault (BitLocker on Windows).
 - **A program running as your user** can read the key, as it can read anything of yours. Install only software you trust on the machine that runs goodcryptoX.
-- **A stolen API wallet key cannot withdraw**, but it can trade your account into losses. Removing the API wallet with your main wallet ends it at once: Settings › Exchanges › Hyperliquid › Edit account › **Remove account** with **Also remove the API wallet from Hyperliquid** ticked (your wallet signs once; that account leaves goodcryptoX too, and the other accounts under the same API wallet stop trading), or remove it on Hyperliquid itself.
+- **A stolen API wallet key cannot withdraw**, but it can trade your account into losses. Removing the API wallet with your main wallet ends it at once: Settings › Accounts › Hyperliquid › Edit account › **Remove account** with **Also remove the API wallet from Hyperliquid** ticked (your wallet signs once; that account leaves goodcryptoX too, and the other accounts under the same API wallet stop trading), or remove it on Hyperliquid itself.
 
 ## The passkey on this computer
 
@@ -64,7 +51,7 @@ What you trust is the page your device opens first: it comes from our server. Wh
 
 - **A stolen phone** gives nothing without its screen lock; within 15 minutes of its last use it is still signed in. Remove it from your list of devices.
 - **A pairing link** works once, for 10 minutes. The link a server prints in its log is a key: never paste it.
-- **A passkey saved in iCloud or Google** works on your other devices in the same account, with the switch of the device it was made for.
+- **A passkey that a password manager syncs** works on your other devices, with the switch of the device it was made for.
 
 At a [home address](../install/mac.md#your-home-network), only a device you add can open the panel, but someone who can read or change your network's traffic can take its sign-in and act as that device. Use a network you trust, or your own trusted HTTPS address. If a device is lost or you suspect someone else got in: Remove the device, then check Devices and remove any device you did not add; revoke keys made meanwhile and any key that may have been copied. If that device could trade, also replace your API wallets and exchange keys.
 

@@ -24,8 +24,8 @@
     },
     "id": {
       "type": "string",
-      "pattern": "^(c:[0-9a-f]{32}|order:[A-Za-z0-9:/._-]{1,80}|bot:[A-Za-z0-9:/._-]{1,80}|runtime)$",
-      "description": "c:<random> for a stored case (opened on a trigger, or sent by the person: a send mints its own, so two sends of one order are two cases); order:<id> or bot:<id> for one built on demand by \"What happened?\" (d9), never stored under it. A bot's order id holds slashes (<bot>/<iteration>/<role>). runtime is the unstored look at this installation's state and recent redacted log (0020 amendment 2), also built by Send to gcx on a failure line (unlock-retry)."
+      "pattern": "^(c:[0-9a-f]{32}|order:[^\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]{1,160}|bot:[^\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]{1,160}|runtime|solana-reports)$",
+      "description": "c:<random> for a stored case (opened on a trigger, or sent by the person: a send mints its own, so two sends of one order are two cases); order:<id> or bot:<id> for one built on demand by \"What happened?\" (d9), never stored under it. A bot's order id holds slashes (<bot>/<iteration>/<role>). Widened 2026-12-01 (row 768) from 160 characters of A-Z, a-z, 0-9 and :/._- after the kind, so every id that held stays valid: the id is any text of any script but a control or format character, half a character or a line break, at most 160 bytes of UTF-8 (the runtime counts the bytes; this pattern counts characters), as an order placed outside gcx carries its pair's symbol (ext:<account>:binance:spot:币安人生USDT:<order>). runtime is the unstored look at this installation's state and recent redacted log (0020 amendment 2), also built by Send to gcx on a failure line (unlock-retry)."
     },
     "header": {
       "$ref": "#/$defs/header"
@@ -246,6 +246,10 @@
           "description": "Last 1,000 log lines at most, oldest first, redacted by field name (A4). Unknown fields retain only their shape; torn lines retain kind and byte count."
         }
       }
+    },
+    "occurrences": {
+      "type": "object",
+      "description": "Local pending occurrence preview: count, compact diagnostic bytes, oldest observation, repair fault and at most 128 redacted occurrences per eligible/local preview list. Never an uploaded case."
     }
   },
   "$defs": {
@@ -356,10 +360,12 @@
                 "unreachable",
                 "cut",
                 "approval-error",
+                "bot-stuck",
+                "own-connection",
                 "asked",
                 "request"
               ],
-              "description": "d6 T1-T10: rejected T1, unknown and not-placed T2, exchange-error T3, notify-alert and notify-page T4, journal-only T5, crash T6, refusal T7, unreachable T8, cut T9 (a bound that cut an order: an Ioc partly filled, a remainder), approval-error T10 (an exchange error on a wallet-signed approval through the signed route); asked and request are origins of cases not opened by a trigger."
+              "description": "d6 T1-T10: rejected T1, unknown and not-placed T2, exchange-error T3, notify-alert and notify-page T4, journal-only T5, crash T6, refusal T7, unreachable T8, cut T9 (a bound that cut an order: an Ioc partly filled, a remainder), approval-error T10 (an exchange error on a wallet-signed approval through the signed route), bot-stuck (STUCK-BOT-WATCH, 2026-11-11: a bot still Stopping or Launching five minutes after it began; status the phase, pattern the bot's kind and step), own-connection (own-connection-1120, 2026-11-20: requests to two or more unrelated providers got no answer at all inside ten seconds, so the computer's own connection was the cause; about the runtime, opened once an episode, in place of the providers' reports); asked and request are origins of cases not opened by a trigger."
             },
             "class": {
               "enum": [
@@ -379,7 +385,7 @@
                 "RESOLVE",
                 "UNKNOWN"
               ],
-              "description": "src/venues/hyperliquid/errors.ts ErrorClass. UPGRADE_GATE added 2026-10-05 (0003 Amendment 3 d5): a placement refused in the post-only minutes after an upgrade. BUSY added 2026-11-22 (0013 Amendment 8 d2): an ambiguous answer, too many of ours pending; the action may still have run."
+              "description": "src/venues/hyperliquid/errors.ts ErrorClass. UPGRADE_GATE added 2026-10-05 (0003 Amendment 3 d5): a placement refused in the post-only minutes after an upgrade."
             },
             "pattern": {
               "type": "string",
@@ -876,7 +882,108 @@
                 "cumVlm",
                 "account",
                 "room",
-                "needed"
+                "needed",
+                "marginFloor",
+                "accountCoin",
+                "activationInfo",
+                "activationPrice",
+                "actualStartReceipt",
+                "ammKey",
+                "ammRevision",
+                "ammStart",
+                "anchorHeight",
+                "anchorSlot",
+                "atoms",
+                "attemptMemo",
+                "authorizedInput",
+                "blockhash",
+                "bps",
+                "breakdown",
+                "coin",
+                "componentId",
+                "contextSlot",
+                "currency",
+                "decimals",
+                "exactFeeBps",
+                "executablePrograms",
+                "fallback",
+                "family",
+                "feeAccount",
+                "feeToken",
+                "followDown",
+                "followUp",
+                "forAttempt",
+                "history",
+                "impact",
+                "impactPct",
+                "inputAccount",
+                "inputMint",
+                "inputProgram",
+                "inputUSD",
+                "lamports",
+                "lastRoute",
+                "lastValidBlockHeight",
+                "level",
+                "maximumFeeBps",
+                "maximumInput",
+                "maximumNetworkLamports",
+                "maximumPrioritySol",
+                "maximumRentLamports",
+                "messageHash",
+                "minimumLedgerSlot",
+                "minimumOutput",
+                "mint",
+                "missingCosts",
+                "orderFeeValue",
+                "outputAccount",
+                "outputMint",
+                "outputProgram",
+                "outputUSD",
+                "ownAccounts",
+                "owner",
+                "paired",
+                "payer",
+                "pendingStart",
+                "platform",
+                "priceProtection",
+                "priorityLamports",
+                "program",
+                "protection",
+                "publicKey",
+                "px",
+                "quoteAmount",
+                "rate",
+                "receipts",
+                "requestedSlippage",
+                "routeAccounts",
+                "routePrograms",
+                "rows",
+                "setupAccounts",
+                "signature",
+                "signedBytes",
+                "simulationDiagnostic",
+                "slippage",
+                "slot",
+                "sources",
+                "startPosition",
+                "tables",
+                "tid",
+                "tipSol",
+                "tolerance",
+                "total",
+                "unpricedCosts",
+                "venueFees",
+                "venueOrderId",
+                "builtOutput",
+                "priceImpact",
+                "titan",
+                "wallet",
+                "turned",
+                "openingTrips",
+                "owed",
+                "profitCoin",
+                "g/o6/try6",
+                "g/o3/try3/1"
               ]
             },
             "policy": {
@@ -985,7 +1092,7 @@
                 "$.action.builder",
                 "$[*].name"
               ],
-              "description": "Named here because a by-name rule would have caught them; the rest of keep is tests/cases/keep.txt."
+              "description": "Named here because a by-name rule would have caught them; the rest of keep is src/domain/cases/keep.ts (a journal entry's fields) and tests/cases/keep.txt (venue text and sentence variables)."
             }
           }
         },

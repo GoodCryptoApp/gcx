@@ -4,7 +4,7 @@
 
 ## Sending it again <a href="#sending-it-again" id="sending-it-again"></a>
 
-A failed order does not stop its bot. On a bot's failed order, **Retry** sends that order again; **Fix failed** on the bot's card sends all of its failed orders. A manual order has no Retry: press **Copy** on its row, fix what its section below says, and send it again.
+A failed order does not stop its bot. On a bot's failed order, **Retry** sends that order again. **Fix failed** on the bot's card tries its failed orders again. For a manual order the exchange never placed, choose **Place again** to send it again or **Cancel order** to end it and move it to History. When a closed manual order only offers **Copy**, correct the problem below before sending the copy.
 
 **Retry** and **Fix failed** send the same order again. Where the fix is in a DCA bot's settings, the order is refused again this cycle, and the changed settings apply from the bot's next cycle. **Avg orders post only** is the one exception: a change applies from the next order the bot sends. On a Grid bot, saving new settings or adding or removing a level clears its failed orders and lays the grid out again.
 
@@ -88,6 +88,10 @@ The exchange no longer recognizes the API wallet that sent the order. Press **Re
 
 The exchange has restricted this account's trading on this pair. Check the account's restrictions with the exchange, and send it again once it allows the trade.
 
+## It would have traded with your own order <a href="#self-trade" id="self-trade"></a>
+
+The exchange refused or canceled the order under self-trade prevention because it would have matched another resting order of yours on the same account. Cancel or move the opposite resting order, or choose a price that does not cross it, then send it again.
+
 ## The exchange didn't accept the order as goodcryptoX sent it <a href="#settings" id="settings"></a>
 
 The fault is in how goodcryptoX built the order, not in your settings, so there is nothing for you to change. Sent again the same way, it is likely to be refused again.
@@ -95,3 +99,25 @@ The fault is in how goodcryptoX built the order, not in your settings, so there 
 ## The exchange refused the order <a href="#unknown" id="unknown"></a>
 
 The exchange gave no reason goodcryptoX knows. Its own words, behind the line, say more; check the order before sending it again.
+
+## Solana swap errors <a href="#solana-swap-errors" id="solana-swap-errors"></a>
+
+On Solana, a swap shows a plain reason when the router, provider or network could not complete it:
+
+| You see | What to do |
+|---|---|
+| **Not enough funds. Reduce the size or add funds** | Add the coin the swap spends, or lower the size, then try again. |
+| **Not enough SOL. Add SOL to this wallet** | Add native SOL for network fees, or turn on **Automatic SOL top-up** in **Settings › General › Trading**. |
+| **The price moved. Try again** | The quote moved past your **Max slippage**. Check the new price or raise **Max slippage** in the order's **Settings** fold and try again. |
+| **No swap route. Try again later** | No router could build a path for this pair and size right now. Try a smaller size, check **Fallback routing**, or try again later. |
+| **Jito didn't take this swap. Set Broadcast mode to Priority, or try again** | The Jito bundle did not land. Switch **Broadcast mode** to **Priority** or raise the Jito tip and try again. |
+| **This token account cannot trade. Check the token account** | The token account is frozen or closed and cannot move funds. |
+| **You can't trade this coin here. Choose another coin** | This coin cannot be traded on Solana with this wallet. |
+| **Signing failed. Check the key and account** | Unlock the key store or restore the wallet's private key in **Settings › Accounts › Solana**. |
+| **The provider key was refused. Check the provider key** | Check or replace the provider key under **Settings › Accounts › Solana › Power up Solana**. |
+| **The provider is busy. Try again later** / **The provider did not answer. Try again later** | Temporary provider rate limit or outage. Try again shortly, or add your own provider key under **Power up Solana**. |
+| **Checking this swap. Wait for its result** | The swap was sent and goodcryptoX is still checking confirmation on Solana. Wait for the result before retrying. |
+| **This swap needs attention. Check its result before trying again** | Solana or the router gave an error goodcryptoX does not recognize, or the swap returned no coins. Open the order for the full error details before sending a new swap. |
+| **This purchase didn't go through. goodcryptoX tries again by itself while the SOL top-up is on** | An automatic SOL top-up failed; goodcryptoX retries it while **Automatic SOL top-up** stays on. |
+
+Automatic Solana orders (Limits, Trailings and bot swaps) also report retry alerts when the network is congested ("The network is busy and your Maximum priority fee is not enough. The swap keeps trying") or when three consecutive attempts exceed **Max slippage** without filling (the order stays armed and tries again when eligible).

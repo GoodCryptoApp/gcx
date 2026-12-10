@@ -14,6 +14,7 @@
     "oracle": { "$ref": "#/$defs/decimal" },
     "dayNtlVlm": { "$ref": "#/$defs/decimal", "description": "Notional volume over the last 24 hours, in the collateral token." },
     "funding": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$", "description": "The venue's current funding rate as a signed fraction: positive, longs pay shorts. Hyperliquid's rate is hourly; Binance's is its native settlement-period rate and is not divided into hours." },
+    "openInterest": { "$ref": "#/$defs/decimal", "description": "Hyperliquid's base-coin open interest, when stated." },
     "nextFundingTime": { "type": "integer", "description": "Additive (0037 B4): Binance's next funding time, epoch milliseconds, for its native countdown. Absent retains the existing venue behavior." }
   },
   "$defs": { "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "A plain non-negative decimal string. Never a JSON number." } }

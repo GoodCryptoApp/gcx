@@ -9,7 +9,7 @@
       "type": "object", "additionalProperties": false,
       "required": ["id", "openedAt", "origin", "trigger", "subject", "state", "sentAt", "error", "bytes"],
       "properties": {
-        "id": { "type": "string", "pattern": "^c:[0-9a-f]{32}$" },
+        "id": { "type": "string", "pattern": "^(c:[0-9a-f]{32}|solana-reports)$" },
         "openedAt": { "type": "integer", "minimum": 0 },
         "origin": { "enum": ["auto", "asked", "request"] },
         "trigger": { "type": "string", "maxLength": 40 },
@@ -19,6 +19,7 @@
         "error": { "type": ["string", "null"], "maxLength": 500 },
         "bytes": { "type": "integer", "minimum": 0 },
         "sending": { "enum": ["collecting", "queued", "off", "skipped"] },
+        "occurrenceCount": { "type": "integer", "minimum": 1, "description": "Total pending eligible plus local off-observed Solana diagnostics, independent of case suppression; oldest time is openedAt." },
         "more": { "type": "integer", "minimum": 1 }
       }
     },
@@ -28,6 +29,7 @@
       "type": "object", "additionalProperties": false, "required": ["case"],
       "properties": {
         "case": { "$ref": "case.schema.json" },
+        "names": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Known instrument captions by instrument id. Absent or empty when no caption is available." },
         "timeline": {
           "type": "array",
           "items": { "type": "object", "additionalProperties": false, "required": ["at", "text"], "properties": { "at": { "type": "integer", "minimum": 0 }, "text": { "type": "string" } } }
@@ -48,7 +50,7 @@
               "state": { "enum": ["waiting", "sent", "held", "refused"] },
               "sentAt": { "type": ["integer", "null"] },
               "error": { "type": ["string", "null"] },
-              "body": { "$ref": "pulse.schema.json" }
+              "body": { "$ref": "pulse.schema.json", "description": "The recorded day. When off is true, this is the installation heartbeat rather than a day of trading statistics." }
             }
           }
         }
@@ -57,6 +59,68 @@
     "usageMark": {
       "description": "POST /api/v1/usage/dashboard (S3b, d16.1): the Dashboard was opened. Any field is ignored: the runtime marks its own current UTC day.",
       "type": "object"
+    },
+    "pageStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "try", "startedAt", "durationMs", "outcome"],
+      "properties": {
+        "name": {
+          "enum": [
+            "page-price-read",
+            "page-candles-load",
+            "page-coin-list",
+            "page-coin-search",
+            "page-coin-card",
+            "page-form-preview"
+          ]
+        },
+        "try": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "startedAt": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "durationMs": { "type": ["integer", "null"], "minimum": 0, "maximum": 31622400000 },
+        "outcome": {
+          "enum": ["ok", "refused", "pending", "unknown", "retry", "rate", "forbidden", "timeout", "unavailable", "cancelled"]
+        },
+        "waitedFor": {
+          "enum": [
+            "rpc-failover", "account-queue", "jupiter-titan-walk", "stream-quiet-fallback",
+            "candle-close-seal", "watcher-poll-gap", "managed-signature-history", "balance-reconcile",
+            "mark-blocks-candidate", "amm-exclusion-retry", "pre-send-backoff", "broadcast-ingress-walk",
+            "sol-topup-tx", "sol-topup-check", "post-sim-anchor-chain", "cache-height-miss",
+            "landing-read-proof", "route-account-reads", "fee-account-gate", "titan-route-preparation",
+            "transaction-shape-retry", "route-fallback", "provider-admission", "manual-press-prelude",
+            "dca-cycle-wake", "wallet-reconcile-cadence", "journal-sync-commit",
+            "simulation-and-signing", "response-decode", "confirmation-finality"
+          ]
+        },
+        "provider": {
+          "enum": ["rpc", "helius", "jupiter", "pricing", "titan", "titan-dart", "jito", "hyperliquid", "binance", "bybit", "other"]
+        },
+        "nodeKind": { "enum": ["own", "public"] },
+        "publicHost": {
+          "enum": [
+            "api.mainnet.solana.com",
+            "api.mainnet-beta.solana.com",
+            "solana-rpc.publicnode.com",
+            "solana.api.pocket.network",
+            "solana-mainnet.gateway.tatum.io"
+          ]
+        }
+      }
+    },
+    "pageSteps": {
+      "description": "POST /api/v1/usage/pages: bounded batch of sanitized panel page-execution steps reported by the signed-in person's browser session.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps"],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": { "$ref": "#/$defs/pageStep" }
+        }
+      }
     },
     "sendBody": {
       "description": "POST /api/v1/cases/{id}/send: the person's own line (500 characters), kept as written after the free-text pass.",
@@ -67,7 +131,7 @@
       "description": "The answer to a send: the stored case's id and its state (sent; waiting when our server did not answer, Send again later; held with the path where an address was found; refused with our server's text).",
       "type": "object", "additionalProperties": false, "required": ["id", "state"],
       "properties": {
-        "id": { "type": "string", "pattern": "^c:[0-9a-f]{32}$" },
+        "id": { "type": "string", "pattern": "^(c:[0-9a-f]{32}|solana-reports)$" },
         "state": { "enum": ["waiting", "sent", "held", "refused"] },
         "error": { "type": "string", "maxLength": 500 }
       }

@@ -1,0 +1,162 @@
+# Power up Solana
+
+In goodcryptoX, trading and wallet tracking on Solana work out of the box, with no provider key. Each free key you add makes them faster and more reliable. Start with Helius.
+
+**Power up Solana** is on **Settings › Accounts › Solana**, after your wallets. It shows the three keys worth adding next, each with **+ Add**. Open **More** for the other keys and your own RPC address. When you save a key, it moves to **Added**. Its description stays under its name, and **Edit** lets you replace or remove it. If a key needs your attention, its row says what happened.
+
+If you have a wallet that trades, Helius and Jupiter each show **Recommended** until you save that key. CoinGecko can show **Recommended** after charts have had to wait, and Titan can show it after orders have had to wait. The badge's tooltip tells you why. If the key is under **More**, open **More** to see it.
+
+- If swaps or prices feel slow, get a free [Helius](#helius) key. Add a free [Jupiter](#jupiter) key if you run several bots.
+- While your trades go through a free public node, the trade form says "Free public nodes can delay your trades. Add a free Helius key"; with a Helius key saved, only the first sentence. While Jupiter is busy and you have no Jupiter key, the form says "Prices update more slowly. Add a free Jupiter key", but not while one of your nodes streams prices.
+- If charts load slowly, get a free [CoinGecko](#coingecko) key.
+- While a coin list is still loading and no Jupiter key is saved, the list says "Coins load faster with a key. Add a free Jupiter key"; the words "Jupiter key" open its row. The line goes once you save the key or the list loads.
+- If you want a chart older than six months, add a free [Birdeye](#birdeye) key.
+- If Jupiter is often busy or can't find a route for your coin, add a [Titan](#titan) key.
+- If you have your own Solana RPC address, add it as a [**Custom RPC address**](#custom-rpc-address).
+
+If you pay for Jupiter, Helius or Titan, or run your own node, goodcryptoX uses all the speed it gives you.
+
+Check each provider for its latest plans. The waits are estimates for the examples shown and depend on what you trade and how busy the services are.
+
+| Service | What it does | Without a key | Free plan (Nov 2026) | Paid plans (Nov 2026) |
+|---|---|---|---|---|
+| Helius | Reads prices and trading wallet balances, and tells goodcryptoX when a wallet changes. Sends swaps. | Free public nodes can get busy and delay trades. | Live prices and wallet balances. 1 million credits a month. | Developer (49 USD a month) includes 10 million credits. |
+| Jupiter | Finds swap routes and supplies prices and coin names. | 30 requests a minute. The last of 5 simultaneous bot orders waits an estimated 20–30 seconds. | 60 requests a minute. In the same example the last bot waits about 10 seconds. | Developer (25 USD), Launch (100 USD) and Pro (500 USD) per month. For a new paid key, goodcryptoX starts at the free rate. It uses your organization's shared rate once Jupiter reports it for the key. |
+| CoinGecko | Price history for Solana charts. | About 5 requests a minute per IP address. A first chart load can take about a minute under heavy load. | Demo includes 100 requests a minute and 10,000 a month, or about 5,000 first chart loads if used only for charts. | Basic (35 USD a month) includes 300 requests a minute. Analyst (129 USD a month) has pool history from 2021. |
+| Titan | Finds a backup route when Jupiter is busy or can't find one. | Titan DART can route supported pairs when Fallback routing is on. | Titan lists 60 requests a minute for its free key. | Check [Titan's portal](https://developer.titan.exchange) for its plans. |
+| Custom RPC address | Solana connections from a provider you choose. | For swaps sent through Solana nodes, goodcryptoX uses Helius if available, then the free public nodes. | A free node can send swaps and keep prices and trading wallet balances live if it streams. | Your provider sets the allowance. |
+
+## Helius
+
+<a href="#get-a-helius-key" id="get-a-helius-key"></a>
+
+1. Open **Settings › Accounts › Solana** in goodcryptoX and, under **Power up Solana**, press **+ Add** on **Helius**.
+2. Press **Get a free key** and sign up in the [Helius dashboard](https://dashboard.helius.dev/).
+3. Open “API Keys” and copy the key.
+4. Paste it in goodcryptoX and press **Save**.
+
+While a coin is streamed, its candles include every price change the node reports. When its price is checked every few seconds, the candle can miss a high or low. A DCA or Grid form suggests the key when its TA rating uses 1m or 5m or it waits for a Price move ([The TA rating on Solana](../reference/ta-rating.md#on-solana)).
+
+In the free plan above, Helius included 10 requests and 1 transaction sent per second, with 5 simultaneous streaming connections. Solana's public node listed 100 requests per 10 seconds per IP address, with up to 40 per method. Without a streaming node or a Jupiter key, goodcryptoX can check prices about every 3 seconds near a bot's order level and about every 10 seconds when all levels are more than 5% away. While the price stream is quiet, goodcryptoX can check prices about once a second near a bot's order level.
+
+In the Helius row, open **Plan** to choose the allowance. Open **Edit** to set the day your plan renews. The estimate starts with the free plan and the day you added the node.
+
+Your nodes share price updates according to what each has left for the day. Each plan carries its unused credits into the rest of its month. Each separate plan has its own monthly allowance. Keys on the same plan share it. Another compatible node can help keep more prices live. If you add a Helius address with a separate allowance, turn on **This node has its own plan** in that node's row.
+
+When prices were slowed for more than 2 hours today, the Helius row says so under **Plan**, and the line stays for the rest of the day. It can also show the day your trades could use up the plan. Both lines can appear together. To add another node, open **More** in **Power up Solana**, press **+ Add** on **Custom RPC address**, paste the address and press **Add**.
+
+Helius tells goodcryptoX when any of your wallets changes, the ones you only track as well. A tracked wallet's balances are still read from the free public nodes, so it never uses your credits for reads or slows a trade: 10 tracked wallets use a few credits a day. If the free public nodes can't list a wallet's coins, goodcryptoX keeps the coins it already knows in that wallet up to date. A coin that has just arrived shows up once the nodes can list the wallet's coins again. Without a Helius key, or while Helius is unavailable, the free public nodes tell goodcryptoX instead. When a node reports a change, goodcryptoX can check the balance right away if the last check finished at least 10 seconds ago. It also checks every 5 minutes while it can listen for changes. If the listener stops working, it checks every minute, or every 10 seconds while the wallet card is open.
+
+## Jupiter
+
+1. Open **Settings › Accounts › Solana** in goodcryptoX and, under **Power up Solana**, press **+ Add** on **Jupiter**.
+2. Press **Get a free key**, sign up in the [Jupiter developer portal](https://developers.jup.ag/portal) and create or join a team.
+3. Generate an API key and copy it.
+4. Paste it in goodcryptoX and press **Save**.
+
+Swap quotes and builds, prices and coin lists share Jupiter's main allowance. Jupiter has a separate allowance for sending swaps itself. Without a key, goodcryptoX uses up to 5 main requests in any 10 seconds. A new coin's name can take 10–70 seconds while requests wait. With a free key and without a streaming node, goodcryptoX can check prices near a bot's order level about every 1.5 seconds.
+
+In the example above, five bots placed orders at once. Quotes and the requests to prepare those orders for sending used about 15 Jupiter requests in total. The estimated wait for the last bot was 20–30 seconds without a key and about 10 seconds with a free key. Jupiter shares each allowance across the teams in your organization. A second key on the same team adds nothing.
+
+## CoinGecko
+
+1. Open **Settings › Accounts › Solana** in goodcryptoX and, under **Power up Solana**, press **+ Add** on **CoinGecko API**.
+2. Press **Get a free key** and sign up for the free Demo plan in the [CoinGecko developer dashboard](https://www.coingecko.com/en/developers/dashboard). The key is a CoinGecko API key; with it, goodcryptoX reads GeckoTerminal's Solana pools through CoinGecko's own API.
+3. Choose “+ Add New Key” and copy the key.
+4. Paste it in goodcryptoX and press **Save**.
+
+With public chart data, the estimated first chart load is 1–2 seconds when requests are available, 15–30 seconds under load and about a minute in the busiest example. The Demo plan above includes 6 months of pool history. Basic includes 100,000 requests a month. For a verified paid key, goodcryptoX uses the lower of the plan's rate and any separate limit on the key. If CoinGecko gives no rate, goodcryptoX uses 300 requests a minute.
+
+A first chart load for a new coin usually takes 2 requests. In our examples, chart loads use about 450 requests a month for light use, 1,350 for typical use and 5,700 for heavy use. Price reads when Jupiter is slow can use extra requests. The coin list's 24h figures and its small 24h lines use none of your key's allowance. If the monthly allowance runs out, charts use public data. After an hour, the next request that can use the key tries it again.
+
+## Titan
+
+1. Open **Settings › Accounts › Solana** in goodcryptoX and, under **Power up Solana**, press **+ Add** on **Titan** (if Titan isn't among the three to add, open **More**).
+2. Press **Get a free key** and sign in to the [Titan developer portal](https://developer.titan.exchange).
+3. Create a key and copy it.
+4. Paste it in goodcryptoX and press **Save**.
+
+With **Fallback routing** on, goodcryptoX can try Titan DART on its supported pairs without a key. A Titan Portal key gives it access to more pairs under that key’s own allowance. The swap's details name Titan on the **Route** row when it supplied the route.
+
+A request-limit message can mean Jupiter is busy finding a route or building your swap. With fallback routing on, goodcryptoX can try Titan.
+
+## Older history <a href="#older-history" id="older-history"></a>
+
+Every Solana chart goes back six months with no key. A Birdeye key, under **Power up Solana** in **Settings › Accounts › Solana**, takes it further back, as far back as that service has the coin. When a chart reaches its six months, the line at its left edge says **Get older history with a free key**; press it to go to Birdeye's row.
+
+| Service | Price | How far back | Chart loads a month (Nov 2026) |
+|---|---|---|---|
+| Birdeye | Free (Standard plan) | As far back as Birdeye has the coin. Birdeye doesn't say how far back it goes for coins other than SOL; SOL goes back to December 2021 | About 750 |
+
+A chart load here is one older stretch of up to 1,000 candles, asked only when a chart reaches past its six months: you scroll there, or a daily chart opens that wide. Once read, a coin's older candles stay on your computer with its other candles, for two days after you last open it, and draw again with no new request. In our examples a typical day uses about 23 of them, a light day 4 and a heavy day 120. Older candles come from Birdeye's price of the coin across its pools, so where they meet the six months you can see a small step, up to about 1%.
+
+### Birdeye <a href="#birdeye" id="birdeye"></a>
+
+1. Open **Settings › Accounts › Solana** in goodcryptoX and, under **Power up Solana**, press **+ Add** on **Birdeye** (under **More** until it is among the three to add).
+2. Press **Get a free key** and sign up on [Birdeye](https://data.birdeye.so).
+3. Create a key and copy it.
+4. Paste it in goodcryptoX and press **Save**. goodcryptoX checks the key with one chart read. If Birdeye says the key's plan doesn't include charts, you can still save it.
+
+Back on the chart, it has gone further back. Birdeye's free plan allows 1 request a second, so when you open many old coins at once, their older candles arrive one a second.
+
+## Custom RPC address
+
+<a href="#custom-rpc-node" id="custom-rpc-node"></a>
+<a href="#your-own-nodes" id="your-own-nodes"></a>
+<a href="#get-a-free-node" id="get-a-free-node"></a>
+
+An RPC address is a Solana connection from a provider you choose. Add the address of a free or paid node so it can send your swaps.
+
+1. Open **Settings › Accounts › Solana** in goodcryptoX. Under **Power up Solana**, press **More**, then **+ Add** on **Custom RPC address**.
+2. Paste the node's address.
+3. Press **Add**.
+
+Each address you add stands in **Added**, after your keys. You can add several.
+
+When **Power up Solana** recommends Alchemy, you can add its Solana RPC address here. A compatible node can keep prices streaming when Helius runs out of capacity or becomes unavailable.
+
+goodcryptoX checks the address. If it cannot verify the node, it can offer **Add anyway**. Use a provider you trust. It sees your public wallet addresses, and a bad node can show you wrong balances.
+
+## Which node trades <a href="#which-node-trades" id="which-node-trades"></a>
+
+For swaps sent through Solana nodes, goodcryptoX first tries the node you picked with **Use for trading**. You can pick a free or paid node. If you picked none, it tries your first available own node, then Helius if available, then the free public nodes. With Jito, Jito sends the swap. Jupiter supplies the first route. When **Fallback routing** is on, eligible swaps can use Titan as a second router. When Jupiter sends an order itself, its own broadcast settings apply.
+
+If the first node is busy or unavailable, goodcryptoX tries your other available nodes in order, then the free public nodes. It sends the same signed transaction, which Solana can confirm only once.
+
+For swaps sent through nodes, **Send each trade to all nodes at once** tries all available nodes from the start, the free public nodes included. It's faster when a node is slow, and can use up free plans sooner.
+
+## What each state means <a href="#what-each-state-means" id="what-each-state-means"></a>
+
+A key or node that works shows no state. With two or more nodes that can send trades, the one in use says **Used for trading**.
+
+- **Keeps prices and balances live** means the node is streaming updates now.
+- **Limit reached** means the node is limiting requests. If it's your trading node, pick another or check your plan.
+- **Access refused** means the provider refused access to the node or its key. Check your provider's settings, or remove it and paste a new key.
+- **Not answering** means goodcryptoX couldn't get a usable reply from the node. It can try another available node.
+- **Not on Solana mainnet** means the address is for another network. goodcryptoX leaves that node out. Remove it and add the mainnet address.
+
+## Questions
+
+<a href="#can-i-trade-without-a-provider-key" id="can-i-trade-without-a-provider-key"></a>
+
+### Which key should I get first?
+
+A free Helius key can stream prices and trading wallet balances and send your swaps. Add a free Jupiter key next if you run several bots.
+
+### Can a provider key move my funds?
+
+No. It lets goodcryptoX use that service. See [Security](../security.md).
+
+### Does a Helius key help a wallet I only track?
+
+Yes. With a Helius key, goodcryptoX hears about a tracked wallet's changes through Helius, as fast as a trading wallet's. Its balances are still read from the free public nodes, so 10 tracked wallets use only a few credits a day. Without a key, the free public nodes tell goodcryptoX, which can be slower.
+
+### What happens if I use up my CoinGecko allowance?
+
+If the monthly allowance runs out, charts use public data. After an hour, the next request that can use the key tries it again.
+
+<a href="#older-history-used-up" id="older-history-used-up"></a>
+
+### What happens when a key is used up?
+
+When your Birdeye key's month is used up, its row says **Limit reached** and a chart ends where its older candles end, with **Check your keys for older history** at its left edge. The six months still show. After an hour, the next chart that reaches past six months tries the key again; once Birdeye answers, **Limit reached** goes.

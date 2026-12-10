@@ -24,6 +24,9 @@
         }
       ]
     },
+    "venueDrafts": { "type": "object", "additionalProperties": { "$ref": "#/properties/form" }, "description": "Each venue keeps its own draft; a fresh AMM draft defaults to Market." },
+    "solanaDraftAt": { "$ref": "#/properties/at/oneOf/1", "description": "The market of the stashed Solana draft. A stash with no market loses its absolute prices and caps when restored." },
+    "bookDraftAt": { "type": "object", "additionalProperties": { "$ref": "#/properties/at/oneOf/1" } },
     "memory": {
       "type": "object",
       "description": "Absolute prices per venue|instrument, by field path, restored when you return to that instrument.",
@@ -34,9 +37,11 @@
       "additionalProperties": false,
       "required": ["type", "extra", "unit", "size", "price", "trigger", "trailStart", "distance", "distanceUnit", "flags", "triggerTimeout", "tif", "delay", "tp", "sl", "bracketReduceOnly"],
       "properties": {
+        "amm": { "$ref": "amm-settings.schema.json#/$defs/overrides" },
         "type": { "$ref": "#/$defs/type" },
         "extra": { "$ref": "#/$defs/type" },
         "unit": { "enum": ["base", "quote", "coin"] },
+        "note": { "type": "string", "maxLength": 500, "description": "Added 2026-11-19 (0007 amendment 13 d2): the order's typed note. The form never keeps it between visits: a saved state carries it empty, and a restored one starts with none. Absent (every draft of an earlier build): none." },
         "otherUnit": { "enum": ["base", "quote", "coin"], "description": "The unit last shown on the other kind of market (ordinary or coin-margined), taken again when the form returns to that kind. Absent (every draft of an earlier build): that kind's default." },
         "size": {
           "type": "object",
@@ -76,7 +81,8 @@
             },
             "distance": { "type": "string" },
             "share": { "type": "string" },
-            "minProfit": { "type": "string" }
+            "minProfit": { "type": "string" },
+            "profitInCoin": { "type": "boolean", "default": false, "description": "Added with 0069 (Profit in): the take profit leaves its profit in the instrument's base coin, once for all its targets (spot only); false: the quote. When the form opens on a pair, it picks the coin remembered for this pair and exchange (gcx.form.profit), or the money coin of the pair read its default way. Absent in an older saved form: the quote." }
           }
         },
         "sl": {

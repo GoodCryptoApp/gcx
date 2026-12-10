@@ -23,6 +23,7 @@
     "venueMarginMode": { "type": "string", "description": "The venue's own marginMode string when it sends one (strictIsolated, noCross)." },
     "isDelisted": { "type": "boolean", "description": "On HIP-3 it also means never activated." },
     "collateralToken": { "type": "integer", "minimum": 0, "description": "Spot token index of the dex's collateral." },
+    "quote": { "type": "string", "minLength": 1, "description": "The name of the dex's collateral token or the spot pair's quote token, as the venue's token list states it (quote provenance); absent when the list does not name the token." },
     "priceRule": {
       "type": "object",
       "additionalProperties": false,

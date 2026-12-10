@@ -12,7 +12,7 @@ We recommend a **Self-generated API key**: goodcryptoX makes the key on your com
 
 Only your public key goes to Bybit; goodcryptoX keeps the private key on your computer.
 
-**1.** In goodcryptoX, open **Settings › Exchanges › Bybit** or **Bybit EU** and choose **Self-generated API key**. If you have accounts there already, press **Add Bybit account** or **Add Bybit EU account** first.
+**1.** In goodcryptoX, open **Settings › Accounts › Bybit** or **Bybit EU** and choose **Self-generated API key**. If you have accounts there already, press **Add Bybit account** or **Add Bybit EU account** first.
 
 **2.** goodcryptoX shows your IP address above the question. Answer [**Is your IP address fixed?**](#is-my-ip-address-fixed) and press **Copy** under the public key.
 
@@ -44,7 +44,7 @@ Only your public key goes to Bybit; goodcryptoX keeps the private key on your co
 
 Bybit makes the API key and secret. The secret is shown only once.
 
-**1.** In goodcryptoX, open **Settings › Exchanges › Bybit** or **Bybit EU** and choose **System-generated API key**. If you have accounts there already, press **Add Bybit account** or **Add Bybit EU account** first.
+**1.** In goodcryptoX, open **Settings › Accounts › Bybit** or **Bybit EU** and choose **System-generated API key**. If you have accounts there already, press **Add Bybit account** or **Add Bybit EU account** first.
 
 **2.** goodcryptoX shows your IP address above the question. Answer [**Is your IP address fixed?**](#is-my-ip-address-fixed)
 
@@ -104,7 +104,7 @@ If a replacement check fails, your old key stays active. **Continue anyway** che
 
 goodcryptoX reminds you in the app, on the account card, on the Dashboard and in Telegram at 30, 7 and 1 day before the key ends, and when it expires. Press **Replace API key** on a reminder, or follow the Telegram message’s link, to open replacement for that account. The old reminders stop and the new key’s end date is read. Your running bots and orders stay. On the last day, Launch and Send warn you; **Launch anyway** and **Send anyway** remain available. The reminder shows the time left, such as “API key expires in 7 days”, then “API key expires within 24 hours” and “API key expired”.
 
-Under **Edit account**, **Remove account** asks first: your bots stop, your orders stay on Bybit, and goodcryptoX deletes its copy of the key; untick **Keep trading history** to erase the account’s history, and delete the key on Bybit too.
+Under **Edit account**, **Remove account** asks first: your bots stop, your orders stay on Bybit, and goodcryptoX deletes its copy of the key; untick **Keep account history** to erase the account’s history, and delete the key on Bybit too.
 
 If you change your API key's permissions on the exchange, press **Check again** beside the line on its card.
 
@@ -130,7 +130,7 @@ goodcryptoX reads classic accounts, Unified Trading Accounts 1.0 and 2.0 (includ
 
 On a classic account, a market buy in coins is sent as what those coins cost on the Orderbook, so Bybit may buy slightly less or slightly more.
 
-A unified trading wallet shares eligible collateral across its markets. Portfolio margin has no separate position leverage or liquidation price. On a unified account in Cross, the DCA and Grid forms show Est. liquidation, as Bybit gives each position one. Total counts owned equity once; Funding stays separate from trading funds. With % of account, DCA and Grid size their orders using your chosen leverage, including in portfolio margin. In portfolio margin, a refused leverage change is shown as a warning; the bot can still submit orders.
+A unified trading wallet shares eligible collateral across its markets. Portfolio margin has no separate position leverage or liquidation price. On a unified account in Cross, the DCA and Grid forms show Est. liquidation, as Bybit gives each position one. A coin shows what you hold of it, not your open positions' profit or loss; Total balance and the account include that. Borrowed coins count as owed, so a coin's balance is what you hold less what you borrowed. Funding stays separate from trading funds. With % of account, DCA and Grid size their orders using your chosen leverage, including in portfolio margin. In portfolio margin, a refused leverage change is shown as a warning; the bot can still submit orders.
 
 Inverse sizes are in USD or in the settlement coin, in steps of 1 USD: 250 USD at a price of 100,000 is 0.0025 BTC. When you leave the size field, it snaps down to what the market trades. Margin, profit and trading fees settle in the contract’s settlement coin.
 
@@ -146,6 +146,16 @@ On a unified account in Cross or Portfolio margin, your account's coin list on t
 - Changes you make on Bybit also appear here.
 
 Classic accounts and isolated margin have no per-coin choice, so the column isn't there. Only you can change this setting in goodcryptoX: API keys and AI agents can read it, not change it.
+
+## Stops on Bybit
+
+On linear and inverse futures, Bybit can hold stop-market and stop-limit orders, market take-profits and stop-losses. In the form, they fire on the last traded price. Bybit sets aside no margin for them while they wait and allows up to 10 open conditional orders per pair per account.
+
+A stop-loss can rest on Bybit on its own, beside market take-profits and beside limit take-profits for the whole position. If Bybit ever cuts or cancels it, goodcryptoX sees it, holds the stop-loss itself from then on and tells you once.
+
+On Bybit and Bybit EU spot, stops rest in goodcryptoX.
+
+The form starts with Bybit for supported stops. Trailing stops rest in goodcryptoX. See [Where a stop rests](../trading/take-profit-stop-loss.md#where-a-stop-rests) for how to choose.
 
 ## Orders awaiting confirmation
 

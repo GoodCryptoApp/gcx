@@ -24,6 +24,8 @@ A passkey works at `http://localhost:<port>/gcx`, the address the menu opens; `1
 
 The panel stays unlocked while a page of it is on screen. After 5 minutes with no page visible, the next opening asks again. The lock has no Not now; turning protection off in Settings requires a fresh check
 
+For a device added through our relay, **Ask for a passkey** in **Settings › General › Devices** is on by default. Turn it off and the device opens goodcryptoX without a passkey and asks once after 30 days without use.
+
 ## Recovering access
 
 On a computer with the menu-bar app, choose **Reset passkey…** (or **Reset passphrase…** when only a passphrase exists). The item appears only after protection is set. It asks for your computer's password or biometric confirmation, removes the local passkey and passphrase, signs every browser out and opens setup again.

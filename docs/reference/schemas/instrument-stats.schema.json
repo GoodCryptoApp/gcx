@@ -2,18 +2,40 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/instrument-stats.schema.json",
   "title": "Instrument statistics",
-  "description": "instrument-stats/<venue>: a snapshot on subscribe, then changed rows where the venue streams them. Volume is quote notional and change is percent. Match hedge instrument ids after removing :long or :short. For volume and change, null means no figure has been received; retain a previous figure if known. Optional invalidate names figures to clear explicitly, including after a stream or subscription gap; absent keeps the legacy null-retains-previous behavior.",
+  "description": "instrument-stats/<venue>: a snapshot on subscribe, then changed rows where the venue streams them. Volume is quote notional and change is percent. Match hedge instrument ids after removing :long or :short. For volume and change, null means no figure has been received; retain a previous figure if known. Optional invalidate names figures to clear explicitly, including after a stream or subscription gap; absent keeps the legacy null-retains-previous behavior. Solana uses the selected pool only, with stats24h carrying exact mints, unit, unknown provider window times and local receivedAt. Unsupported figures explicitly invalidate retained values after pool changes. GT h24 USD volume is not quote-token amount; provider percentage change is not assumed to be the required quote-token baseline.",
   "type": "array",
   "items": {
     "type": "object",
     "additionalProperties": false,
     "required": ["id", "volume24h", "change24h"],
     "properties": {
+      "display": { "type": "object", "additionalProperties": false, "required": ["base", "quote", "pair"], "properties": { "base": { "type": "string" }, "quote": { "type": "string" }, "pair": { "type": "string" }, "baseIcon": { "type": "string" }, "quoteIcon": { "type": "string" },
+        "baseName": { "const": "unknown", "description": "The base coin no coin list, registry or name search has named; as the instrument row's own mark (0065 d19). Added by so-page-live-1118: absent before." },
+        "quoteName": { "const": "unknown", "description": "The same for the quote coin." } }, "description": "Optional Solana display enrichment for the exact id; verified mint identity and precision stay unchanged." },
+      "quoteUsdPrice": {"type": ["string", "null"], "pattern": "^[0-9]+(?:\\.[0-9]+)?$"},
+      "stats24h": {"$ref": "instrument-row.schema.json#/$defs/poolStatsScope"},
       "id": { "type": "string", "minLength": 1 },
       "volume24h": { "type": ["string", "null"], "pattern": "^[0-9]+(?:\\.[0-9]+)?$" },
       "change24h": { "type": ["string", "null"], "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$" },
       "lastPrice": { "type": ["string", "null"], "pattern": "^[0-9]+(?:\\.[0-9]+)?$", "description": "Last traded price in quote, where the exchange sends it. Absent retains the previous price for compatibility; explicit null clears it." },
       "invalidate": { "type": "array", "uniqueItems": true, "items": { "enum": ["volume24h", "change24h"] }, "description": "Clear only these figures; omitted retains previous figures for null values as before." }
+    }
+  },
+  "$defs": {
+    "line": {
+      "title": "A market's 24h line",
+      "description": "lines/<instrumentId>: one frame per subscription, how the market's price moved over the last 24 hours, one point an hour, ending now. Points: the close of the hour before the 24, then each hour's close, the current hour's last trade last; an hour with no trade takes the close before it (a closed session is flat); an hour before the market's first bar has none, so a young market's line is shorter and ends at the right. Prices in the market's own quote, for looking only, never a price to act on; a frame can be up to an hour old. missing: young (fewer than 12 points), none (no history, or a market the exchange's list does not have), failed (the read failed; ask again later). A hedge side carries its market's line.",
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["id", "from", "points"], "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "from": { "type": "integer", "minimum": 0, "description": "The first point's hour, UTC milliseconds." },
+          "points": { "type": "array", "minItems": 12, "maxItems": 25, "items": { "type": "string", "pattern": "^[0-9]{1,20}(?:\\.[0-9]+)?$", "maxLength": 40 }, "description": "Decimal strings, oldest first, one an hour from `from`." }
+        } },
+        { "type": "object", "additionalProperties": false, "required": ["id", "missing"], "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "missing": { "enum": ["young", "none", "failed"] }
+        } }
+      ]
     }
   }
 }

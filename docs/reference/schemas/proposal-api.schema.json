@@ -5,7 +5,7 @@
   "description": "An agent's proposals (decision 0010 d6): an agent with a key of scope `propose` (or `trade`) proposes an order; you review it in the panel's own order form, filled with it and priced live, and launch it from there or reject it. Nothing an agent proposes is sent until you press the form's button. A proposal waits with no expiry; at most 20 wait per key. Lowering a key to `read`, or revoking it, rejects its waiting proposals. See docs/agents/README.md.",
   "$defs": {
     "propose": {
-      "description": "POST /api/v1/proposals: the agent's own `requestId` (new for each proposal, the same when retrying: the same body answers the same proposal, another body 409), and the order command. The command's own `requestId` is not kept, nor `expected`; `overrides` are kept empty: you decide on warnings in the form. A `close` is refused (422): propose a reduce-only order instead.",
+      "description": "POST /api/v1/proposals: the agent's own `requestId` (new for each proposal, the same when retrying: the same body answers the same proposal, another body 409), and the order command. The stored proposal omits the command's own `requestId`, `expected`, quote figures (`ammExpected`, `ammExpectedInput`) and swap consents (`ammFallbackConsent`, `ammSimulationConsent`). `overrides` are stored empty so the person can review the warnings. A `close` is refused (422): propose a reduce-only order instead.",
       "type": "object",
       "additionalProperties": false,
       "required": ["requestId", "kind", "command"],
@@ -94,7 +94,8 @@
                 },
                 "instrumentId": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 256
                 },
                 "marginMode": {
                   "enum": [
@@ -155,7 +156,8 @@
                 },
                 "instrumentId": {
                   "type": "string",
-                  "minLength": 1
+                  "minLength": 1,
+                  "maxLength": 256
                 },
                 "marginMode": {
                   "enum": [

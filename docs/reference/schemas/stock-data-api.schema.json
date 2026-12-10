@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/stock-data-api.schema.json",
+  "title": "Stock data provider keys",
+  "description": "0088 d5: Set, check or remove your personal free stock data provider key (Finnhub). Saved keys stay private and are never returned.",
+  "$ref": "#/$defs/providerSave",
+  "$defs": {
+    "providerSave": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "key"],
+      "properties": {
+        "provider": { "enum": ["finnhub"] },
+        "key": { "type": "string" },
+        "anyway": { "type": "boolean" },
+        "remove": { "type": "boolean" }
+      },
+      "description": "Save a Finnhub key (checked once against Finnhub Quote; anyway after limited or unavailable) or remove it (remove true with an empty key and no anyway).",
+      "if": {
+        "required": ["remove"],
+        "properties": { "remove": { "const": true } }
+      },
+      "then": {
+        "properties": { "key": { "type": "string", "maxLength": 0 } },
+        "not": { "required": ["anyway"] }
+      }
+    },
+    "providerState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["finnhub", "verified", "earningsVerified"],
+      "properties": {
+        "finnhub": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["saved", "checked"],
+          "properties": {
+            "saved": { "type": "boolean" },
+            "checked": { "type": "boolean" },
+            "state": { "enum": ["limit", "key"] }
+          },
+          "description": "Whether a Finnhub key is saved, whether its Save check succeeded, and any live refusal state that needs action. Never returns the key."
+        },
+        "verified": { "type": "boolean", "description": "True when a live-verified Finnhub capability record is present." },
+        "earningsVerified": { "type": "boolean", "description": "True when the verification record confirms Finnhub's free earnings calendar returns future dates." }
+      }
+    },
+    "providerResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["saved", "checked"],
+          "properties": {
+            "saved": { "const": true },
+            "checked": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["saved", "removed"],
+          "properties": {
+            "saved": { "const": false },
+            "removed": { "const": true }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["saved", "code", "saveAnyway"],
+          "properties": {
+            "saved": { "const": false },
+            "code": { "enum": ["invalid", "limited", "unavailable"] },
+            "saveAnyway": { "type": "boolean" }
+          }
+        }
+      ]
+    }
+  }
+}

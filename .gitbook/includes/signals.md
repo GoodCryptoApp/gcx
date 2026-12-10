@@ -5,8 +5,9 @@
 
 The TA rating combines 26 indicators into one rating for each candle period.
 Choose **Strong Buy**, **Buy**, **Sell** or **Strong Sell**. Buy includes Strong Buy; Sell includes Strong Sell.
-Tick the periods you want, such as 5m and 15m. The whole selection must agree at the same time: every ticked period, not just any one.
+Tick the periods your exchange serves, such as 5m and 15m. Every selected period must agree at the same time. If you copy a bot to another exchange, untick any period the new exchange does not serve.
 DCA can enter while the candle is still forming; Grid waits for the candle close.
+You can ask a connected agent to read the same rating for the market and period in the waiting bot's details.
 
 </details>
 

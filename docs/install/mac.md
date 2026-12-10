@@ -29,9 +29,9 @@ To use goodcryptoX in another browser on this Mac, type localhost:8118 in its ad
 
 ## Add a phone or another computer
 
-Your phone and your other computers connect from Settings › Devices › **Add a device** ([Phone access](../phone.md)).
+Your phone and your other computers connect from Settings › General › Devices › **Add a device** ([Phone access](../phone.md)).
 
-At home, turn on **Connect directly at home** in **Settings › Devices**, then open its link on your other devices; it starts **Off**. If your Mac's firewall asks whether goodcryptoX may accept connections, allow it. [Your home network](#your-home-network) walks you through it.
+At home, turn on **Connect directly at home** in **Settings › General › Devices**, then open its link on your other devices; it starts **Off**. If your Mac's firewall asks whether goodcryptoX may accept connections, allow it. [Your home network](#your-home-network) walks you through it.
 
 ## Proxy
 
@@ -78,7 +78,7 @@ Yes: move it to a [NAS at home](nas.md) or a [rented server](server.md) in one f
 
 ### Can I use goodcryptoX on my phone?
 
-Yes: add your phone from Settings › Devices › **Add a device** ([Phone access](../phone.md)).
+Yes: add your phone from Settings › General › Devices › **Add a device** ([Phone access](../phone.md)).
 
 ### Do I still need your server?
 

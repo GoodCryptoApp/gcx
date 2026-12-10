@@ -9,6 +9,7 @@
     { "$ref": "#/$defs/timer" }
   ],
   "$defs": {
+    "ammOverrides": {"type": "object","additionalProperties": false,"properties": {"slippage": {"oneOf": [{"type": "string","pattern": "^\\d+(\\.\\d+)?$"},{"const": "auto"}]},"broadcast": {"enum": ["priority","jito"]},"priority": {"enum": ["auto","medium","high","veryHigh"]},"maximumPrioritySol": {"type": "string","pattern": "^\\d+(\\.\\d+)?$"},"tipSol": {"type": "string","pattern": "^\\d+(\\.\\d+)?$"},"fallback": {"type": "boolean"}, "titan": {"type": "boolean"},"priceProtection": {"type": "string","pattern": "^\\d+(\\.\\d+)?$"}}},
     "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "A plain non-negative decimal string." },
     "id": { "type": "string", "minLength": 1 },
     "attempt": { "type": "integer", "minimum": 1, "description": "1, 2, …: one per send of the order; with orderId the key the runtime journals." },
@@ -18,10 +19,18 @@
       "additionalProperties": false,
       "required": ["kind", "orderId", "attempt", "instrumentId", "side", "size", "type", "reduceOnly", "postOnly"],
       "properties": {
+        "amm": { "$ref": "#/$defs/ammOverrides" },
+        "ammFallbackConsent": { "const": true },
+        "ammSimulationConsent": { "oneOf": [{ "const": true }, { "type": "string", "pattern": "^[a-f0-9]{64}$" }, { "type": "string", "pattern": "^\\[", "maxLength": 4096, "description": "Added in 0042 amendment 6: the consent of an amm.takesMore answer, echoed as it came: a JSON list of {rule, account, figure, amount, coin}. It agrees to each rule at no larger a figure; a later run that takes more asks again." }], "description": "Echo the diagnostic handle returned with amm.simulationWarning to acknowledge only that diagnostic. A legacy true is accepted but does not acknowledge an unidentified diagnostic." },
+        "ammInput": { "type": "object", "additionalProperties": false, "required": ["mint", "atoms"], "properties": { "mint": { "type": "string" }, "atoms": { "type": "string", "pattern": "^[0-9]+$" } } },
+        "entered": { "type": "object", "additionalProperties": false, "required": ["size", "sizeUnit"], "properties": { "size": { "$ref": "#/$defs/decimal" }, "sizeUnit": { "enum": ["base", "quote", "coin"] } } },
+        "ammShown": { "type": "object", "additionalProperties": false, "required": ["output"], "properties": { "output": { "type": "string" }, "input": { "type": "string" }, "minimum": { "type": "string" } }, "description": "A swap pressed now: the quote the person saw (its output, its input when the amount was entered as an output, and its guaranteed minimum when shown). Every build and route of the swap, the send's included, is held to it: a build more than 1% worse is not signed and the order ends 'The price changed. Swap again'; a route whose minimum falls below the shown minimum returns no route. Absent on a delayed swap and on every other place." },
+        "noTopUp": { "const": true, "description": "Added in row 288 (2026-11-27): a Swap press's swap sent now (its command's ammStep swap): no send of it buys SOL for network fees first; a wallet short of SOL gets the network's own refusal. Absent: the wallet's SOL top-up may buy first (bots, delayed and conditional swaps, commands without ammStep)." },
         "kind": { "const": "place" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "instrumentId": { "$ref": "#/$defs/id" },
+        "wrappedNative": { "const": true, "description": "Added 2026-12-01 (0080 d1): the order spends or gets the network's own coin's wrapped form (wrapped SOL). Absent: the network's own coin." },
         "side": { "enum": ["buy", "sell"] },
         "size": { "$ref": "#/$defs/decimal", "description": "Base size, already a multiple of the size step." },
         "type": { "enum": ["market", "limit", "stop"], "description": "market: Ioc priced from the book, at most capPct % through the touch. limit: rests at price. stop: the venue's native stop-loss at trigger; with price a limit trigger, without it a market trigger whose limit price the adapter sets capPct % through the trigger." },
@@ -31,13 +40,26 @@
         "book": { "type": "object", "additionalProperties": false, "properties": { "ceilingPct": { "$ref": "#/$defs/decimal" } }, "description": "Ruling 141: a market entry priced from the book at its send, max(10%, 1.5 × the distance its size reaches), at most ceilingPct when given (absent: a person sent the warning anyway). A spot market buy sized in quote has none: it is sent at capPct (1%) through the ask (MH's ruling (b), 2026-10-02)." },
         "quote": { "$ref": "#/$defs/decimal", "description": "A spot market buy sized in quote (MH's ruling (b)): the amount. The runtime sends at most quote ÷ the price it sends at, floored to the lot, so the venue never holds more than the amount when the ask rose after the size was set. Absent: the size as planned (every other place, and every place written before this field)." },
         "reduceOnly": { "type": "boolean" },
+        "ammReference": { "$ref": "#/$defs/decimal", "description": "Fire quote price for preparation-time conversion of an AMM conditional; absent uses the current reference." },
+        "resent": { "type": "integer", "minimum": 1, "description": "Added in solana-landing-1205 (2026-12-05; round 2, 2026-12-06): on a send after a proof of not placed whose venue said it climbs a ladder (the proof's `landing`), the order's proven misses in this episode; that venue's priority ladder starts one step higher for each. Absent on every other send, so no other venue's intent changes." },
+        "quoteConfirmation": { "const": true, "description": "An AMM conditional order: recheck and journal the net own-size quote before signing. Absent retains the book venue path." },
         "postOnly": { "type": "boolean" },
-        "expiresAt": { "$ref": "#/$defs/time", "description": "Time in force: the engine cancels the order at this time; a venue with good-till-date may use it natively." }
+        "expiresAt": { "$ref": "#/$defs/time", "description": "Time in force: the engine cancels the order at this time; a venue with good-till-date may use it natively." },
+        "stopType": { "enum": ["stop-loss", "take-profit"], "description": "Added 2026-11-20 (0004 amendment 5): a stop the exchange holds (custody venue), the way it fires: stop-loss (a sell at or below, a buy at or above the trigger) or take-profit (the other way); the exchange's own order type follows it. Absent on every stop placed before (a stop loss on the exchange's own price)." },
+        "triggerBy": { "enum": ["last", "mark", "index"], "description": "Added 2026-11-20 (0004 amendment 5 d8): the price the exchange fires it on, when the order named one. Absent: the exchange's own (its caps' triggerPrice)." },
+        "trailing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["distance", "unit"],
+          "description": "Added 2026-11-20 (0004 amendment 5 d5): a trailing stop the exchange holds: its distance in percent or in the quote, and while it has not started the price it starts trailing at (absent: from placement). Such a stop has no trigger, price or capPct.",
+          "properties": { "distance": { "$ref": "#/$defs/decimal" }, "unit": { "enum": ["percent", "quote"] }, "activation": { "$ref": "#/$defs/decimal" } }
+        }
       },
       "allOf": [
+        { "if": { "required": ["trailing"], "properties": { "trailing": true } }, "then": { "properties": { "type": { "const": "stop" }, "trigger": false, "price": false, "capPct": false } } },
         { "if": { "properties": { "type": { "const": "market" } } }, "then": { "required": ["capPct"], "properties": { "capPct": { "$ref": "#/$defs/decimal" }, "price": false, "trigger": false } } },
         { "if": { "properties": { "type": { "const": "limit" } } }, "then": { "required": ["price"], "properties": { "price": { "$ref": "#/$defs/decimal" }, "trigger": false, "capPct": false } } },
-        { "if": { "properties": { "type": { "const": "stop" } } }, "then": { "required": ["trigger"], "properties": { "trigger": { "$ref": "#/$defs/decimal" } }, "oneOf": [{ "required": ["price"], "properties": { "price": { "$ref": "#/$defs/decimal" }, "capPct": false } }, { "required": ["capPct"], "properties": { "capPct": { "$ref": "#/$defs/decimal" }, "price": false } }] } }
+        { "if": { "properties": { "type": { "const": "stop" } }, "not": { "required": ["trailing"], "properties": { "trailing": true } } }, "then": { "required": ["trigger"], "properties": { "trigger": { "$ref": "#/$defs/decimal" } }, "oneOf": [{ "required": ["price"], "properties": { "price": { "$ref": "#/$defs/decimal" }, "capPct": false } }, { "required": ["capPct"], "properties": { "capPct": { "$ref": "#/$defs/decimal" }, "price": false } }] } }
       ]
     },
     "cancel": {
@@ -64,7 +86,7 @@
         "orderId": { "$ref": "#/$defs/id" },
         "gen": { "type": "integer", "minimum": 1 },
         "deadline": { "$ref": "#/$defs/time" },
-        "purpose": { "enum": ["delay", "trigger", "expiry", "native", "resend", "late", "bound"], "description": "delay: timed placement; trigger: the trigger timeout's end point; expiry: time in force; native: a native stop's fill check after our feed crossed it; resend: no longer armed (0013 Amendment 1 d13), kept for old journals; bound: two minutes from when a send was due (an unknown send goes to repair then; an exit held behind its sibling goes to the missed list); late: a late-fill window, a bracket parent's or that of an Ioc whose acknowledged execution its fills do not yet show." }
+        "purpose": { "enum": ["delay", "trigger", "expiry", "native", "resend", "late", "bound", "landing"], "description": "landing (added in solana-landing-1205, 2026-12-05): a Solana swap past its re-sends waits this long after a proof of not placed, then goes again; delay: timed placement; trigger: the trigger timeout's end point; expiry: time in force; native: a native stop's fill check after our feed crossed it; resend: no longer armed (0013 Amendment 1 d13), kept for old journals; bound: two minutes from when a send was due (an unknown send goes to repair then; an exit held behind its sibling goes to the missed list); late: a late-fill window, a bracket parent's or that of an Ioc whose acknowledged execution its fills do not yet show." }
       }
     }
   }

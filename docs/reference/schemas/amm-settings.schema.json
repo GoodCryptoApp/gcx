@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/amm-settings.schema.json",
+  "title": "AMM trading settings",
+  "description": "0044 §3–4. Sparse explicit settings; absent inherits. Zero, false and Auto are values. No local UI range clamps. Globals are installation-wide by chain; signed attempts keep their snapshot.",
+  "$ref": "#/$defs/overrides",
+  "$defs": {
+    "overrides": {
+      "description": "Sent with an access key or by an agent (an order, a change, a bot, a proposal), slippage, maximumPrioritySol, tipSol and priceProtection may be at most the person's own saved setting (never saved: 15, 0.01, 0.001, 10); a higher one is refused 422 with the field's sentence. Auto slippage is matched only by Auto, except on a stop-market (the panel's Limit), which sends at Auto for everyone. The person's own requests are not capped.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "slippage": {
+          "description": "Maximum slippage as a decimal percentage string, or `auto` for automatic slippage. Shipped default: `15` (15%).",
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+            },
+            {
+              "const": "auto"
+            }
+          ]
+        },
+        "broadcast": {
+          "description": "Broadcast mode. `priority` uses a priority fee (the shipped default). `jito` uses a Jito tip.",
+          "enum": [
+            "priority",
+            "jito"
+          ]
+        },
+        "priority": {
+          "description": "Priority fee estimate level, bounded by `maximumPrioritySol`. The shipped value is `medium`. The panel displays it as Auto when the cap still comes from the shipped default.",
+          "enum": [
+            "auto",
+            "medium",
+            "high",
+            "veryHigh"
+          ]
+        },
+        "maximumPrioritySol": {
+          "type": "string",
+          "description": "Maximum priority fee as a decimal string in SOL. Shipped default: `0.01` SOL.",
+          "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+        },
+        "tipSol": {
+          "type": "string",
+          "description": "Jito tip as a decimal string in SOL. Shipped default: `0.001` SOL.",
+          "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+        },
+        "fallback": {
+          "type": "boolean",
+          "deprecated": true,
+          "description": "Deprecated (MH 2026-11-21). The legacy value is preserved (shipped default: true). Managed Jupiter remains the last resort regardless of this value. Use `titan` for the Titan fallback preference."
+        },
+        "priceProtection": {
+          "type": "string",
+          "description": "Price protection threshold as a decimal percentage string, shared across all three sets. Shipped default: `20` (20%). `0` turns the check off.",
+          "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
+        },
+        "titan": {
+          "type": "boolean",
+          "description": "Fallback routing: allow Titan as the second router for eligible Solana swaps. With a saved key it uses Titan Portal. Without a saved key it can use DART for pairs DART supports. The shipped default is true. False disables both Titan routes. One setting for all three sets."
+        }
+      }
+    },
+    "values": {
+      "type": "object",
+      "$ref": "#/$defs/overrides",
+      "required": ["slippage", "broadcast", "priority", "maximumPrioritySol", "tipSol", "fallback", "priceProtection", "titan"]
+    },
+    "setOverrides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "slippage": { "$ref": "#/$defs/overrides/properties/slippage" },
+        "broadcast": { "$ref": "#/$defs/overrides/properties/broadcast" },
+        "priority": { "$ref": "#/$defs/overrides/properties/priority" },
+        "maximumPrioritySol": { "$ref": "#/$defs/overrides/properties/maximumPrioritySol" },
+        "tipSol": { "$ref": "#/$defs/overrides/properties/tipSol" }
+      }
+    },
+    "set": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["overrides", "values"],
+      "properties": {
+        "overrides": { "$ref": "#/$defs/setOverrides", "description": "Only the sending fields explicitly saved for this set. A missing field inherits the corresponding installation-wide value." },
+        "values": { "$ref": "#/$defs/values", "description": "Effective defaults for this set before applying any order or bot overrides or order-type rules. Only the five sending fields vary by set. Titan routing, price protection and the deprecated fallback value are shared." }
+      }
+    },
+    "refusal": {
+      "type": "object", "additionalProperties": false, "required": ["rejected", "key", "text"],
+      "properties": { "rejected": { "type": "string" }, "key": { "type": "string" }, "text": { "type": "string" } }
+    },
+    "dexSettings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "overrides", "values", "sets"],
+      "properties": {
+        "revision": { "type": "string", "pattern": "^(?:0|[1-9]\\d*)$", "description": "Revision of the saved settings as a decimal count string. Starts at `0`. A personal write can send it to check for concurrent edits." },
+        "overrides": { "$ref": "#/$defs/overrides", "description": "Sparse saved installation-wide choices. Before any are saved this is an empty object." },
+        "values": { "$ref": "#/$defs/values", "description": "Installation-wide starting values for every set, resolved from `overrides` and the shipped defaults." },
+        "sets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["manual", "dca", "grid"],
+          "properties": {
+            "manual": { "$ref": "#/$defs/set" },
+            "dca": { "$ref": "#/$defs/set" },
+            "grid": { "$ref": "#/$defs/set" }
+          }
+        },
+        "titanKey": { "type": "boolean", "description": "Whether a Titan provider key is saved. True indicates a key for Titan Portal. False can still allow keyless DART for a supported pair when `values.titan` is true and the swap is eligible. Absence leaves key presence unknown." }
+      }
+    },
+    "unset": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "slippage",
+          "broadcast",
+          "priority",
+          "maximumPrioritySol",
+          "tipSol",
+          "fallback",
+          "priceProtection",
+          "titan"
+        ]
+      }
+    },
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "An omitted field is unchanged; set updates only its named fields; unset removes explicit overrides. revision, when supplied, must match the current global revision. GET answers `sets` beside `values`: each set's own saved rows (`overrides`) and what an order of that form, or a bot of that kind, is sent with when it leaves a row out (`values`); the top-level `values` and `overrides` are the one setting from before the sets, every set's starting value.",
+      "properties": {
+        "set": {
+          "$ref": "#/$defs/overrides"
+        },
+        "unset": {
+          "$ref": "#/$defs/unset"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9]\\d{0,19})$"
+        },
+        "scope": {
+          "enum": [
+            "manual",
+            "dca",
+            "grid"
+          ],
+          "description": "MH 2026-11-21: the set the sending rows (slippage, broadcast, priority, maximumPrioritySol, tipSol) of `set` and `unset` go to: a manual order's (`manual`), a DCA bot's (`dca`), a Grid bot's (`grid`); the other rows are one setting for all three. Absent (a client from before the sets): the values are every set's."
+        }
+      }
+    }
+  }
+}
