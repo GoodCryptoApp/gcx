@@ -29,10 +29,59 @@
       "type": "object", "additionalProperties": false, "required": ["case"],
       "properties": {
         "case": { "$ref": "case.schema.json" },
+        "localRpcReads": {
+          "description": "Recent opted-in RPC reads for the verified local panel's Solana Reports view. Independent of a selected case and outside its sent payload.",
+          "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/localRpcRead" }
+        },
+        "localRetryDiagnostics": {
+          "description": "Opted-in private retry details for the verified local panel's Solana Reports view. Outside the sent payload.",
+          "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/localRetryDiagnostic" }
+        },
         "names": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Known instrument captions by instrument id. Absent or empty when no caption is available." },
         "timeline": {
           "type": "array",
           "items": { "type": "object", "additionalProperties": false, "required": ["at", "text"], "properties": { "at": { "type": "integer", "minimum": 0 }, "text": { "type": "string" } } }
+        }
+      }
+    },
+    "localRpcRead": {
+      "type": "object", "additionalProperties": false,
+      "required": ["read", "method", "elapsedMs", "attempts", "fallback", "outcome", "reason", "remainingMs"],
+      "properties": {
+        "read": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+        "method": { "enum": ["getAccountInfo", "getBalance", "getBlock", "getBlockHeight", "getBlocks", "getLatestBlockhash", "getMultipleAccounts", "getSignatureStatuses", "getSignaturesForAddress", "getSupply", "getTokenAccountsByOwner", "getTransaction", "isBlockhashValid", "simulateTransaction"] },
+        "elapsedMs": { "type": "integer", "minimum": 0, "maximum": 60000, "multipleOf": 50 },
+        "remainingMs": { "type": "integer", "minimum": 0, "maximum": 900000 },
+        "attempts": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "fallback": { "type": "boolean" },
+        "outcome": { "enum": ["recovered", "exhausted", "unknown"] },
+        "reason": { "enum": ["invalid-parameters", "minimum-context", "anonymous-refusal", "access-refused", "batch-limit", "timeout", "no-response", "unreadable", "server-unavailable", "other-rpc"] }
+      }
+    },
+    "localRetryDiagnostic": {
+      "type": "object", "additionalProperties": false, "required": ["parent", "retry", "child"],
+      "properties": {
+        "parent": {
+          "type": "object", "additionalProperties": false, "required": ["program", "code", "outcome"],
+          "properties": {
+            "program": { "const": "Whirlpool" },
+            "code": { "const": "6038" },
+            "name": { "type": "string", "maxLength": 64 },
+            "outcome": { "const": "finalized-failed" }
+          }
+        },
+        "retry": { "enum": ["unproved", "amm-exclusion-retry", "route-fallback"] },
+        "child": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object", "additionalProperties": false, "required": ["preparation", "outcome"],
+              "properties": {
+                "preparation": { "type": "array", "maxItems": 3, "items": { "enum": ["gcx-route-rejected", "jupiter-order-http-400", "origin-unproved"] } },
+                "outcome": { "enum": ["unresolved", "unsent-refusal", "qualified-absence", "finalized-failed", "finalized-fill"] }
+              }
+            }
+          ]
         }
       }
     },

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/storage.schema.json",
   "title": "Storage",
-  "description": "GET /api/v1/runtime/storage (decision 0031 d13 to d16): how much disk the data folder takes, by part, and the history (the database) by account and by month. The folder's parts are counted on each request; the history's figures are an estimate, counted in the background while the page asks (`?count=0` asks for the folder alone and starts no count): each is its share of the journal's rows × the database's used pages, so they add up. Byte counts are whole numbers. Folder sizes use allocated blocks when available and charge a hardlinked file once, to the earliest applicable part. Additions to /api/v1.",
+  "description": "GET /api/v1/runtime/storage (decision 0031 d13 to d16) reports disk usage by folder part and estimated database usage by account and month. The folder is counted on each request. Folder sizes use allocated blocks when available and charge a hardlinked file once to the earliest applicable part. The history count runs in the background while requested. `?count=0` asks for the folder alone and starts no count. History estimates use record sizes and scale down when the recorded evidence exceeds the used database pages. All byte counts are whole numbers.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -83,7 +83,7 @@
     },
     "accounts": {
       "type": "array",
-      "description": "The history by account, in the order the accounts were added. An account removed with its trading history deleted is not listed; its rows are in `shared` until erased.",
+      "description": "Estimated bytes supported by records attributable to each account, in the order the accounts were added. An account removed with its trading history deleted is omitted, and its remaining rows count under `shared` until erased.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -157,11 +157,11 @@
           "minimum": 0
         }
       },
-      "description": "No account's: prices gcx acted on and gcx's own records."
+      "description": "Used database bytes remaining after account attribution. This includes shared records, checkpoint data and unassigned database overhead. Account bytes plus Shared equal the logical size of the used database pages."
     },
     "months": {
       "type": "array",
-      "description": "The history by month of the row's own time (UTC): the last twelve, oldest first, then `earlier`.",
+      "description": "Estimated bytes from records with month attribution, using UTC. The last twelve months are listed oldest first, followed by `earlier`. Space without month attribution stays outside these estimates.",
       "items": {
         "type": "object",
         "additionalProperties": false,

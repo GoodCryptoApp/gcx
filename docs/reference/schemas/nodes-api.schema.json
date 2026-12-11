@@ -28,6 +28,17 @@
         "separate": { "type": "boolean" }
       }
     },
+    "heliusAccountAdd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["address", "independent", "plan", "renewalDay"],
+      "properties": {
+        "address": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "independent": { "const": true, "description": "The person confirms Helius authorizes the combination and the account has independent capacity." },
+        "plan": { "$ref": "#/$defs/planName" },
+        "renewalDay": { "$ref": "#/$defs/renewalDay" }
+      }
+    },
     "nodesChange": {
       "type": "object",
       "additionalProperties": false,
@@ -61,9 +72,10 @@
         "sendToAll": {
           "type": "boolean"
         },
-        "plan": { "$ref": "#/$defs/planChange" }
+        "plan": { "$ref": "#/$defs/planChange" },
+        "heliusAccount": { "$ref": "#/$defs/heliusAccountAdd" }
       },
-      "description": "One change a request (the second judge's finding 7): add (with anyway), remove, trade, sendToAll or plan. A node's id is one this route served (at most 36 characters).",
+      "description": "One change a request (the second judge's finding 7): add (with anyway), remove, trade, sendToAll, plan or a second Helius account for measured price capacity. A node's id is one this route served (at most 36 characters).",
       "oneOf": [
         {
           "required": [
@@ -89,7 +101,8 @@
           "required": [
             "plan"
           ]
-        }
+        },
+        { "required": ["heliusAccount"] }
       ],
       "dependentRequired": {
         "anyway": [
@@ -139,7 +152,11 @@
         },
         "helius": {
           "const": true,
-          "description": "0042 amendment 9: the Helius key's node, the first own node whose host is mainnet.helius-rpc.com. Absent on every other node"
+          "description": "The own node that supplies the saved Helius credential. Absent on other nodes"
+        },
+        "priceOnly": {
+          "const": true,
+          "description": "This Helius account was enrolled for price work. Its addresses cannot serve wallet or trading routes."
         },
         "streams": {
           "type": "boolean",
@@ -156,6 +173,8 @@
           "properties": {
             "plan": { "$ref": "#/$defs/planName" },
             "renewalDay": { "$ref": "#/$defs/renewalDay" },
+            "renewsAt": { "type": "integer", "minimum": 0, "description": "Locally estimated next reset in Unix milliseconds. Absent on older runtimes." },
+            "defaultSource": { "enum": ["date-added", "estimate"], "description": "The local Free default derives its renewal day from the date added or an estimated anchor. Absent for local settings or older records with unknown provenance." },
             "separate": { "type": "boolean" },
             "paced": { "type": "boolean" },
             "tradesBy": { "type": ["integer", "null"], "minimum": 0 },

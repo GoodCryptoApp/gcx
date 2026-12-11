@@ -11,6 +11,10 @@ A **case** is goodcryptoX's own record of what happened to one order or one bot:
 
 **Runtime state:** `GET /api/v1/cases/runtime?timeline=en` builds goodcryptoX's state and recent log without storing anything. Settings › General › Privacy & security › Reports to goodcryptoX has **Send to goodcryptoX** even with automatic reports off. Its timeline is the open warnings, and its snapshot covers all accounts. `POST /api/v1/cases/runtime/send {note?}` stores and sends it with the same personal scope as any other send.
 
+**Local Solana diagnostics:** In Reports, a verified signed-in panel on the computer running goodcryptoX can turn on **Collect local Solana diagnostics**. This defaults to off, including on an upgrade from a retry-only preference. It is independent of automatic reports. The panel shows recent unusual RPC reads separately from order retry evidence and individual reports. A read lists the method, the number of requests, whether another provider was tried, elapsed time rounded to 50 ms and capped at 60 seconds, and recovered, failed or unknown. The details are kept in memory for up to 15 minutes, with up to 32 reads and eight per rolling minute. Turning the switch off clears the details.
+
+For the verified local panel, `GET /api/v1/cases/solana-reports` can include `localRpcReads` and `localRetryDiagnostics` alongside the ordinary `case`. The two fields are outside the sent payload and are unavailable to paired or scoped callers. Each row uses an independent panel-only display key and carries its remaining lifetime in milliseconds. It contains no wallet, order, signature, request argument or provider URL. Other case views contain only their ordinary case and metadata.
+
 ## What a case holds
 
 | Part | What | Never |

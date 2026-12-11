@@ -1538,7 +1538,8 @@
               "description": "The first attempt failed at its appended input close after finality. Attempt two uses Jupiter build without the close."
             },
             "retryReason": {
-              "enum": ["amm-exclusion-retry", "transaction-shape-retry", "pre-send-backoff", "route-fallback", "requote-resend", "requote", "read-retry"]
+              "enum": ["amm-exclusion-retry", "transaction-shape-retry", "pre-send-backoff", "route-fallback", "requote-resend", "requote", "read-retry", "unknown-retry", "unknown-fallback"],
+              "description": "unknown-retry and unknown-fallback added 2026-12-11 (MH): an on-chain failure no table recognises goes again the same way, then once on the backup route. Additive; an older build ends such an order."
             },
             "inputAccount": {
               "enum": ["empty", "closed"],

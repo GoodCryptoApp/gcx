@@ -11,7 +11,7 @@ goodcryptoX runs on your own computer, NAS or server. It keeps your wallet keys 
 
 ## What leaves your computer
 
-- goodcryptoX signs trades on your computer and sends the signed request. The signing key stays there. An exchange that needs your API key gets it with the signed request. Solana services get your public wallet address or your signed swap when they need it. When goodcryptoX looks up balances for wallets from a recovery phrase, the node sees the public addresses shown to you, including ones you never add.
+- goodcryptoX signs trades on your computer and sends the signed request. The signing key stays there. An exchange that needs your API key gets it with the signed request. Solana services get your public wallet address or your signed swap when they need it. When goodcryptoX looks up balances for wallets from a recovery phrase, the node sees the public addresses it finds for the phrase, including ones you never add.
 - goodcryptoX sends each provider key to its provider when making a request that uses the key.
 - When you choose **Sign in with Binance**, our sign-in service briefly reads the new API key and secret to send them encrypted to your computer. The service keeps no copy.
 - When we pay a Solana network fee for you, our server receives the purchase your wallet already signed and signs as the fee payer. It never receives your wallet's key.

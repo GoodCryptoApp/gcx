@@ -402,8 +402,12 @@
             null
           ]
         },
+        "heliusCapacity": {
+          "enum": ["price-budget", "price-rate"],
+          "description": "Current late price work attributable to the only eligible Helius account's effective credit budget or rate limit. Visible only with access to all accounts and markets."
+        },
         "toAdd": {
-          "description": "Additive (0075 d9), absent from an older runtime: the keys Power up Solana shows to add, at most three, in the order Helius, Jupiter, CoinGecko, Titan, Birdeye, the suggested one first unless an unsaved Helius, Jupiter or CoinGecko key stands before it; never the custom RPC address",
+          "description": "0075 d9: up to three choices from the original five providers for older panels. Current panels choose the next history provider from the individual provider rows.",
           "type": "array",
           "maxItems": 3,
           "uniqueItems": true,

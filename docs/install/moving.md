@@ -18,7 +18,7 @@ The file holds your keys, so goodcryptoX makes it only on the machine itself and
 
 ## To another computer
 
-Install goodcryptoX on the new computer ([Set up on your Mac](mac.md)), Export on the old one, copy the file from its Downloads folder to the new computer (AirDrop, a drive, a cloud folder), and Bring it.
+Install goodcryptoX on the new computer ([Set up on your Mac](mac.md) · [Set up on Windows](windows.md) · [Set up on Linux](linux.md)), Export on the old one, copy the file from its Downloads folder to the new computer (AirDrop, a drive, a cloud folder), and Bring it.
 
 ## To a NAS or a server
 

@@ -23,7 +23,7 @@ import { withIncidentEpochs } from "../solana-incidents/epoch.js";
  */
 import { base58 } from "@scure/base";
 import { candidates, wallet } from "./solana.js";
-import type { SolanaInput, SolanaKeys, SolanaPhrase } from "../accounts.js";
+import type { SolanaCandidateAsk, SolanaInput, SolanaKeys } from "../accounts.js";
 import { createHmac, createPrivateKey, createPublicKey, generateKeyPair, sign as signWith } from "node:crypto";
 import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -335,7 +335,7 @@ export class KeyStore {
     }
   }
 
-  solanaCandidates(input: SolanaPhrase & { expectedAddress?: string }): ReturnType<SolanaKeys["solanaCandidates"]> { return candidates(input); }
+  solanaCandidates(input: SolanaCandidateAsk): ReturnType<SolanaKeys["solanaCandidates"]> { return candidates(input); }
   solanaAddress(input: SolanaInput): string {
     const key = wallet(input);
     try { return base58.encode(key.subarray(32)); } finally { key.fill(0); }

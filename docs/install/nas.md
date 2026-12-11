@@ -1,6 +1,6 @@
 # Set up goodcryptoX on a NAS
 
-A NAS at home runs goodcryptoX day and night, with nothing to rent. Start here, or start on your Mac and move it here later in one file. The steps below use a Synology; other makers' container apps take the same file.
+A NAS at home runs goodcryptoX day and night, with nothing to rent. Start here, or start on your computer and move it here later in one file. The steps below use a Synology; other makers' container apps take the same file.
 
 ## Check your NAS
 

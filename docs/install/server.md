@@ -1,6 +1,6 @@
 # Set up goodcryptoX on a server
 
-A rented server runs goodcryptoX day and night. You set it up from any computer, or from your phone alone; start here, or start on your Mac and move it here later in one file.
+A rented server runs goodcryptoX day and night. You set it up from any computer, or from your phone alone; start here, or start on your computer and move it here later in one file.
 
 Any provider works. We recommend Hostinger for now: by far the easiest to set up that we found, and cost-effective too. The steps below show Hostinger screen by screen; the same steps work on any cloud provider, AWS, DigitalOcean, Google Cloud, Azure or any other.
 

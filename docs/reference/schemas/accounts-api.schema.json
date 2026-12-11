@@ -424,12 +424,37 @@
       ],
       "properties": {
         "addresses": {
+          "description": "Up to five for a full read; up to 33 with quick.",
           "type": "array",
-          "maxItems": 5,
+          "maxItems": 33,
           "uniqueItems": true,
           "items": {
             "type": "string",
             "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+          }
+        },
+        "quick": {
+          "description": "Additive (2026-12-11): true reads each address's SOL and its USDC and USDT accounts, in one read for all of them, unpriced; absent or false: the full read (SOL and every token of both token programs).",
+          "type": "boolean"
+        }
+      },
+      "if": {
+        "not": {
+          "required": [
+            "quick"
+          ],
+          "properties": {
+            "quick": {
+              "const": true
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "addresses": {
+            "type": "array",
+            "maxItems": 5
           }
         }
       }
@@ -576,7 +601,9 @@
           "enum": [
             "standard",
             "short",
-            "deprecated"
+            "deprecated",
+            "bip32",
+            "root"
           ]
         },
         "accountNumber": {
@@ -615,7 +642,6 @@
           "additionalProperties": false,
           "required": [
             "phrase",
-            "family",
             "accountNumber"
           ],
           "properties": {
@@ -627,10 +653,13 @@
               "type": "string"
             },
             "family": {
+              "description": "The derivation format to read: standard m/44'/501'/i'/0', short m/44'/501'/i', deprecated m/501'/i'/0/0, bip32 m/44'/501'/i'/0/0 (BIP32), root m/44'/501' (one address, account number 0). Absent: every format in that order, five account numbers each from accountNumber, the root once on the page that starts at 0.",
               "enum": [
                 "standard",
                 "short",
-                "deprecated"
+                "deprecated",
+                "bip32",
+                "root"
               ]
             },
             "accountNumber": {
@@ -726,7 +755,9 @@
               "enum": [
                 "standard",
                 "short",
-                "deprecated"
+                "deprecated",
+                "bip32",
+                "root"
               ]
             },
             "accountNumber": {

@@ -62,6 +62,14 @@
         "size": { "$ref": "#/$defs/decimal" },
         "recoveryAt": { "$ref": "#/$defs/time", "description": "Durable first order SendEntry.at. Added B1 round 2; older rows retain their existing recovery window. Never reset by status, retry or restart." },
         "at": { "$ref": "#/$defs/time" },
+        "placedAt": { "$ref": "#/$defs/time", "description": "The venue's positive placement time when establishing a replacement native trail." },
+        "placeQuote": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["price", "ts"],
+          "properties": { "price": { "$ref": "#/$defs/decimal" }, "ts": { "$ref": "#/$defs/time" } },
+          "description": "The held placement quote for a replacement native trail, journaled with its acceptance."
+        },
         "sizePending": { "const": true, "description": "Added P:176: size is executed coins so far; the final coin size is not yet known. Recovery and the existing late-fill bound continue until a final accepted size or terminal event. Absent on older journals: size is final, unchanged." },
         "algoOrder": {
           "type": "object",
@@ -302,7 +310,7 @@
         "attempt": { "$ref": "#/$defs/attempt" },
         "measured": { "type": "boolean", "description": "The proof's wait comes from a recorded measurement of the venue (pin U1). Kept for the audit; it decides nothing (ruling 179 (b), MH 2026-10-05)." },
         "retry": { "const": true, "description": "Added 2026-12-01 (row 908): the venue sends the order again on another route (a route that failed its test run or on chain, excluded). A planned state: it opens no case; the reducer never reads it. Absent: a proof that the send never arrived." },
-        "retryReason": { "enum": ["amm-exclusion-retry", "transaction-shape-retry", "pre-send-backoff", "route-fallback", "requote-resend", "requote", "read-retry"] },
+        "retryReason": { "enum": ["amm-exclusion-retry", "transaction-shape-retry", "pre-send-backoff", "route-fallback", "requote-resend", "requote", "read-retry", "unknown-retry", "unknown-fallback"], "description": "unknown-retry and unknown-fallback added 2026-12-11 (MH): an on-chain failure no table recognises goes again the same way, then once on the backup route. Additive; an older build ends such an order." },
         "landing": {
           "type": "object",
           "additionalProperties": false,

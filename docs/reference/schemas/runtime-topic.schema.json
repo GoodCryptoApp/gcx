@@ -7,6 +7,10 @@
   "additionalProperties": false,
   "required": ["state", "pending"],
   "properties": {
+    "localDiagnosticsRevision": {
+      "type": "integer", "minimum": 0,
+      "description": "On verified local panel sockets, changes when consent for the local Solana diagnostics preview changes. An invalidation signal for Reports."
+    },
     "device": {
       "type": ["object", "null"], "additionalProperties": false, "required": ["canTrade"],
       "description": "Added in 0014 (d7, d12): who holds this socket. null on the computer's own panel (and an access key's socket); through the phone tunnel the device's switch, sent again when it is flipped: canTrade false is a Read-only device, whose writes are answered 403 `Read-only device`. Absent from older runtimes.",

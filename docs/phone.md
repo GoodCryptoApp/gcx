@@ -1,6 +1,6 @@
 # Phone access
 
-goodcryptoX does not run on your phone. It runs on your Mac, NAS or server, and your phone connects to it at my.goodcrypto.app: it can view your accounts and orders, and can trade when you allow it. Your other computers connect the same way.
+goodcryptoX does not run on your phone. It runs on your computer, NAS or server, and your phone connects to it at my.goodcrypto.app: it can view your accounts and orders, and can trade when you allow it. Your other computers connect the same way.
 
 At home, [add your phone at the machine's own address](install/mac.md#your-home-network) to open goodcryptoX without our relay; the steps below use our relay, which also works away from home. A wallet connects at the home address as it does anywhere else; a phone wallet scans the QR code.
 
@@ -92,7 +92,7 @@ On some phones (Samsung among them) the installed goodcryptoX lands in the apps 
 
 ### Is there a goodcryptoX app for my phone?
 
-goodcryptoX is not an app from a store: it runs on your Mac, NAS or server, and your phone opens it at my.goodcrypto.app. Saved to your home screen, it opens and feels like one, full screen, with no browser bar.
+goodcryptoX is not an app from a store: it runs on your computer, NAS or server, and your phone opens it at my.goodcrypto.app. Saved to your home screen, it opens and feels like one, full screen, with no browser bar.
 
 ### How do I add my phone?
 

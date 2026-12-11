@@ -6,7 +6,7 @@ import { mnemonicToSeedSync } from "@scure/bip39";
 import { KeystoreError } from "./format.js";
 import { solanaKeyBytes, SOLANA_SECRET_TEXT } from "../../shared/key-kinds.js";
 import { readSolanaWalletSecret } from "../solana-secret.js";
-import type { SolanaCandidates, SolanaInput, SolanaPhrase } from "../accounts.js";
+import type { SolanaCandidateAsk, SolanaCandidates, SolanaFamily, SolanaInput, SolanaPhrase } from "../accounts.js";
 
 const bad = (text: string = SOLANA_SECRET_TEXT.invalidKey): never => { throw new KeystoreError("damaged", text); };
 const index = (n: number): void => { if (!Number.isInteger(n) || n < 0 || n > 0x7fffffff) bad(); };
@@ -53,6 +53,11 @@ function pathOf(input: SolanaPhrase): string {
     case "standard": return `m/44'/501'/${i}'/0'`;
     case "short": return `m/44'/501'/${i}'`;
     case "deprecated": return `m/501'/${i}'/0/0`;
+    // Census 2026-12-11: Exodus (m/44'/501'/0'/0/0, its support article 1795, keychain "BIP32 + nacl", @exodus/solana-lib key-identifier: default BIP32
+    // with accountIndex, chainIndex 0, addressIndex 0) and Magic Eden (m/44'/501'/X'/0/0, "Bip32").
+    case "bip32": return `m/44'/501'/${i}'/0/0`;
+    // Ledger Live's first Solana account ("solanaMain", ledger-live derivation.ts), and Phantom's "root-level Ledger path": no account number.
+    case "root": return "m/44'/501'";
     default: return bad();
   }
 }
@@ -60,10 +65,10 @@ function pathOf(input: SolanaPhrase): string {
 function derived(seed: Buffer, input: SolanaPhrase): Buffer {
   const path = pathOf(input);
   let secret: Buffer;
-  if (input.family === "deprecated") {
+  if (input.family === "deprecated" || input.family === "bip32") {
     let node = HDKey.fromMasterSeed(seed);
     try {
-      // Old Sollet: BIP32 over secp256k1, then the child scalar's 32 bytes as the Ed25519 seed.
+      // Old Sollet, Exodus, Magic Eden: BIP32 over secp256k1, then the child scalar's 32 bytes as the Ed25519 seed.
       for (const part of path.split("/").slice(1)) {
         const next = node.deriveChild(Number(part.replace("'", "")) + (part.endsWith("'") ? 0x80000000 : 0));
         node.wipePrivateData(); node = next;
@@ -71,7 +76,7 @@ function derived(seed: Buffer, input: SolanaPhrase): Buffer {
       if (node.privateKey === null) return bad();
       secret = Buffer.from(node.privateKey);
     } finally { node.wipePrivateData(); }
-  } else secret = slip10(seed, input.family === "standard" ? [44, 501, input.accountNumber, 0] : [44, 501, input.accountNumber]);
+  } else secret = slip10(seed, input.family === "standard" ? [44, 501, input.accountNumber, 0] : input.family === "short" ? [44, 501, input.accountNumber] : [44, 501]);
   try { return fromSeed(secret); } finally { secret.fill(0); }
 }
 
@@ -92,17 +97,24 @@ export function wallet(input: SolanaInput): Buffer {
   try { return derived(seed, input); } finally { seed.fill(0); }
 }
 
-export function candidates(input: SolanaPhrase & { expectedAddress?: string }): SolanaCandidates {
+/** The formats a phrase is read in when none is named, the one Phantom, Solflare and MetaMask use first (build5-phrase-formats: Trust Wallet's is "short";
+ *  the census of 2026-12-11 added "bip32" and "root"). */
+const FAMILIES: readonly SolanaFamily[] = ["standard", "short", "deprecated", "bip32", "root"];
+
+/** Five account numbers from `accountNumber`, of the format named or of every format (each in turn), from one seed; the root has no account number and is
+ *  one address, on the page that starts at 0. */
+export function candidates(input: SolanaCandidateAsk): SolanaCandidates {
   const seed = phraseSeed(input.phrase, input.passphrase ?? ""), found: SolanaCandidates["candidates"] = [];
   try {
     index(input.accountNumber);
-    for (let i = input.accountNumber; i < input.accountNumber + 5 && i <= 0x7fffffff; i++) {
-      const choice = { ...input, accountNumber: i }, key = derived(seed, choice);
-      try {
-        const address = base58.encode(key.subarray(32));
-        if (!found.some(c => c.address === address)) found.push({ address, family: input.family, accountNumber: i, path: pathOf(choice), expected: address === input.expectedAddress });
-      } finally { key.fill(0); }
-    }
+    for (const family of input.family === undefined ? FAMILIES : [input.family])
+      for (let i = input.accountNumber; i < input.accountNumber + (family !== "root" ? 5 : input.accountNumber === 0 ? 1 : 0) && i <= 0x7fffffff; i++) {
+        const choice = { ...input, family, accountNumber: i }, key = derived(seed, choice);
+        try {
+          const address = base58.encode(key.subarray(32));
+          if (!found.some(c => c.address === address)) found.push({ address, family, accountNumber: i, path: pathOf(choice), expected: address === input.expectedAddress });
+        } finally { key.fill(0); }
+      }
     return { candidates: found, nextAccountNumber: Math.min(input.accountNumber + 5, 0x80000000) };
   } finally { seed.fill(0); }
 }

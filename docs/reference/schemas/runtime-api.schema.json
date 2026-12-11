@@ -2297,6 +2297,11 @@
           "minimum": 50,
           "description": "Added by decision 0020 amendment 1: Settings › Storage › Logs › at most … MB. The most the logs (`logs/`, a quarter) and the exchange traffic log (`wire/`, three quarters) take together, in MB (a million bytes); the oldest whole file goes first; applied at once and at each sweep. At least 50. Absent reads as 200."
         },
+        "solanaLocalDiagnostics": {
+          "type": "boolean",
+          "default": false,
+          "description": "Collect short-lived Solana retry and RPC read details on this computer. Only a verified local panel can read or change this preference. Default off, independent of automatic reports."
+        },
         "solanaAutoTopUp": {
           "type": "boolean",
           "default": true,
@@ -2376,6 +2381,7 @@
         "localPasskey": { "$ref": "#/$defs/settings/properties/localPasskey" },
         "proxy": { "$ref": "#/$defs/settings/properties/proxy" },
         "logsMaxMb": { "$ref": "#/$defs/settings/properties/logsMaxMb" },
+        "solanaLocalDiagnostics": { "$ref": "#/$defs/settings/properties/solanaLocalDiagnostics" },
         "solanaAutoTopUp": { "$ref": "#/$defs/settings/properties/solanaAutoTopUp" },
         "solanaTopUpSol": { "$ref": "#/$defs/settings/properties/solanaTopUpSol" }
       }
@@ -3794,6 +3800,11 @@
           "type": "integer",
           "minimum": 50,
           "description": "Added by decision 0020 amendment 1: Settings › Storage › Logs › at most … MB. The most the logs (`logs/`, a quarter) and the exchange traffic log (`wire/`, three quarters) take together, in MB (a million bytes); the oldest whole file goes first; applied at once and at each sweep. At least 50. Absent reads as 200."
+        },
+        "solanaLocalDiagnostics": {
+          "type": "boolean",
+          "default": false,
+          "description": "Collect short-lived Solana retry and RPC read details on this computer. Only a verified local panel can read or change this preference. Default off, independent of automatic reports."
         },
         "solanaAutoTopUp": {
           "type": "boolean",

@@ -2,9 +2,9 @@
 
 goodcryptoX 3.0 is goodcryptoX self-hosted: the trading app runs on your computer, a NAS at home or a server you rent, and you use it in a browser or on your phone. It trades on Hyperliquid, Binance, Bybit, Bybit EU and Solana, by hand and with DCA and Grid bots, and needs no servers of ours.
 
-**[Download goodcryptoX for Mac](https://goodcrypto.app/download/mac?utm_source=docs&utm_medium=page&utm_campaign=first-release)** · or [set it up on a server](install/server.md) or [on a NAS](install/nas.md), and use it from any computer or your phone.
+**[Download goodcryptoX for Mac](https://goodcrypto.app/download/mac?utm_source=docs&utm_medium=page&utm_campaign=first-release)** · [Windows](https://goodcrypto.app/download/windows?utm_source=docs&utm_medium=page&utm_campaign=first-release) · [Linux](https://goodcrypto.app/download/linux?utm_source=docs&utm_medium=page&utm_campaign=first-release) · or [set it up on a server](install/server.md) or [on a NAS](install/nas.md), and use it from any computer or your phone.
 
-[Why we moved](#why-we-moved) · [What it is](#what-it-is) · [Supported exchanges](exchanges.md) · [Roadmap](#roadmap) · [How it works](#how-it-works) · [Secure and free to run](#secure-and-free-to-run) · [Set up on your Mac](install/mac.md) · [Set up on a NAS](install/nas.md) · [Set up on a server](install/server.md) · [Phone access](phone.md) · [Telegram alerts](telegram.md) · [AI agents and the API](#ai-agents-and-the-api) · [Moving](install/moving.md)
+[Why we moved](#why-we-moved) · [What it is](#what-it-is) · [Supported exchanges](exchanges.md) · [Roadmap](#roadmap) · [How it works](#how-it-works) · [Secure and free to run](#secure-and-free-to-run) · [Set up on your Mac](install/mac.md) · [Set up on Windows](install/windows.md) · [Set up on Linux](install/linux.md) · [Set up on a NAS](install/nas.md) · [Set up on a server](install/server.md) · [Phone access](phone.md) · [Telegram alerts](telegram.md) · [AI agents and the API](#ai-agents-and-the-api) · [Moving](install/moving.md)
 
 ## Why we moved
 
@@ -16,7 +16,7 @@ goodcryptoX 3.0 is goodcryptoX self-hosted: it runs on your machine, or on a ser
 
 What each version brings is in the release notes: Settings › General › Version history in the app, and [goodcryptoX's releases](https://github.com/GoodCryptoApp/gcx/releases).
 
-This is goodcryptoX 3.0 beta: we fix what you find as it comes, and updates come often. Once installed, on your Mac or on a server, it keeps itself up to date: new versions install by themselves, nothing for you to do. Support is where it always was: [t.me/goodcrypto](https://t.me/goodcrypto).
+This is goodcryptoX 3.0 beta: we fix what you find as it comes, and updates come often. Once installed, on your computer or on a server, it keeps itself up to date: new versions install by themselves, nothing for you to do. Support is where it always was: [t.me/goodcrypto](https://t.me/goodcrypto).
 
 ## Roadmap
 
@@ -41,6 +41,14 @@ Your keys stay on your machine. They trade; goodcryptoX never withdraws.
 ## Set up on your Mac
 
 Steps for your Mac: [Set up on your Mac](install/mac.md).
+
+## Set up on Windows
+
+Steps for Windows: [Set up on Windows](install/windows.md).
+
+## Set up on Linux
+
+Steps for Linux: [Set up on Linux](install/linux.md).
 
 ## Set up on a NAS
 

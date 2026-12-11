@@ -2564,6 +2564,17 @@
             }
           },
           {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "description": "1: read the held public Solana Top snapshot without requesting Jupiter. Available only for venue=solana and list=top, without a search, sourceId, prices, local or lines.",
+            "schema": {
+              "enum": [
+                "1"
+              ]
+            }
+          },
+          {
             "name": "lines",
             "in": "query",
             "required": false,
@@ -2690,6 +2701,12 @@
                 ],
                 "description": "1: search only the coins the runtime knows, with no request to Jupiter (the panel's ask at each letter); the coins Jupiter alone knows are left out."
               },
+              "preview": {
+                "enum": [
+                  "1"
+                ],
+                "description": "1: read the held public Solana Top snapshot without requesting Jupiter. Available only for venue=solana and list=top, without a search, sourceId, prices, local or lines."
+              },
               "lines": {
                 "enum": [
                   "24h"
@@ -2749,6 +2766,19 @@
             "description": "Optional source for the Demo selector.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "phase",
+            "in": "query",
+            "required": false,
+            "description": "Optional display phase. Cache reads local data only and marks rows if the mint map needs a refresh. Markets refreshes the map if due and reads the mapped batch. Fallback reads eligible unmapped coins. Omit for the combined answer.",
+            "schema": {
+              "enum": [
+                "cache",
+                "markets",
+                "fallback"
+              ]
             }
           }
         ],
@@ -4990,7 +5020,7 @@
     "/api/v1/accounts/solana/candidate-balances": {
       "post": {
         "operationId": "post_accounts_solana_candidate_balances",
-        "summary": "Reads SOL and both token programs for up to five displayed public wallet addresses through the shared RPC allowance",
+        "summary": "Reads SOL and both token programs for up to five displayed public wallet addresses through the shared RPC allowance; with quick, one read of SOL, USDC and USDT for up to 33 addresses (a recovery phrase's other formats), unpriced",
         "requestBody": {
           "required": true,
           "content": {
@@ -5087,7 +5117,7 @@
     "/api/v1/accounts/solana/candidates": {
       "post": {
         "operationId": "post_accounts_solana_candidates",
-        "summary": "Previews one checked private key (base58 or JSON), or derives five public candidates from an English recovery phrase, chosen format and account number. No balances or network calls.",
+        "summary": "Previews one checked private key (base58 or JSON), or derives public candidates from an English recovery phrase and account number: five of the format named, or of every format when none is named (standard, short, deprecated, bip32: five each; root: one, on the page that starts at 0). No balances or network calls.",
         "requestBody": {
           "required": true,
           "content": {
@@ -19503,6 +19533,11 @@
                         "type": "string",
                         "minLength": 1,
                         "description": "Added 2026-12-04 (money-leftovers): with re-place, Retry bound to one stuck order of the bot whose cancel is unanswered (its item's Retry cancel): that order's cancel goes again and no other stuck order is re-placed; refused (422) when the order is not stuck or its cancel is no longer unanswered. Absent: every stuck order, as before."
+                      },
+                      "itemKey": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "For a Close position confirmed from an order's repair item. The runtime verifies both orderId and the current item key and refuses if that item no longer offers Close."
                       }
                     }
                   },
@@ -28310,7 +28345,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`{case, timeline?}`; 404 no such order, bot or stored case.",
+            "description": "`{case, timeline?}`; a verified local panel may also read opted-in local details for the Solana Reports view. 404 no such order, bot or stored case.",
             "content": {
               "application/json": {
                 "schema": {
@@ -38233,7 +38268,9 @@
                 "enum": [
                   "standard",
                   "short",
-                  "deprecated"
+                  "deprecated",
+                  "bip32",
+                  "root"
                 ]
               },
               "accountNumber": {
@@ -38365,12 +38402,37 @@
         ],
         "properties": {
           "addresses": {
+            "description": "Up to five for a full read; up to 33 with quick.",
             "type": "array",
-            "maxItems": 5,
+            "maxItems": 33,
             "uniqueItems": true,
             "items": {
               "type": "string",
               "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          },
+          "quick": {
+            "description": "Additive (2026-12-11): true reads each address's SOL and its USDC and USDT accounts, in one read for all of them, unpriced; absent or false: the full read (SOL and every token of both token programs).",
+            "type": "boolean"
+          }
+        },
+        "if": {
+          "not": {
+            "required": [
+              "quick"
+            ],
+            "properties": {
+              "quick": {
+                "const": true
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "addresses": {
+              "type": "array",
+              "maxItems": 5
             }
           }
         }
@@ -38401,7 +38463,6 @@
             "additionalProperties": false,
             "required": [
               "phrase",
-              "family",
               "accountNumber"
             ],
             "properties": {
@@ -38413,10 +38474,13 @@
                 "type": "string"
               },
               "family": {
+                "description": "The derivation format to read: standard m/44'/501'/i'/0', short m/44'/501'/i', deprecated m/501'/i'/0/0, bip32 m/44'/501'/i'/0/0 (BIP32), root m/44'/501' (one address, account number 0). Absent: every format in that order, five account numbers each from accountNumber, the root once on the page that starts at 0.",
                 "enum": [
                   "standard",
                   "short",
-                  "deprecated"
+                  "deprecated",
+                  "bip32",
+                  "root"
                 ]
               },
               "accountNumber": {
@@ -38557,7 +38621,9 @@
             "enum": [
               "standard",
               "short",
-              "deprecated"
+              "deprecated",
+              "bip32",
+              "root"
             ]
           },
           "accountNumber": {
@@ -41951,6 +42017,163 @@
           "$ref": "#/components/schemas/cases-api.row"
         }
       },
+      "cases-api.localRetryDiagnostic": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "parent",
+          "retry",
+          "child"
+        ],
+        "properties": {
+          "parent": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "program",
+              "code",
+              "outcome"
+            ],
+            "properties": {
+              "program": {
+                "const": "Whirlpool"
+              },
+              "code": {
+                "const": "6038"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "outcome": {
+                "const": "finalized-failed"
+              }
+            }
+          },
+          "retry": {
+            "enum": [
+              "unproved",
+              "amm-exclusion-retry",
+              "route-fallback"
+            ]
+          },
+          "child": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "preparation",
+                  "outcome"
+                ],
+                "properties": {
+                  "preparation": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": {
+                      "enum": [
+                        "gcx-route-rejected",
+                        "jupiter-order-http-400",
+                        "origin-unproved"
+                      ]
+                    }
+                  },
+                  "outcome": {
+                    "enum": [
+                      "unresolved",
+                      "unsent-refusal",
+                      "qualified-absence",
+                      "finalized-failed",
+                      "finalized-fill"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "cases-api.localRpcRead": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "read",
+          "method",
+          "elapsedMs",
+          "attempts",
+          "fallback",
+          "outcome",
+          "reason",
+          "remainingMs"
+        ],
+        "properties": {
+          "read": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "method": {
+            "enum": [
+              "getAccountInfo",
+              "getBalance",
+              "getBlock",
+              "getBlockHeight",
+              "getBlocks",
+              "getLatestBlockhash",
+              "getMultipleAccounts",
+              "getSignatureStatuses",
+              "getSignaturesForAddress",
+              "getSupply",
+              "getTokenAccountsByOwner",
+              "getTransaction",
+              "isBlockhashValid",
+              "simulateTransaction"
+            ]
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60000,
+            "multipleOf": 50
+          },
+          "remainingMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 900000
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32
+          },
+          "fallback": {
+            "type": "boolean"
+          },
+          "outcome": {
+            "enum": [
+              "recovered",
+              "exhausted",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "invalid-parameters",
+              "minimum-context",
+              "anonymous-refusal",
+              "access-refused",
+              "batch-limit",
+              "timeout",
+              "no-response",
+              "unreadable",
+              "server-unavailable",
+              "other-rpc"
+            ]
+          }
+        }
+      },
       "cases-api.pageStep": {
         "type": "object",
         "additionalProperties": false,
@@ -42286,6 +42509,22 @@
         "properties": {
           "case": {
             "$ref": "#/components/schemas/case"
+          },
+          "localRpcReads": {
+            "description": "Recent opted-in RPC reads for the verified local panel's Solana Reports view. Independent of a selected case and outside its sent payload.",
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "$ref": "#/components/schemas/cases-api.localRpcRead"
+            }
+          },
+          "localRetryDiagnostics": {
+            "description": "Opted-in private retry details for the verified local panel's Solana Reports view. Outside the sent payload.",
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "$ref": "#/components/schemas/cases-api.localRetryDiagnostic"
+            }
           },
           "names": {
             "type": "object",
@@ -50959,6 +51198,10 @@
             },
             "line24h": {
               "$ref": "#/components/schemas/coins.line24h"
+            },
+            "mapDue": {
+              "const": true,
+              "description": "On a cache preview, refresh or join the mint map before treating the answer as settled."
             }
           }
         }
@@ -56877,6 +57120,11 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "Added 2026-12-04 (money-leftovers): with re-place, Retry bound to one stuck order of the bot whose cancel is unanswered (its item's Retry cancel): that order's cancel goes again and no other stuck order is re-placed; refused (422) when the order is not stuck or its cancel is no longer unanswered. Absent: every stuck order, as before."
+              },
+              "itemKey": {
+                "type": "string",
+                "minLength": 1,
+                "description": "For a Close position confirmed from an order's repair item. The runtime verifies both orderId and the current item key and refuses if that item no longer offers Close."
               }
             }
           },
@@ -58070,7 +58318,7 @@
           },
           "sentence": {
             "type": "string",
-            "description": "Optional localized manual-order words, shared with its notification."
+            "description": "Optional localized order words, shared with its notification. On a bot's stuck-exit item, this can explain a held trailing take-profit from before the update or a stop-loss held at an already-breached trigger during automatic recovery. When absent, clients use the item's cause."
           },
           "level": {
             "enum": [
@@ -59710,6 +59958,33 @@
           }
         }
       },
+      "nodes-api.heliusAccountAdd": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "address",
+          "independent",
+          "plan",
+          "renewalDay"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "independent": {
+            "const": true,
+            "description": "The person confirms Helius authorizes the combination and the account has independent capacity."
+          },
+          "plan": {
+            "$ref": "#/components/schemas/nodes-api.planName"
+          },
+          "renewalDay": {
+            "$ref": "#/components/schemas/nodes-api.renewalDay"
+          }
+        }
+      },
       "nodes-api.node": {
         "type": "object",
         "additionalProperties": false,
@@ -59752,7 +60027,11 @@
           },
           "helius": {
             "const": true,
-            "description": "0042 amendment 9: the Helius key's node, the first own node whose host is mainnet.helius-rpc.com. Absent on every other node"
+            "description": "The own node that supplies the saved Helius credential. Absent on other nodes"
+          },
+          "priceOnly": {
+            "const": true,
+            "description": "This Helius account was enrolled for price work. Its addresses cannot serve wallet or trading routes."
           },
           "streams": {
             "type": "boolean",
@@ -59790,6 +60069,18 @@
               },
               "renewalDay": {
                 "$ref": "#/components/schemas/nodes-api.renewalDay"
+              },
+              "renewsAt": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Locally estimated next reset in Unix milliseconds. Absent on older runtimes."
+              },
+              "defaultSource": {
+                "enum": [
+                  "date-added",
+                  "estimate"
+                ],
+                "description": "The local Free default derives its renewal day from the date added or an estimated anchor. Absent for local settings or older records with unknown provenance."
               },
               "separate": {
                 "type": "boolean"
@@ -59880,9 +60171,12 @@
           },
           "plan": {
             "$ref": "#/components/schemas/nodes-api.planChange"
+          },
+          "heliusAccount": {
+            "$ref": "#/components/schemas/nodes-api.heliusAccountAdd"
           }
         },
-        "description": "One change a request (the second judge's finding 7): add (with anyway), remove, trade, sendToAll or plan. A node's id is one this route served (at most 36 characters).",
+        "description": "One change a request (the second judge's finding 7): add (with anyway), remove, trade, sendToAll, plan or a second Helius account for measured price capacity. A node's id is one this route served (at most 36 characters).",
         "oneOf": [
           {
             "required": [
@@ -59907,6 +60201,11 @@
           {
             "required": [
               "plan"
+            ]
+          },
+          {
+            "required": [
+              "heliusAccount"
             ]
           }
         ],
@@ -62030,6 +62329,14 @@
           "canceledByExchange": {
             "const": true,
             "description": "Added 2026-12-01 (row 223, Astra and Sol r2): the order's last send ended canceled by the exchange, not by a cancel of ours; a position's Close says \"Order canceled\" from it. Absent (the default) on every other row and from older runtimes."
+          },
+          "staleTrail": {
+            "const": true,
+            "description": "A DCA take-profit parked by an update. Its original row remains in activity after recovery. An open repair item with Retry authorizes the history wrench. Absent for other orders and older runtimes."
+          },
+          "activeLevel": {
+            "const": true,
+            "description": "A closed averaging attempt that still represents the current DCA cycle's unfinished failed level. It keeps its working price position even while Retry is unavailable. The attempt's status, close reason and executions keep their original meaning. Absent for history-only orders and older runtimes."
           },
           "notPlaced": {
             "const": true,
@@ -70126,6 +70433,11 @@
             "minimum": 50,
             "description": "Added by decision 0020 amendment 1: Settings › Storage › Logs › at most … MB. The most the logs (`logs/`, a quarter) and the exchange traffic log (`wire/`, three quarters) take together, in MB (a million bytes); the oldest whole file goes first; applied at once and at each sweep. At least 50. Absent reads as 200."
           },
+          "solanaLocalDiagnostics": {
+            "type": "boolean",
+            "default": false,
+            "description": "Collect short-lived Solana retry and RPC read details on this computer. Only a verified local panel can read or change this preference. Default off, independent of automatic reports."
+          },
           "solanaAutoTopUp": {
             "type": "boolean",
             "default": true,
@@ -70428,6 +70740,11 @@
             "type": "integer",
             "minimum": 50,
             "description": "Added by decision 0020 amendment 1: Settings › Storage › Logs › at most … MB. The most the logs (`logs/`, a quarter) and the exchange traffic log (`wire/`, three quarters) take together, in MB (a million bytes); the oldest whole file goes first; applied at once and at each sweep. At least 50. Absent reads as 200."
+          },
+          "solanaLocalDiagnostics": {
+            "type": "boolean",
+            "default": false,
+            "description": "Collect short-lived Solana retry and RPC read details on this computer. Only a verified local panel can read or change this preference. Default off, independent of automatic reports."
           },
           "solanaAutoTopUp": {
             "type": "boolean",
@@ -71910,8 +72227,15 @@
               null
             ]
           },
+          "heliusCapacity": {
+            "enum": [
+              "price-budget",
+              "price-rate"
+            ],
+            "description": "Current late price work attributable to the only eligible Helius account's effective credit budget or rate limit. Visible only with access to all accounts and markets."
+          },
           "toAdd": {
-            "description": "Additive (0075 d9), absent from an older runtime: the keys Power up Solana shows to add, at most three, in the order Helius, Jupiter, CoinGecko, Titan, Birdeye, the suggested one first unless an unsaved Helius, Jupiter or CoinGecko key stands before it; never the custom RPC address",
+            "description": "0075 d9: up to three choices from the original five providers for older panels. Current panels choose the next history provider from the individual provider rows.",
             "type": "array",
             "maxItems": 3,
             "uniqueItems": true,
@@ -72435,7 +72759,7 @@
       },
       "storage": {
         "title": "Storage",
-        "description": "GET /api/v1/runtime/storage (decision 0031 d13 to d16): how much disk the data folder takes, by part, and the history (the database) by account and by month. The folder's parts are counted on each request; the history's figures are an estimate, counted in the background while the page asks (`?count=0` asks for the folder alone and starts no count): each is its share of the journal's rows × the database's used pages, so they add up. Byte counts are whole numbers. Folder sizes use allocated blocks when available and charge a hardlinked file once, to the earliest applicable part. Additions to /api/v1.",
+        "description": "GET /api/v1/runtime/storage (decision 0031 d13 to d16) reports disk usage by folder part and estimated database usage by account and month. The folder is counted on each request. Folder sizes use allocated blocks when available and charge a hardlinked file once to the earliest applicable part. The history count runs in the background while requested. `?count=0` asks for the folder alone and starts no count. History estimates use record sizes and scale down when the recorded evidence exceeds the used database pages. All byte counts are whole numbers.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -72516,7 +72840,7 @@
           },
           "accounts": {
             "type": "array",
-            "description": "The history by account, in the order the accounts were added. An account removed with its trading history deleted is not listed; its rows are in `shared` until erased.",
+            "description": "Estimated bytes supported by records attributable to each account, in the order the accounts were added. An account removed with its trading history deleted is omitted, and its remaining rows count under `shared` until erased.",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -72590,11 +72914,11 @@
                 "minimum": 0
               }
             },
-            "description": "No account's: prices gcx acted on and gcx's own records."
+            "description": "Used database bytes remaining after account attribution. This includes shared records, checkpoint data and unassigned database overhead. Account bytes plus Shared equal the logical size of the used database pages."
           },
           "months": {
             "type": "array",
-            "description": "The history by month of the row's own time (UTC): the last twelve, oldest first, then `earlier`.",
+            "description": "Estimated bytes from records with month attribution, using UTC. The last twelve months are listed oldest first, followed by `earlier`. Space without month attribution stays outside these estimates.",
             "items": {
               "type": "object",
               "additionalProperties": false,
