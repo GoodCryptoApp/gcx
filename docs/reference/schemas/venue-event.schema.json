@@ -132,6 +132,14 @@
           "type": "string",
           "description": "Added 2026-12-01 (L5 item 8), optional: canonical reason key carried on the order across restart so one order never shows two reasons. Absent on older events."
         },
+        "nonRetriable": {
+          "const": true,
+          "description": "Added 2026-12-02 (L5 Astra r5 #4), optional: the preparation refusal is definitively non-retriable (excluded routes, a frozen account), so a Grid start does not retry it. Absent: retriable, or an event journaled before it."
+        },
+        "landedFailure": {
+          "type": "string",
+          "description": "Added 2026-12-11 (Build 6), optional: an earlier attempt of this order landed and failed on chain; the line that failure ends the order with (a swap's own failure sentence). The order's line is it and this refusal's words stand behind it. Absent: no attempt landed, or an event journaled before it (an older build shows the not-sent line)."
+        },
         "unsent": {
           "const": true,
           "description": "Added 2026-12-06, optional: goodcryptoX refused the send before the request or the transaction left, so it is not one of the order's sends (the count \"Sent N times\" leaves it out). Absent (the default): the send went, and on every older event."

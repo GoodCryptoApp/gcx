@@ -154,7 +154,7 @@ An order's source says who or what placed it; a bot's source says who or what cr
 
 **PnL** means profit and loss. Realized PnL is the result already closed; unrealized PnL is the changing result of a position still open. Where Total PnL is shown, it combines them.
 
-**ROE** means Return on Equity: profit or loss as a percentage of your own funds backing the position or bot. A position uses its margin; a bot uses its Own funds. **APR** means Annual Percentage Rate: a bot's realized return projected over a year from its running time. It is a comparison of performance so far, not a promised yearly profit. Open the bot's Profitability section for its investment base, fees and funding.
+**ROE** means Return on Equity: for a position, its profit or loss as a percentage of its margin; for a bot, a yearly estimate on its Own funds, like its APR. **APR** means Annual Percentage Rate: a bot's realized return projected over a year from its running time. It is a comparison of performance so far, not a promised yearly profit. Open the bot's Profitability section for its investment base, fees and funding.
 
 ## Order states
 

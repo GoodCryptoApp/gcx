@@ -38,7 +38,7 @@ With Follow on, review **Up to** or **Down to** as well as the range. Without a 
 
 ## Profitability
 
-**Total PnL** is **Realized PnL** plus **Unreal. PnL**. If you have 20 realized and −30 unrealized, the total is −10 before closing fees. Open Realized PnL for trading result, exchange fees, platform fees and funding. With [Profit in](grid-setup.md#profit-in) on the coin, Realized PnL and **Grid profit** read in the quote with the kept coins at their value when they were kept, and one row under Realized PnL, for example **SOL kept**, shows the coins with that value in brackets: "0.0909 SOL (10.00 USDC)". With nothing kept there is no row. The coins are yours: later changes in their value belong to your balance, not to the grid.
+**Total PnL** is **Realized PnL** plus **Unreal. PnL**. If you have 20 realized and −30 unrealized, the total is −10 before closing fees. Open Realized PnL for trading result, exchange fees and, where they apply, platform fees and funding. With [Profit in](grid-setup.md#profit-in) on the coin, Realized PnL and **Grid profit** read in the quote with the kept coins at their value when they were kept, and one row under Realized PnL, for example **SOL kept**, shows the coins with that value in brackets: "0.0909 SOL (10.00 USDC)". With nothing kept there is no row. The coins are yours: later changes in their value belong to your balance, not to the grid.
 
 <figure><img src="../pictures/grid/running-3-profitability.webp" alt="Profitability with Realized PnL opened, the arrow at its chevron" width="430"><figcaption></figcaption></figure>
 
@@ -50,7 +50,7 @@ Choose a base under **Invested** or **Own funds**:
 - **Current** — what it is set to use now.
 - **Average** — funds used on average over running time.
 
-Own funds, on perpetuals, is what the bot needs from your account to reach its stop loss, worked out as **Approx. margin** is on the form. **APR** projects the realized return over a year; **ROE** shows realized return on those funds. PnL percentages use Current. The chart shows realized PnL bars and an APR line. Treat APR as a comparison, not promised earnings.
+Own funds, on perpetuals, is what the bot needs from your account to reach its stop loss, worked out as **Approx. margin** is on the form. **APR** projects the realized return on Invested over a year; **ROE** does the same on Own funds. PnL percentages use Current. The chart shows realized PnL bars and an APR line. Treat APR as a comparison, not promised earnings.
 
 The bot's result covers its trades; your exchange's position figures cover the account position. Compare total results and the position still open when assessing performance.
 
@@ -168,7 +168,7 @@ A grid still stopping, or still launching, 5 minutes after it began sends you on
 
 ### Is funding included in the result?
 
-Yes. On perpetuals, funding paid or received is included in **Realized PnL**. Open that figure to see Funding beside trading result, exchange fees and platform fees. Use **Show funding** in **Activity** to inspect the payments alongside trades. Funding can change the result even when no round trip has just completed; include it when comparing a long-running grid with a shorter one.
+Yes. On perpetuals, funding paid or received is included in **Realized PnL**. Open that figure to see Funding beside trading result, exchange fees and, where they apply, platform fees. Use **Show funding** in **Activity** to inspect the payments alongside trades. Funding can change the result even when no round trip has just completed; include it when comparing a long-running grid with a shorter one.
 
 ### Can I use coins I already hold on spot?
 

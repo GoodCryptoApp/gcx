@@ -73,7 +73,7 @@ Before the entry fills, planned prices assume that it fills at the current marke
 
 <figure><img src="../pictures/dca/running-5-profitability.webp" alt="Profitability with Realized PnL opened, the arrow at its chevron" width="300"><figcaption></figcaption></figure>
 
-**Total PnL** combines **Realized PnL** and **Unreal. PnL**: 20 realized and −30 unrealized means −10 total, before closing fees. Open Realized PnL to see trading result, exchange fees, platform fees and funding. Unrealized values the open position at the last traded price. With [Profit in](dca-setup.md#profit-in) on the coin, Realized PnL reads in the quote with the kept coins at their value when they were kept, and one row under Realized PnL, for example **BTC kept**, shows the coins with that value in brackets: "0.0890 BTC (9.30 USDT)". With nothing kept there is no row. The coins are yours: later changes in their value belong to your balance, not to the bot.
+**Total PnL** combines **Realized PnL** and **Unreal. PnL**: 20 realized and −30 unrealized means −10 total, before closing fees. Open Realized PnL to see trading result, exchange fees and, where they apply, platform fees and funding. Unrealized values the open position at the last traded price. With [Profit in](dca-setup.md#profit-in) on the coin, Realized PnL reads in the quote with the kept coins at their value when they were kept, and one row under Realized PnL, for example **BTC kept**, shows the coins with that value in brackets: "0.0890 BTC (9.30 USDT)". With nothing kept there is no row. The coins are yours: later changes in their value belong to your balance, not to the bot.
 
 **Invested** is the bot's investment; **Own funds**, on perpetuals, is what the bot needs from your account to reach its stop loss, the figure **Approx. margin** showed on the form. Choose a base:
 
@@ -81,7 +81,7 @@ Before the entry fills, planned prices assume that it fills at the current marke
 - **Max reached** — the most funds used at one time.
 - **Average** — the funds used on average over running time.
 
-PnL percentages use Max planned. **APR** projects the realized return over a year; **ROE** shows realized return on those funds. Neither promises future earnings. The chart shows realized PnL bars and an APR line; historical APR is estimated, and older history may show only the current point.
+PnL percentages use Max planned. **APR** projects the realized return on Invested over a year; **ROE** does the same on Own funds. Neither promises future earnings. The chart shows realized PnL bars and an APR line; historical APR is estimated, and older history may show only the current point.
 
 When a cycle was sized with Reinvest, **incl. … reinvested** shows profit included in this cycle's sizes, or a negative amount after losses. Account-percent sizing has no separate line.
 

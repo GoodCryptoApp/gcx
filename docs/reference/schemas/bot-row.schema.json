@@ -271,6 +271,10 @@
           "$ref": "order-row.schema.json#/$defs/decimal",
           "description": "Added in A46. gcx's platform fee of every fill of the bot's orders (Hyperliquid's builderFee, src/domain/dca/live.ts Iteration.platformFees). The venue's fee includes it, so realizedPnl already has both fees and platformFees taken out."
         },
+        "builderFee": {
+          "type": "boolean",
+          "description": "Added in Build 6 (MH 2026-12-11). Whether the bot's venue takes gcx's fee with the trade (its VenueInfo.builderFee, as a Grid row serves it): false on a venue without it, where the panel shows no Platform fees row while platformFees is zero. Absent: taken (every row served before it)."
+        },
         "invested": {
           "$ref": "order-row.schema.json#/$defs/decimal",
           "description": "goodcryptoX's Invested (EN algo.dcaInvestedInfo), the panel's Max planned: the largest plan of a cycle over every cycle; the base of the percentages. A cycle started by 0064's build counts its unrounded plan, the typed Investment × its scale (planTop on its allowance row); an older cycle the notional of its entry and averaging orders. A bot with no cycle yet (waiting for its start or its signal) shows its plan, worked out when the row is served: sized as a share of the account, at the account's last read, 0 before any (corrected by 0064, which showed 0 until the entry filled)."

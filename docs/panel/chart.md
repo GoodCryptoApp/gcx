@@ -39,7 +39,7 @@ Rate changes move order and bot guides at most once a second. Edits move them as
 
 On Solana, candle volume is in USD in both **Price** and **Market cap**. On a crossed pair view it shows volume for the coin’s own market, in USD. When one side is USDC or USDT, the pair views use the other coin’s volume. An unread volume stays blank.
 
-A Solana chart goes back six months; with a Birdeye key in **Power up Solana** on **Settings › Accounts › Solana**, as far back as that service has the coin (see [Power up Solana](blockchain-nodes.md#older-history)). While a key would show more, the line at the chart's left edge says so, and pressing it takes you to Birdeye's row.
+A Solana chart goes back six months; with a Solana Tracker or Birdeye key in **Power up Solana** on **Settings › Accounts › Solana**, as far back as that service has the coin (see [Power up Solana](blockchain-nodes.md#older-history)). While a key would show more, the line at the chart's left edge says so, and pressing it takes you to the suggested key's row.
 
 A Solana coin you opened in the last two days opens faster: its candles are kept on your computer, and only the new ones are asked for. They stay while you have an order or a bot on the coin, and for two days after it ends.
 
