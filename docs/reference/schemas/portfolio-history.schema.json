@@ -92,6 +92,7 @@
             "additionalProperties": false,
             "required": ["t", "usd", "value", "whole", "top", "more"],
             "properties": {
+              "bucket": { "type": "integer", "minimum": 0, "description": "Added 2026-12-13 (additive): the start of the bucket the point stands for, in milliseconds since the epoch, where `t` is not that start (the history's first moment inside the first bucket, or the newest observation inside the last). Absent: `t` is the bucket's start, and from older runtimes." },
               "top": {
                 "type": "array",
                 "maxItems": 3,

@@ -54,7 +54,7 @@ A bot on a Solana pair rates the pair as you trade it, on the candles of the coi
 
 Without a streaming node, goodcryptoX checks candles of 15 minutes or longer with the pool provider while a bot waits. A check can start one minute after the candle closes. It can take longer when many markets need checking. The bot can use the candle built from sampled prices while it waits for the provider. A correction can change the rating and start a waiting bot. A bot that already started keeps running.
 
-On a quiet coin the chart draws no candle for a period with no trade, while the bot reads a flat candle, as on every exchange. After a restart a 1m or 5m period's rating can differ because its history uses the provider's candles.
+A period with no trade is a flat candle at the previous close, on the chart and for the bot. After a restart a 1m or 5m period's rating can differ because its history uses the provider's candles.
 
 ### Indicators
 
