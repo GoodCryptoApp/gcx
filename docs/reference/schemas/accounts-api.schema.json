@@ -185,8 +185,11 @@
       "description": "One element of GET /api/v1/accounts. The first five fields are the account selector's (0007); the rest are added by roadmap A8 for the connect screens and the Settings rows: `enabled` is true once Hyperliquid listed the API wallet (the account trades from then on; until then it waits for approval). `agent.approval`: `waiting` until Hyperliquid lists the API wallet, then `active`. `agent.validUntil`: the last Hyperliquid expiry date, retained across restarts; null means no expiry date at the venue or no date verified yet; absent means neither a persisted fact nor a read is available. `credentialId` and `keyExpiryAt` are the additive shared fact for 0049; no panel inference from readiness. `builderFee.stale`: the last read failed and `state` is the one before it. `referral`: `pending` until gcx's API wallet has sent Hyperliquid's referral code once, then `sent`, or `declined` (unchecked, already referred, or refused by Hyperliquid).",
       "type": "object",
       "additionalProperties": false,
-      "required": ["sourceId", "venue", "label", "enabled", "empty"],
+      "required": ["sourceId", "venue", "label", "empty"],
+      "if": { "not": { "required": ["withheld"] } },
+      "then": { "required": ["enabled"] },
       "properties": {
+        "withheld": { "$ref": "account-limit.schema.json#/properties/withheld", "description": "Shared wallet facts are withheld when the caller can read this sub-account or vault but cannot read its main account." },
         "role": {"enum": ["trading", "read-only"], "description": "Absent in older answers: trading. A read-only exchange key remains offered for trading."},
         "notifyIncoming": {"type": "boolean", "description": "Solana only; the wallet's older incoming-coins preference, on by default for both roles. It decides no alert: the settings' notifyArrivals and notifyArrivalsOff do."},
         "inPortfolio": { "$ref": "#/$defs/membership" },

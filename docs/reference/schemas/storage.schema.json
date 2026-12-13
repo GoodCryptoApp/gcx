@@ -255,6 +255,21 @@
     }
   },
   "$defs": {
+    "limited": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["withheld"],
+      "properties": {
+        "withheld": { "$ref": "account-limit.schema.json#/properties/withheld" },
+        "disk": {
+          "description": "Capacity of the filesystem that holds goodcryptoX's data folder.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["totalBytes", "availableBytes"],
+          "properties": { "totalBytes": { "type": "integer", "minimum": 0 }, "availableBytes": { "type": "integer", "minimum": 0 } }
+        }
+      }
+    },
     "erase": {
       "type": "object",
       "additionalProperties": false,

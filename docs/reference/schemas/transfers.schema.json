@@ -43,6 +43,7 @@
     "detail": {
       "type": "object", "additionalProperties": false, "required": ["transfer"],
       "properties": {
+        "withheld": { "$ref": "account-limit.schema.json#/properties/withheld", "description": "The counterparty is withheld for an account-limited reader unless it is an authorized account." },
         "transfer": { "$ref": "#/$defs/row" }, "from": { "$ref": "#/$defs/endpoint" }, "to": { "$ref": "#/$defs/endpoint" },
         "fee": { "type": "object", "additionalProperties": false, "required": ["asset", "amount", "included"],
           "properties": { "asset": { "$ref": "#/$defs/asset" }, "amount": { "$ref": "#/$defs/amount" }, "included": { "type": "boolean" } } },

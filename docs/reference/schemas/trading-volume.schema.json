@@ -102,7 +102,7 @@
         "null"
       ]
     },
-    "recovery": {
+    "recovery": { "anyOf": [{ "$ref": "https://gcx.ai/schemas/account-limit.schema.json" }, {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -133,7 +133,7 @@
           "minimum": 0
         }
       }
-    },
+    }] },
     "nativeCosts": {
       "type": "object",
       "additionalProperties": false,

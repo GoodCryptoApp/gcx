@@ -2,9 +2,9 @@
 
 goodcryptoX 3.0 is goodcryptoX self-hosted: the trading app runs on your computer, a NAS at home or a server you rent, and you use it in a browser or on your phone. It trades on Hyperliquid, Binance, Bybit, Bybit EU and Solana, by hand and with DCA and Grid bots, and needs no servers of ours.
 
-**[Download goodcryptoX for Mac](https://goodcrypto.app/download/mac?utm_source=docs&utm_medium=page&utm_campaign=first-release)** · [Windows](https://goodcrypto.app/download/windows?utm_source=docs&utm_medium=page&utm_campaign=first-release) · [Linux](https://goodcrypto.app/download/linux?utm_source=docs&utm_medium=page&utm_campaign=first-release) · or [set it up on a server](install/server.md) or [on a NAS](install/nas.md), and use it from any computer or your phone.
+**[Download goodcryptoX for Mac](https://goodcrypto.app/download/mac?utm_source=docs&utm_medium=page&utm_campaign=first-release)** · [Windows](https://goodcrypto.app/download/windows?utm_source=docs&utm_medium=page&utm_campaign=first-release) · [Linux](https://goodcrypto.app/download/linux?utm_source=docs&utm_medium=page&utm_campaign=first-release) · or [set it up on a server](install/server.md), [on your own server](install/own-server.md) or [on a NAS](install/nas.md), and use it from any computer or your phone.
 
-[Why we moved](#why-we-moved) · [What it is](#what-it-is) · [Supported exchanges](exchanges.md) · [Roadmap](#roadmap) · [How it works](#how-it-works) · [Secure and free to run](#secure-and-free-to-run) · [Set up on your Mac](install/mac.md) · [Set up on Windows](install/windows.md) · [Set up on Linux](install/linux.md) · [Set up on a NAS](install/nas.md) · [Set up on a server](install/server.md) · [Phone access](phone.md) · [Telegram alerts](telegram.md) · [AI agents and the API](#ai-agents-and-the-api) · [Moving](install/moving.md)
+[Why we moved](#why-we-moved) · [What it is](#what-it-is) · [Supported exchanges](exchanges.md) · [Roadmap](#roadmap) · [How it works](#how-it-works) · [Secure and free to run](#secure-and-free-to-run) · [Set up on your Mac](install/mac.md) · [Set up on Windows](install/windows.md) · [Set up on Linux](install/linux.md) · [Set up on a NAS](install/nas.md) · [Set up on a server](install/server.md) · [Set up on your own server](install/own-server.md) · [Phone access](phone.md) · [Telegram alerts](telegram.md) · [AI agents and the API](#ai-agents-and-the-api) · [Moving](install/moving.md)
 
 ## Why we moved
 
@@ -57,6 +57,10 @@ Steps for a NAS at home: [Set up on a NAS](install/nas.md).
 ## Set up on a server
 
 Steps for a rented server: [Set up on a server](install/server.md).
+
+## Set up on your own server
+
+Steps for a Linux computer at home or a server you already have: [Set up on your own server](install/own-server.md).
 
 ## Phone access
 

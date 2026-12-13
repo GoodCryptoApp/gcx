@@ -4,6 +4,15 @@
   "title": "Lists API",
   "description": "The other shapes of the lists contract (decision 0007 part 2 §9.3–9.10): the `account-state` topic, a History page, the order and bot details objects, the bot command, the cancel body and the close command. Each is a definition under $defs. Mirrors src/panel/model/frames.ts.",
   "$defs": {
+    "historyUnread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["error", "unread"],
+      "properties": {
+        "error": { "const": "history is not yet known" },
+        "unread": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+      }
+    },
     "activityDetails": {"type": "object", "additionalProperties": false, "required": ["seq", "activity", "activityAfter", "nextLimit"], "properties": {"seq": {"type": "integer"}, "activity": {"$ref": "#/$defs/activityPage/properties/activity"}, "activityAfter": {"type": ["string", "null"]}, "nextLimit": {"type": "integer", "minimum": 30}}},
       "activityPage": {"type": "object", "additionalProperties": false, "required": ["activity", "activityAfter", "nextLimit"], "properties": {"activity": {"type": "array", "items": {"oneOf": [ { "type": "object", "additionalProperties": false, "required": [ "kind", "id", "at" ], "properties": { "kind": { "const": "quote" }, "id": { "type": "string" }, "at": { "type": "integer" }, "evidence": { "$ref": "#/$defs/quoteActivityEvidence" } } }, { "type": "object", "additionalProperties": false, "required": [ "kind", "id", "at", "order" ], "properties": { "kind": { "const": "order" }, "id": { "type": "string" }, "at": { "type": "integer" }, "order": { "$ref": "order-row.schema.json" } } }, { "type": "object", "additionalProperties": false, "required": [ "kind", "id", "at", "usdc" ], "properties": { "kind": { "const": "funding" }, "id": { "type": "string" }, "at": { "type": "integer" }, "usdc": { "type": "string" } } }, { "type": "object", "additionalProperties": false, "required": [ "kind", "id", "at", "leverage" ], "properties": { "kind": { "const": "leverage" }, "id": { "type": "string" }, "at": { "type": "integer" }, "leverage": { "type": "string" } } } ]}}, "activityAfter": {"type": ["string", "null"]}, "nextLimit": {"type": "integer", "minimum": 30}}},
       "gridModifyFields": {"type": "object", "additionalProperties": false, "minProperties": 1, "properties": {"caps": {"$ref": "grid-bot-create.schema.json#/properties/caps"}, "count": {"$ref": "grid-bot-create.schema.json#/properties/count"}, "log": {"$ref": "grid-bot-create.schema.json#/properties/log"}, "investment": {"$ref": "grid-bot-create.schema.json#/properties/investment"}, "exitType": {"$ref": "grid-bot-create.schema.json#/properties/exitType"}, "distance": {"$ref": "grid-bot-create.schema.json#/properties/distance"}, "rule": {"$ref": "grid-bot-create.schema.json#/properties/rule"}, "mode": {"$ref": "grid-bot-create.schema.json#/properties/mode"}, "sizing": {"$ref": "grid-bot-create.schema.json#/properties/sizing"}, "reinvest": {"$ref": "grid-bot-create.schema.json#/properties/reinvest"}, "stops": {"$ref": "grid-bot-create.schema.json#/properties/stops"}, "name": {"$ref": "grid-bot-create.schema.json#/properties/name"}, "wholePosition": {"$ref": "grid-bot-create.schema.json#/properties/wholePosition"}, "note": {"$ref": "grid-bot-create.schema.json#/properties/note"}, "profitInCoin": {"$ref": "grid-bot-create.schema.json#/properties/profitInCoin"}, "followUp": {"$ref": "grid-bot-create.schema.json#/properties/followUp"}, "followDown": {"$ref": "grid-bot-create.schema.json#/properties/followDown"}, "useHeld": {"$ref": "grid-bot-create.schema.json#/properties/useHeld"}, "upTo": {"$ref": "grid-bot-create.schema.json#/properties/upTo"}, "downTo": {"$ref": "grid-bot-create.schema.json#/properties/downTo"}, "entry": {"$ref": "grid-bot-create.schema.json#/properties/entry"}, "band": {"type": "object", "additionalProperties": false, "minProperties": 1, "properties": {"top": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/top"}, "bottom": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/bottom"}, "count": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/count"}, "log": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/log"}, "upTo": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/upTo"}, "downTo": {"$ref": "grid-bot-create.schema.json#/properties/band/properties/downTo"}}}, "signal": {"$ref": "grid-bot-create.schema.json#/properties/signal"}, "amm": { "$ref": "#/$defs/ammPatch" }}},
@@ -239,7 +248,7 @@
         "order": { "$ref": "order-row.schema.json" },
         "openPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "The market price when the order was created." },
         "trailStartPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Added 2026-10-29 (F5): the market price when this trailing revision started, retained independently of later extremes. Absent before trailing starts and from older runtimes; the panel falls back to openPrice (equal when trailing starts at placement). Open price and the grid exit level/fee base are unchanged." },
-        "feeRates": { "type": "object", "description": "Added 2026-10-28 (0040 amendment 6): on a grid order, the account's fee rates as the bot's details serve them (`maker`, `taker` fractions, `at` the read's time or null for the venue's base rates); a trailing exit's Price improvement compares with a limit at the maker rate. Absent on other orders and from older runtimes." },
+        "feeRates": { "$ref": "#/$defs/detailFeeRates", "description": "Added 2026-10-28 (0040 amendment 6): on a grid order, the account's fee rates as the bot's details serve them (`maker`, `taker` fractions, `at` the read's time or null for the venue's base rates); a trailing exit's Price improvement compares with a limit at the maker rate. Absent on other orders and from older runtimes." },
         "platformFee": { "$ref": "order-row.schema.json#/$defs/decimal", "deprecated": true, "description": "Deprecated 2026-10-17 (0004 amendment note): never set by any runtime; the order row's `builderFee` carries the platform fee. To be removed in a later release." },
         "parent": { "description": "0034: derived from the row’s botId or known order parentId. Absent means no known parent order or bot; a position exit has none here.", "type": "object", "additionalProperties": false, "required": ["kind", "id"], "properties": { "kind": { "enum": ["bot", "order"] }, "id": { "type": "string" } } },
         "parentRow": { "$ref": "order-row.schema.json", "description": "0034: optional canonical parent order row. Omitted by older runtimes or when the parent is absent; then the card uses only a held parent row." },
@@ -539,6 +548,14 @@
       }
     },
     "botDetails": {"anyOf": [{"$ref": "#/$defs/dcaDetails"}, {"$ref": "#/$defs/gridDetails"}, {"$ref": "#/$defs/activityDetails"}]},
+    "detailFeeRates": {
+      "type": "object",
+      "properties": {
+        "maker": { "type": "string" },
+        "taker": { "type": "string" },
+        "at": { "type": ["integer", "null"] }
+      }
+    },
     "gridDetails": {
       "type": "object", "additionalProperties": false,
       "required": ["seq", "bot", "items", "profitability", "profitAfter", "profitabilityRemoved"],
@@ -556,7 +573,7 @@
           "description": "Added 2026-11-22 (grid-repair-est): while the grid's repair block shows a difference or the notice \"Something else is trading this coin\", the grid's count on that instrument and the exchange's position (on spot the holding), signed: the red difference's figure, else the notice's. An answer to the block (Exchange is right, Make the exchange match the bot) sends `exchange` as it was served; a press with another figure is refused before anything is cancelled. Absent while neither shows a figure (a refused sale has none, and its answers compare nothing).",
           "properties": { "bot": { "$ref": "order-row.schema.json#/$defs/signed" }, "exchange": { "$ref": "order-row.schema.json#/$defs/signed" } }
         },
-        "feeRates": {"type": "object"},
+        "feeRates": {"$ref": "#/$defs/detailFeeRates"},
         "swapInQuote": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$", "description": "Added 2026-11-30 (row 801): on an AMM venue, one swap's network fee at the grid's own settings (the venue's own estimate), in the pair's quote coin, valued by the runtime from the prices it holds: the network cost PnL per level counts twice (the buy and the sell). Absent: not an AMM venue, or not valued."},
         "profitAfter": {"type": "string", "description": "Opaque grid-bound revision cursor. Omit on a details page's first read; pass back for changed buckets only."},
         "profitabilityRemoved": {"type": "array", "items": {"type": "integer"}, "description": "Delete these old hour timestamps before upserting profitability. A day bucket may replace an hour at the same timestamp."},
@@ -613,7 +630,7 @@
             "closedAt": { "type": "integer", "description": "Added 2026-10-09 (RULINGS 370 a; the Returns chart's daily bars): when the cycle closed, ms since the epoch: the exchange's time of the latest exit fill (take-profit, stop-loss, close) or liquidation fill of the cycle; a cycle recorded before 0016 amendment 5: when gcx recorded it. Derived from the book, not stored. Absent on the cycle under way and on one that closed without an exit fill. The previous build ignores it." }
           }
         } },
-        "notify": { "$ref": "#/$defs/notify" },
+        "notify": { "$ref": "#/$defs/notifyRead" },
         "beside": {
           "type": "object", "additionalProperties": false, "required": ["bot", "exchange"],
           "description": "Q8: the bots' size on this coin and the exchange's, while they differ and the person has not said they know why.",
@@ -644,6 +661,18 @@
           "$ref": "amm-settings.schema.json#/$defs/overrides"
         }
       }
+    },
+    "notifyRead": {
+      "type": "object",
+      "properties": {
+        "stops": { "$ref": "#/$defs/notify/properties/stops" },
+        "tpSl": { "$ref": "#/$defs/notify/properties/tpSl" },
+        "fills": { "$ref": "#/$defs/notify/properties/fills" },
+        "fromLevel": { "$ref": "#/$defs/notify/properties/fromLevel" },
+        "grid": { "$ref": "grid-bot-create.schema.json#/properties/notify/oneOf/1" }
+      },
+      "required": ["stops", "tpSl", "fills", "fromLevel"],
+      "additionalProperties": false
     },
     "notify": {
       "description": "Catalogue Q14: bot stops or errors; TP and SL fills; entry and averaging fills from level fromLevel (0 = all).",

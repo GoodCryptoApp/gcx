@@ -8,6 +8,7 @@
 - [Set up on Linux](install/linux.md)
 - [Set up on a NAS](install/nas.md)
 - [Set up on a server](install/server.md)
+- [Set up on your own server](install/own-server.md)
 - [Solana wallets](panel/solana-wallets.md)
 - [Power up Solana](panel/blockchain-nodes.md)
 - [Stock data](panel/stock-data.md)

@@ -2314,6 +2314,27 @@
         }
       }
     },
+    "settingsAnswer": {
+      "anyOf": [
+        { "$ref": "#/$defs/settings" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["withheld"],
+          "properties": {
+            "withheld": { "$ref": "account-limit.schema.json#/properties/withheld" },
+            "language": { "$ref": "#/$defs/settings/properties/language" },
+            "baseCurrency": { "$ref": "#/$defs/settings/properties/baseCurrency" },
+            "defaultTimeInForce": { "$ref": "#/$defs/settings/properties/defaultTimeInForce" },
+            "proxy": { "type": "null" },
+            "nativeStops": { "$ref": "#/$defs/settings/properties/nativeStops" },
+            "stopCustody": { "$ref": "#/$defs/settings/properties/stopCustody" },
+            "bracketReduceOnly": { "$ref": "#/$defs/settings/properties/bracketReduceOnly" },
+            "profile": { "$ref": "#/$defs/settings/properties/profile" }
+          }
+        }
+      ]
+    },
     "settingsRead": {
       "type": "object",
       "required": [
@@ -2414,6 +2435,7 @@
         "notes"
       ],
       "properties": {
+        "complete": { "const": false, "description": "A limited key receives this while attribution of older notes is in progress. Absence means the note coverage is complete." },
         "notes": {
           "type": "object",
           "additionalProperties": {
@@ -2494,6 +2516,7 @@
       "description": "Holdings (0007 Amendment 5): for each connected main account and sub-account (not a vault, whose figure is your own share, nor a demo account), `vaults` is its total USDC equity in all vaults, `staked` its delegated + undelegated + pending-withdrawal HYPE; each read independently, reused for 5 minutes, null on failure. GET /api/v1/portfolio (added with P8, 0007 d13; since 757 (d) no venue history is read: the account rows lost `readAt`, `start`, `end` and `error` before the first public release, and every change is computed from `snapshots`). Values are decimal strings; null is not known. `pnl` (added with the PnL block, 0007 Amendment 1 d2; since 0007 Amendment 8, rulings 435 b, 437 and 438 a, the realised P&L; since 0007 Amendment 11, what the accounts made since they were connected to goodcryptoX, from its own record, every exchange alike): in USD, the closed futures trades after their fees and the funding of each counted account from its connection (`accounts[].connected`) (Include in P&L on, not being removed, not a vault), computed by the runtime from the record it keeps of their fills and funding, never from Hyperliquid's P&L series; over the last 24 hours, 7 x 24, 30 x 24 and all time, each summed in decimal over the accounts whose record is ready (0 when it holds no entry), null while none is. `since`: strictly after the moment (`?since=<ms>`, else the runtime's \"since you were last here\": the last moment a panel page was on screen before an absence of 30 minutes or more, on any device, rulings 298 and 304 a), `at` the moment itself; null while there is no moment, and for a `?since=` earlier than the 30 days the runtime holds. `partial`: `ok` the accounts whose figure is current, of the `of` counted; `reading` always 0. `percent`: the realised P&L's time-weighted return over the same windows, from the runtime's own quarter-hour samples of each account's stablecoin balance, chained between deposits and withdrawals; absent while it is rebuilt; null per window when no return is measurable.",
       "type": "object", "additionalProperties": false, "required": ["accounts", "pnl"],
       "properties": {
+        "liveTotal": { "$ref": "portfolio-history.schema.json#/$defs/liveTotal" },
         "assets": {
           "description": "0056: registry identities or venue-scoped exchange assets; values sum each holding at its own venue price. Missing prices retain amounts and contribute zero. Since 0003a amendment 2 (2026-11-19) amount and value are the coins held, which move only when money moves into or out of the coin, never with an open position's price (before, a futures coin gave the exchange's equity); the open positions' part is `accounts[].open`. Absent on older runtimes.",
           "type": "array",

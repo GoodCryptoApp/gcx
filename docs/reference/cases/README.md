@@ -15,6 +15,8 @@ A **case** is goodcryptoX's own record of what happened to one order or one bot:
 
 For the verified local panel, `GET /api/v1/cases/solana-reports` can include `localRpcReads` and `localRetryDiagnostics` alongside the ordinary `case`. The two fields are outside the sent payload and are unavailable to paired or scoped callers. Each row uses an independent panel-only display key and carries its remaining lifetime in milliseconds. It contains no wallet, order, signature, request argument or provider URL. Other case views contain only their ordinary case and metadata.
 
+Local retry details can follow a finalized Orca Whirlpool 6038 or Meteora DLMM Pro 6020 failure. When the following attempt can be matched, Reports shows its preparation and outcome as evidence arrives. The local API also distinguishes a retry after an unclassified failure (`unknown-retry`) from its backup route (`unknown-fallback`).
+
 ## What a case holds
 
 | Part | What | Never |

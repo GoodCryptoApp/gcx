@@ -22,7 +22,7 @@ Install goodcryptoX on the new computer ([Set up on your Mac](mac.md) · [Set up
 
 ## To a NAS or a server
 
-Set goodcryptoX up there first ([on a NAS](nas.md), [on a server](server.md)), then Export on your computer and Bring in the new panel: your browser sends the file, nothing to copy onto the machine.
+Set goodcryptoX up there first ([on a NAS](nas.md), [on a server](server.md), [on your own server](own-server.md)), then Export on your computer and Bring in the new panel: your browser sends the file, nothing to copy onto the machine.
 
 ## From one server to another
 

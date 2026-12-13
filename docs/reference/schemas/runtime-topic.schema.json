@@ -5,8 +5,13 @@
   "description": "The `runtime` topic of the panel socket (decision 0008 §4.6, 0013 d7 and d16): the process's state and, while it checks the account at a start or after a sleep, what still keeps it from trading. Sent on subscribe and at every change, carrying the ledger head. While `reconciling`, new orders and new bots answer 503 `{error: \"starting\", text}`, where `text` is the sentence of each check that holds (the same as `pending[].text`); cancels, Close and a bot's Stop are taken and sent (0013 d8, 0016 §7.3). Additive: later releases add fields (hold reasons, the key store, the gap, an update), never remove one.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["state", "pending"],
+  "required": ["pending"],
+  "anyOf": [{ "required": ["state"] }, { "required": ["withheld"] }],
   "properties": {
+    "withheld": {
+      "$ref": "account-limit.schema.json#/properties/withheld",
+      "description": "Account-limited frames withhold installation-wide attention and status, unattributed checks and global activity counters."
+    },
     "localDiagnosticsRevision": {
       "type": "integer", "minimum": 0,
       "description": "On verified local panel sockets, changes when consent for the local Solana diagnostics preview changes. An invalidation signal for Reports."
@@ -130,12 +135,17 @@
       "description": "Added with the install slice L3 (decision 0024 d11): true only when the Mac app's menu bar has the status dot (the runtime runs under gcx.app's helper). Absent means false: every other build (a NAS, a VPS, a checkout) has no menu bar. The panel does not read it since 2026-11-21."
     },
     "status": {
-      "type": "object", "additionalProperties": false, "required": ["level", "reason"],
-      "description": "Added with the install slice L3 (decision 0024 d11): the same judgement as the menu bar's dot (`statusLevel`, src/runtime/status.ts, the locked key store included), sent again whenever it changes, also by the passing of time alone (an API wallet nearing its expiry). The Mac's menu-bar dot is drawn from it. Absent from older runtimes.",
-      "properties": {
-        "level": { "enum": ["ok", "look", "now"], "description": "ok: green, gcx runs and nothing waits; look: yellow, something to look at; now: red, something needs the person now." },
-        "reason": { "type": ["string", "null"], "description": "The most urgent item's sentence in English, then \" (and N more)\"; null at ok." }
-      }
+      "anyOf": [
+        { "$ref": "account-limit.schema.json" },
+        {
+          "type": "object", "additionalProperties": false, "required": ["level", "reason"],
+          "description": "Added with the install slice L3 (decision 0024 d11): the same judgement as the menu bar's dot (`statusLevel`, src/runtime/status.ts, the locked key store included), sent again whenever it changes, also by the passing of time alone (an API wallet nearing its expiry). The Mac's menu-bar dot is drawn from it. Absent from older runtimes.",
+          "properties": {
+            "level": { "enum": ["ok", "look", "now"], "description": "ok: green, gcx runs and nothing waits; look: yellow, something to look at; now: red, something needs the person now." },
+            "reason": { "type": ["string", "null"], "description": "The most urgent item's sentence in English, then \" (and N more)\"; null at ok." }
+          }
+        }
+      ]
     },
     "maintenance": {
       "type": "object", "additionalProperties": false, "required": ["since"],

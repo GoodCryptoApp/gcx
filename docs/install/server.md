@@ -2,6 +2,8 @@
 
 A rented server runs goodcryptoX day and night. You set it up from any computer, or from your phone alone; start here, or start on your computer and move it here later in one file.
 
+Already have a server, or a Linux computer at home that stays on? [Set up on your own server](own-server.md).
+
 Any provider works. We recommend Hostinger for now: by far the easiest to set up that we found, and cost-effective too. The steps below show Hostinger screen by screen; the same steps work on any cloud provider, AWS, DigitalOcean, Google Cloud, Azure or any other.
 
 **[Deploy on Hostinger](https://www.hostinger.com/docker-hosting?compose_url=https://raw.githubusercontent.com/GoodCryptoApp/gcx/main/compose.yaml&REFERRALCODE=HBDNPMHGJLZB)**
@@ -190,16 +192,7 @@ A rented server is not a home network: its addresses face the internet. Keep the
 
 ## Updates and backups
 
-goodcryptoX keeps itself up to date on the server: a new version installs by itself at a quiet moment, as on a Mac, finishing what it is doing first. Settings › General › Installation shows the version, and its **Update** button installs a new one at once if you do not want to wait.
-
-<details>
-<summary>If this does not work</summary>
-
-On Hostinger, choose **Update** in the `gcx` row's menu; elsewhere, run `docker compose pull && docker compose up -d` in the folder of `compose.yaml`.
-
-</details>
-
-goodcryptoX keeps your data in two Docker volumes, `gcx-data` and `gcx-secret`. Back them up together: `gcx-data` alone cannot open your keys.
+{% include "../../.gitbook/includes/updates-and-backups.md" %}
 
 ## Free and low-cost servers
 

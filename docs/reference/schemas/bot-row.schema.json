@@ -3,6 +3,81 @@
   "$id": "https://gcx.ai/schemas/bot-row.schema.json",
   "title": "Bot row",
   "description": "One DCA bot as the `bots` topic carries it (decision 0016 §3.1, §8.2; roadmap B9): its state as the reducer holds it (src/domain/dca/live.ts), its own position and PnL, its counters and settings, written by the runtime from the bot's fold (src/runtime/bots/view.ts). Total PnL = realizedPnl + unrealizedPnl + funding. Mirrors src/panel/model/frames.ts (BotRow).",
+  "$defs": {
+    "gridMove": {
+      "type": "object",
+      "properties": {
+        "at": { "type": "integer" },
+        "i0": { "type": "integer" },
+        "neutral": { "type": "integer" },
+        "stopAbove": { "type": ["string", "null"] },
+        "stopBelow": { "type": ["string", "null"] },
+        "rule": { "type": "object", "properties": {
+          "low": { "type": "string" }, "i0": { "type": "integer" }, "count": { "type": "integer" },
+          "step": { "type": "string" }, "ratio": { "type": "string" }
+        } }
+      }
+    },
+    "gridCash": {
+      "type": "object",
+      "properties": { "quote": { "type": "string" }, "fee": { "type": "string" } }
+    },
+    "gridStartLot": {
+      "type": ["object", "null"],
+      "properties": { "opening": { "type": "string" }, "exit": { "type": "string" }, "size": { "type": "string" } }
+    },
+    "gridOrder": {
+      "type": "object",
+      "properties": {
+        "cloid": { "type": "string" }, "cell": { "type": ["string", "null"] }, "side": { "type": "string" },
+        "size": { "type": "string" }, "price": { "type": "string" }, "type": { "type": "string" },
+        "distance": { "type": ["string", "null"] }, "trip": { "type": ["string", "null"] }, "filled": { "type": "string" },
+        "quote": { "type": "string" }, "fees": { "type": "string" }, "pairedSize": { "type": "string" },
+        "ended": { "type": "boolean" }, "counter": { "type": "boolean" }, "status": { "type": "string" },
+        "cancelRequested": { "type": "boolean" }, "activated": { "type": "boolean" }, "waitFor": { "type": ["string", "null"] },
+        "next": { "type": ["string", "null"] }, "prevQueue": { "type": ["string", "null"] },
+        "prevOpen": { "type": ["string", "null"] }, "nextOpen": { "type": ["string", "null"] }, "prevEnded": { "type": ["string", "null"] },
+        "start": { "type": ["object", "null"], "properties": {
+          "vacated": { "type": "array", "items": { "$ref": "#/$defs/gridStartLot" } },
+          "lent": { "type": "string" }, "usd": { "$ref": "#/$defs/gridCash" },
+          "late": { "$ref": "#/$defs/gridStartLot" }, "lots": { "type": "array", "items": { "$ref": "#/$defs/gridStartLot" } },
+          "index": { "type": "integer" }, "filled": { "type": "string" }, "quote": { "type": "string" }, "fees": { "type": "string" }
+        } },
+        "cap": { "type": "string" }, "usd": { "$ref": "#/$defs/gridCash" },
+        "venueFees": { "type": "object", "additionalProperties": { "type": "string" } },
+        "feeTrip": { "type": ["string", "null"] }, "usdFee": { "type": "string" }, "positionSide": { "type": "string" },
+        "planned": { "type": "boolean" }, "coinFee": { "type": "string" },
+        "kept": { "type": "object", "properties": {
+          "size": { "type": "string" }, "cost": { "type": "string" }, "quote": { "type": "string" },
+          "value": { "type": "string" }, "lent": { "type": "string" },
+          "usd": { "type": "object", "properties": {
+            "quote": { "type": "string" }, "fee": { "type": "string" }, "size": { "type": "string" }, "realized": { "type": "string" }
+          } }
+        } },
+        "gone": { "type": "boolean" }, "amount": { "type": "string" },
+        "resizeFrom": { "type": "object", "properties": { "cloid": { "type": "string" }, "filled": { "type": "string" } } },
+        "sizingShare": { "type": "string" }, "realizedPnl": { "type": "string" },
+        "exited": { "type": "object", "properties": { "size": { "type": "string" }, "quote": { "type": "string" }, "fees": { "type": "string" } } },
+        "trailGain": { "type": "string" }, "heals": { "type": "array", "items": { "type": "integer" } },
+        "lastHealed": { "type": "string" }, "overfillNotified": { "type": "boolean" },
+        "why": { "type": "string" }, "prevFailed": { "type": ["string", "null"] }, "nextFailed": { "type": ["string", "null"] },
+        "gaveBack": { "type": "string" }, "waiting": { "type": "string" }, "back": { "type": "boolean" }, "now": { "type": "boolean" },
+        "rest": { "type": "string" }, "restId": { "type": "string" }, "family": { "type": "string" },
+        "dependents": { "type": "array", "items": { "type": "string" } }, "moveWait": { "type": "boolean" },
+        "moveWaitFor": { "type": "array", "items": { "type": "string" } }, "moveClose": { "type": "boolean" },
+        "reentry": { "type": "boolean" }, "reason": { "type": "string" }, "zeroReceiptOutcome": { "type": "string" },
+        "tripProfit": { "type": "string" }, "retry": { "type": "boolean" }, "past": { "type": "boolean" },
+        "waitingLocal": { "type": "boolean" }, "quoteLogRevision": { "type": "integer" },
+        "sent": { "type": "boolean" }, "checking": { "type": "boolean" }, "notPlaced": { "type": "boolean" },
+        "cancelling": { "type": "boolean" }, "terminalOutcome": { "enum": ["filled", "partial"] },
+        "error": { "type": "object", "properties": {
+          "why": { "type": "string" }, "reason": { "type": "string" }, "errorType": { "type": "string" },
+          "exchangeWords": { "$ref": "order-row.schema.json#/properties/exchangeWords" },
+          "refusalBy": { "$ref": "order-row.schema.json#/properties/refusalBy" }
+        } }
+      }
+    }
+  },
   "oneOf": [
     {
       "type": "object",
@@ -527,6 +602,9 @@
         "type": {
           "const": "grid"
         },
+        "sourceId": { "type": "string" },
+        "instrumentId": { "type": "string" },
+        "venue": { "type": "string" },
         "amm": {
           "$ref": "amm-quote.schema.json",
           "description": "The Solana Grid preview's start-swap quote, when the plan has a start swap and a quote is available."
@@ -553,7 +631,116 @@
         },
         "settings": {
           "type": "object",
-          "description": "grid-bot-create's settings, plus two the app writes and only serves (0069 §8): stops.zeroOn (true: a Target or Loss moved to exactly 0 stays on) and stops.neutralAt (the Total that Stop in neutral alone waits away from; absent, 0). Both are refused on input: leave them out when you send settings back"
+          "description": "The stored Grid settings, including the runtime's current stop thresholds.",
+          "properties": {
+            "amm": { "$ref": "grid-bot-create.schema.json#/properties/amm" },
+            "wrappedNative": { "$ref": "grid-bot-create.schema.json#/properties/wrappedNative" },
+            "investment": { "$ref": "grid-bot-create.schema.json#/properties/investment" },
+            "exitType": { "$ref": "grid-bot-create.schema.json#/properties/exitType" },
+            "distance": { "$ref": "grid-bot-create.schema.json#/properties/distance" },
+            "caps": { "$ref": "grid-bot-create.schema.json#/properties/caps" },
+            "count": { "$ref": "grid-bot-create.schema.json#/properties/count" },
+            "log": { "$ref": "grid-bot-create.schema.json#/properties/log" },
+            "rangeUnit": { "$ref": "grid-bot-create.schema.json#/properties/rangeUnit" },
+            "rule": { "$ref": "grid-bot-create.schema.json#/properties/rule" },
+            "mode": { "$ref": "grid-bot-create.schema.json#/properties/mode" },
+            "sizing": { "$ref": "grid-bot-create.schema.json#/properties/sizing" },
+            "reinvest": { "$ref": "grid-bot-create.schema.json#/properties/reinvest" },
+            "name": { "$ref": "grid-bot-create.schema.json#/properties/name" },
+            "wholePosition": { "$ref": "grid-bot-create.schema.json#/properties/wholePosition" },
+            "notify": {
+              "anyOf": [
+                { "$ref": "grid-bot-create.schema.json#/properties/notify/oneOf/1" },
+                { "$ref": "lists-api.schema.json#/$defs/notifyRead" }
+              ]
+            },
+            "note": { "$ref": "grid-bot-create.schema.json#/properties/note" },
+            "profitInCoin": { "$ref": "grid-bot-create.schema.json#/properties/profitInCoin" },
+            "followUp": { "$ref": "grid-bot-create.schema.json#/properties/followUp" },
+            "followDown": { "$ref": "grid-bot-create.schema.json#/properties/followDown" },
+            "useHeld": { "$ref": "grid-bot-create.schema.json#/properties/useHeld" },
+            "upTo": { "$ref": "grid-bot-create.schema.json#/properties/upTo" },
+            "downTo": { "$ref": "grid-bot-create.schema.json#/properties/downTo" },
+            "band": { "$ref": "grid-bot-create.schema.json#/properties/band" },
+            "entry": { "$ref": "grid-bot-create.schema.json#/properties/entry" },
+            "signal": { "$ref": "grid-bot-create.schema.json#/properties/signal" },
+            "equity": { "$ref": "order-command.schema.json#/$defs/equityChoices" },
+            "exitEquity": { "$ref": "order-command.schema.json#/$defs/equityChoices" },
+            "stops": {
+              "type": "object",
+              "properties": {
+                "countOpenPosition": { "$ref": "grid-bot-create.schema.json#/properties/stops/properties/countOpenPosition" },
+                "target": { "$ref": "grid-bot-create.schema.json#/properties/stops/properties/target" },
+                "loss": { "$ref": "grid-bot-create.schema.json#/properties/stops/properties/loss" },
+                "drawdown": { "$ref": "grid-bot-create.schema.json#/properties/stops/properties/drawdown" },
+                "stopInNeutral": { "$ref": "grid-bot-create.schema.json#/properties/stops/properties/stopInNeutral" },
+                "closeOnStop": { "$ref": "grid-bot-create.schema.json#/properties/stops/properties/closeOnStop" },
+                "above": { "$ref": "grid-bot-create.schema.json#/properties/stops/properties/above" },
+                "below": { "$ref": "grid-bot-create.schema.json#/properties/stops/properties/below" },
+                "aboveDistance": { "$ref": "grid-bot-create.schema.json#/properties/stops/properties/aboveDistance" },
+                "belowDistance": { "$ref": "grid-bot-create.schema.json#/properties/stops/properties/belowDistance" },
+                "activation": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "price": { "$ref": "stop-rules.schema.json#/$defs/decimal" },
+                    "above": { "type": "boolean" },
+                    "cap": { "type": "string" }
+                  }
+                },
+                "zeroOn": { "type": "array", "items": { "enum": ["target", "loss"] }, "description": "Targets or losses moved to exactly zero that stay on. Read-only." },
+                "neutralAt": { "type": "string", "description": "The Total that Stop in neutral alone waits away from. Read-only." }
+              }
+            }
+          }
+        },
+        "name": { "type": "string" },
+        "removed": { "const": true },
+        "account": { "type": "string" },
+        "display": { "$ref": "instrument-display.schema.json" },
+        "createdAt": { "type": "integer" },
+        "reason": { "type": ["string", "null"] },
+        "repair": { "type": "object", "properties": { "exchange": { "type": "string" } } },
+        "priceState": { "enum": ["fresh", "stale", "absent"] },
+        "realizedPnl": { "type": "string" },
+        "unrealizedPnl": { "type": ["string", "null"] },
+        "outside": { "type": "string" },
+        "funding": { "type": "string" },
+        "invested": { "type": "string" },
+        "investedAverage": { "type": "string" },
+        "roundTrips": { "type": "integer" },
+        "averagePnlPerLevel": { "type": "string" },
+        "profitPct": { "type": "string" },
+        "apr": { "type": "string" },
+        "aprAverage": { "type": "string" },
+        "exchangeFees": { "type": "string" },
+        "platformFees": { "type": "string" },
+        "venueFees": { "type": "object", "additionalProperties": { "type": "string" } },
+        "gap": { "type": "integer" },
+        "levelStates": {
+          "type": "array",
+          "items": { "type": "object", "properties": { "price": { "type": "string" }, "cap": { "type": "string" }, "reason": { "type": "string" } } }
+        },
+        "counters": {
+          "type": "object",
+          "properties": {
+            "averagingFilled": { "type": "integer" }, "averagingPlanned": { "type": "integer" }, "averagingFailed": { "type": "integer" }
+          }
+        },
+        "corrections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": { "type": "integer" },
+              "was": { "$ref": "lists-api.schema.json#/$defs/correction/properties/was" },
+              "now": { "$ref": "lists-api.schema.json#/$defs/correction/properties/now" },
+              "price": { "type": ["string", "null"] },
+              "pnl": { "const": "0" },
+              "between": { "$ref": "lists-api.schema.json#/$defs/correction/properties/between" },
+              "cause": { "$ref": "lists-api.schema.json#/$defs/correction/properties/cause" },
+              "reach": { "type": "integer" }
+            }
+          }
         },
         "lastPrice": {
           "$ref": "order-row.schema.json#/$defs/decimal",
@@ -668,6 +855,15 @@
         "position": {
           "type": "object",
           "properties": {
+            "size": { "type": "string" },
+            "average": { "type": ["string", "null"] },
+            "vwap": { "type": "string" },
+            "unrealized": { "type": ["string", "null"] },
+            "waiting": { "type": "boolean" },
+            "leverage": { "type": "string" },
+            "margin": { "type": "string" },
+            "marginMode": { "enum": ["cross", "isolated"] },
+            "liquidationPrice": { "type": "string" },
             "accountMarginMode": {
               "$ref": "position-row.schema.json#/properties/accountMarginMode"
             },
@@ -678,8 +874,13 @@
         },
         "orders": {
           "type": "array",
+          "items": { "$ref": "#/$defs/gridOrder" },
           "description": "The grid's orders. Empty until the Grid starts (waiting for its signal or its start price); a runtime before 3.3.0 left it out until then. Added 2026-11-15 (0063 slice G), on an order that failed (`status` failed): `error`, why it failed: its latest try as the order rows tell it (`why` our sentence; `errorType`, `exchangeWords`, `reason` and `refusalBy` as on an order row), or, with no such try, the sentence of what the grid knows (`why` alone); `retry: true` while `restore-level` with its `cloid` would place it again now (as the order row's `retry`); and `past: true` while placing it again would fill it at once (added 2026-11-15, round 2). All absent on older runtimes."
         },
+        "ordersAfter": { "type": ["string", "null"], "description": "Continuation for ended Grid orders. Null at the end." },
+        "base": { "$ref": "#/$defs/gridMove", "description": "The chart state immediately before the first move in this page." },
+        "moves": { "type": "array", "items": { "$ref": "#/$defs/gridMove" }, "description": "Grid chart moves in this page." },
+        "movesAfter": { "type": ["integer", "null"], "description": "Continuation for earlier Grid chart moves. Null at the end." },
         "levels": {
           "type": "array",
           "items": { "type": "string" },
@@ -780,36 +981,25 @@
         },
         "positions": {
           "type": "object",
-          "description": "Hedge mode: separately valued Long and Short position views; aggregate PnL sums both, even at net size zero.",
+          "description": "Hedge mode: separately valued position views. Aggregate PnL sums both, even at net size zero.",
           "properties": {
-            "long": {
-              "type": "object"
-            },
-            "short": {
-              "type": "object"
-            }
+            "long": { "$ref": "#/oneOf/1/properties/position" },
+            "short": { "$ref": "#/oneOf/1/properties/position" },
+            "both": { "$ref": "#/oneOf/1/properties/position" }
           },
-          "required": [
-            "long",
-            "short"
-          ]
+          "required": ["long", "short"]
         },
         "accountPositions": {
           "type": "object",
-          "description": "Latest venue facts for each hedge side, when known. A side entry can carry unknownFields for unread margin, leverage or marginMode. Those fields' legacy values are placeholders. An absent marker retains the older row semantics. A side entry can carry accountMarginMode, as `accountPosition` does (row 470, added 2026-11-29).",
-          "patternProperties": {
-            "^(long|short)$": {
-              "type": "object",
-              "properties": {
-                "accountMarginMode": {
-                  "$ref": "position-row.schema.json#/properties/accountMarginMode"
-                }
-              }
-            }
+          "description": "Latest venue facts for each hedge side, when known.",
+          "properties": {
+            "long": { "$ref": "#/oneOf/1/properties/accountPosition" },
+            "short": { "$ref": "#/oneOf/1/properties/accountPosition" }
           }
         },
         "feeRates": {
           "type": "object",
+          "properties": { "maker": { "type": "string" }, "taker": { "type": "string" } },
           "description": "Published maker/taker fractions; details account observations supersede these."
         },
         "builderFee": {

@@ -38,6 +38,19 @@ With Jupiter off, prices, token searches and swaps use Jupiter's public allowanc
 
 A Helius key in your main Helius RPC address also appears in the switch list. A separately configured Helius key stays available when you switch the main one off. If you saved a CoinGecko key while it was off, the first eligible read checks its plan once you turn it on again.
 
+## Your plans <a href="#your-plans" id="your-plans"></a>
+
+In **Added**, Jupiter, Titan, Solana Tracker and Birdeye show their key's plan, and an Alchemy node shows its account's plan, as Helius does: for example "Build · 25M credits a month · resets on the 10th". Each starts as the provider's free plan and the day you added the key. If the provider's dashboard shows another plan or renewal day, open **Edit** and pick them under **Plan** and **Day of the month your plan renews**. A plan with no monthly allowance, such as Jupiter's Free or Alchemy's Pay as you go, has no renewal day. CoinGecko reads its plan from your key, so it has nothing to pick.
+
+goodcryptoX counts what it uses of each key from the renewal day, and where the plan states a rate, it paces its requests by it:
+
+- **Solana Tracker and Birdeye.** Requests are paced by the plan's rate. When a key's month is used, charts use your next history key until the renewal day, and the coin card shows what it shows without a Birdeye key. A Birdeye chart read costs 40 CUs.
+- **Jupiter.** Your key starts at the plan's rate. On a paid plan, at 95% of the month, coin lists and other lookups use only Jupiter's keyless allowance; everything an order needs keeps your key.
+- **Alchemy.** Requests are not paced by the plan. At 95% of the month, the node takes no background reads; prices and trading stay on it.
+- **Titan.** Lookups such as a coin's sale price are paced by the plan's rate; quotes for your orders are not. Its month is not counted.
+
+An order never waits for goodcryptoX's count; only the provider's own answer can stop it. A new key starts its own month.
+
 ## Helius
 
 <a href="#get-a-helius-key" id="get-a-helius-key"></a>

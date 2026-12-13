@@ -6,9 +6,18 @@ At home, [add your phone at the machine's own address](install/mac.md#your-home-
 
 If you open the home network address in a browser that has not been added, the page says: "To open goodcryptoX in this browser, use the home link from Settings › General › Devices on a device where it is open."
 
+## Connect a computer or phone
+
+The first device signs in where goodcryptoX runs:
+
+- **On a Mac, Windows or Linux computer**, goodcryptoX opens in that computer's browser at its first start. After that, **Open the dashboard** in its menu-bar or tray icon opens it, or **goodcryptoX** in Linux's applications menu ([Mac](install/mac.md#start-goodcryptox), [Windows](install/windows.md#start-goodcryptox), [Linux](install/linux.md#start-goodcryptox)).
+- **On a server or a NAS**, open the link from its log in the browser on your computer or your phone, and create a passkey ([rented server](install/server.md#sign-in), [your own server](install/own-server.md#sign-in), [NAS](install/nas.md#sign-in)).
+
+Every device after the first is added from one that is already in: [Pair a device](#pair-a-device). A browser that already has your passkey, synced by a password manager, signs in with it.
+
 ## Pair a device
 
-On a device that is already in, open Settings › General › Devices › **Add a device**. It shows a QR code, and under it the same link with **Copy**. Scan the code with your phone's camera, or open the link on the other device, and confirm once with your face, fingerprint or screen lock.
+On a device that is already in, open Settings › General › Devices and press **+ Add** on **Add a device**. It shows a QR code, and under it the same link with **Copy**. Scan the code with your phone's camera, or open the link on the other device, and confirm once with your face, fingerprint or screen lock.
 
 From then on, the device opens goodcryptoX at my.goodcrypto.app, from its bookmark or home-screen icon, and signs in the same way, no link, no code.
 
@@ -16,7 +25,7 @@ For an alert's **Open** link, see [Opening goodcryptoX from a message](telegram.
 
 A device with no passkey for goodcryptoX (never added, added in another browser, or its passkey deleted) shows **Unlock** and, once its passkey sheet comes back empty, a line under it that says how to add it from a signed-in device, as above.
 
-The link works once: it dies the moment a device uses it. It also expires after 10 minutes; for a fresh one, press **Add a device** again. On a server, the first device comes from the link in its log ([Sign in](install/server.md#sign-in)).
+The link works once: it dies the moment a device uses it, or when you close its dialog, so keep it open until the other device is in. It also expires after 10 minutes; for a fresh one, press **+ Add** again. On a server, the first device comes from the link in its log ([Sign in](install/server.md#sign-in)).
 
 Adding a device makes a passkey on that device. Its browser asks where to keep it: on the device itself, on your phone (the browser shows a QR code for the phone's camera), on a security key that keeps passkeys, or in a password manager.
 

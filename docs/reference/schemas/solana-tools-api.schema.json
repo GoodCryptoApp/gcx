@@ -10,6 +10,8 @@
     "nextStep": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["cause", "action"], "properties": {"cause": {"enum": ["p-busy", "p-silent", "p-limit", "p-reserve", "p-paced", "p-unknown", "o1", "o2", "o3", "v2-key", "v2-address", "setup-prices", "setup-orders", "order-wait", "wallet-public-limit", "chart-public-limit", "chart-keyed-limit", "rpc-trade-limit"]}, "action": {"$ref": "#/$defs/incidentAction"}, "provider": {"enum": ["jupiter", "helius", "alchemy", "custom-rpc", "public-rpc", "geckoterminal", "coingecko", "titan"]}}}, {"type": "null"}]},
     "nextByJob": {"type": "object", "additionalProperties": false, "required": ["prices", "orders", "wallet", "charts"], "properties": {"prices": {"$ref": "#/$defs/nextStep"}, "orders": {"$ref": "#/$defs/nextStep"}, "wallet": {"$ref": "#/$defs/nextStep"}, "charts": {"$ref": "#/$defs/nextStep"}}},
     "incidentRow": {"type": "object", "additionalProperties": false, "required": ["id", "family", "cause", "provider", "status", "since", "lastAt", "closedAt", "closeReason", "count", "countUnit", "countCapped", "onset", "next"], "properties": {"id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "family": {"enum": ["price", "order", "access"]}, "cause": {"enum": ["p-busy", "p-silent", "p-limit", "p-reserve", "p-paced", "p-unknown", "o1", "o2", "o3", "v2-key", "v2-address"]}, "provider": {"oneOf": [{"enum": ["jupiter", "helius", "alchemy", "custom-rpc", "public-rpc", "geckoterminal", "coingecko", "titan"]}, {"type": "null"}]}, "status": {"enum": ["active", "closed"]}, "since": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"}, "lastAt": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"}, "closedAt": {"oneOf": [{"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"}, {"type": "null"}]}, "closeReason": {"oneOf": [{"enum": ["price-recovered", "released", "cause-switched", "credential-retired", "quiet", "accepted", "day-ended"]}, {"type": "null"}]}, "count": {"type": "integer", "minimum": 0, "maximum": 2147483647}, "countUnit": {"enum": ["pairs", "attempts", "refusals"]}, "countCapped": {"type": "boolean"}, "onset": {"enum": ["recorded", "suppressed"]}, "next": {"$ref": "#/$defs/nextStep"}}, "allOf": [{"if": {"properties": {"status": {"const": "active"}}}, "then": {"properties": {"closedAt": {"type": "null"}, "closeReason": {"type": "null"}}}, "else": {"properties": {"closedAt": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"}, "closeReason": {"enum": ["price-recovered", "released", "cause-switched", "credential-retired", "quiet", "accepted", "day-ended"]}}}}, {"if": {"properties": {"cause": {"const": "p-unknown"}}}, "then": {"properties": {"provider": {"type": "null"}}}}, {"if": {"properties": {"cause": {"const": "v2-key"}}}, "then": {"properties": {"provider": {"enum": ["helius", "alchemy", "jupiter", "coingecko", "titan"]}}}}, {"if": {"properties": {"cause": {"const": "v2-address"}}}, "then": {"properties": {"provider": {"const": "custom-rpc"}}}}, {"if": {"properties": {"family": {"const": "price"}}}, "then": {"properties": {"cause": {"enum": ["p-busy", "p-silent", "p-limit", "p-reserve", "p-paced", "p-unknown"]}, "countUnit": {"const": "pairs"}}}}, {"if": {"properties": {"family": {"const": "order"}}}, "then": {"properties": {"cause": {"enum": ["o1", "o2", "o3"]}, "countUnit": {"const": "attempts"}}}}, {"if": {"properties": {"family": {"const": "access"}}}, "then": {"properties": {"cause": {"enum": ["v2-key", "v2-address"]}, "countUnit": {"const": "refusals"}}}}]},
+    "incidentScope": { "type": "object", "additionalProperties": false, "required": ["code"],
+      "properties": { "code": { "const": "scope" }, "withheld": { "$ref": "account-limit.schema.json#/properties/withheld" } } },
     "incidentPage": {"type": "object", "additionalProperties": false, "required": ["incidents", "nextCursor"], "properties": {"incidents": {"type": "array", "maxItems": 100, "items": {"$ref": "#/$defs/incidentRow"}}, "nextCursor": {"$ref": "#/$defs/incidentCursor"}}},
     "wrapRequest": {
       "type": "object",
@@ -101,6 +103,27 @@
         "enabled": { "type": "boolean" }
       }
     },
+    "planChoice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["plan", "renewalDay"],
+      "description": "Additive (lane b7-provider-plans): a provider's plan, as its pricing page names it, and the day of the month it renews. Titan: sandbox, build, scale, growth. Jupiter: free, developer, launch, pro. Birdeye: standard, lite, starter, starter-plus, premium, business, b-15, b-30, b-50. Solana Tracker: free, advanced, pro, premium, business, enterprise. Alchemy: free, payg. A saved key starts on the first, renewing on the day it was saved",
+      "properties": {
+        "plan": { "type": "string", "pattern": "^[a-z0-9-]{1,24}$" },
+        "renewalDay": { "type": "integer", "minimum": 1, "maximum": 31 },
+        "resetDay": { "type": "integer", "minimum": 1, "maximum": 31, "description": "The day of the month the next reset falls on, by the runtime's clock: renewalDay, or the month's last day where the month is shorter" }
+      }
+    },
+    "planChange": {
+      "description": "A provider's plan, one of its own, and the day of the month it renews (the plan table of src/shared/provider-plans.ts, pinned against this list)",
+      "oneOf": [
+        { "type": "object", "additionalProperties": false, "required": ["provider", "plan", "renewalDay"], "properties": { "provider": { "const": "titan" }, "plan": { "enum": ["sandbox", "build", "scale", "growth"] }, "renewalDay": { "type": "integer", "minimum": 1, "maximum": 31 } } },
+        { "type": "object", "additionalProperties": false, "required": ["provider", "plan", "renewalDay"], "properties": { "provider": { "const": "jupiter" }, "plan": { "enum": ["free", "developer", "launch", "pro"] }, "renewalDay": { "type": "integer", "minimum": 1, "maximum": 31 } } },
+        { "type": "object", "additionalProperties": false, "required": ["provider", "plan", "renewalDay"], "properties": { "provider": { "const": "birdeye" }, "plan": { "enum": ["standard", "lite", "starter", "starter-plus", "premium", "business", "b-15", "b-30", "b-50"] }, "renewalDay": { "type": "integer", "minimum": 1, "maximum": 31 } } },
+        { "type": "object", "additionalProperties": false, "required": ["provider", "plan", "renewalDay"], "properties": { "provider": { "const": "solanatracker" }, "plan": { "enum": ["free", "advanced", "pro", "premium", "business", "enterprise"] }, "renewalDay": { "type": "integer", "minimum": 1, "maximum": 31 } } },
+        { "type": "object", "additionalProperties": false, "required": ["provider", "plan", "renewalDay"], "properties": { "provider": { "const": "alchemy" }, "plan": { "enum": ["free", "payg"] }, "renewalDay": { "type": "integer", "minimum": 1, "maximum": 31 } } }
+      ]
+    },
     "providerSwitchResult": {
       "type": "object",
       "additionalProperties": false,
@@ -147,6 +170,7 @@
         "historyNext"
       ],
       "properties": {
+        "withheld": { "$ref": "account-limit.schema.json#/properties/withheld", "description": "Installation-wide provider incidents, capacity notices and recommendations based on trading activity are withheld." },
         "switches": { "$ref": "#/$defs/providerSwitches" },
         "next": { "$ref": "#/$defs/nextByJob" },
         "incidents": { "type": "array", "maxItems": 20, "items": { "$ref": "#/$defs/incidentRow" } },
@@ -191,6 +215,7 @@
             "checked": {
               "type": "boolean"
             },
+            "plan": { "$ref": "#/$defs/planChoice" },
             "rates": {
               "type": "object",
               "description": "Observed quotas for the saved Jupiter key. Each bucket appears after an ordinary reply states its quota.",
@@ -256,8 +281,15 @@
             },
             "checked": {
               "type": "boolean"
-            }
+            },
+            "plan": { "$ref": "#/$defs/planChoice" }
           }
+        },
+        "alchemy": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Additive (lane b7-provider-plans): present while an Alchemy node is in the list; plan is the Alchemy account's, one for all its nodes",
+          "properties": { "plan": { "$ref": "#/$defs/planChoice" } }
         },
         "coingecko": {
           "type": "object",
@@ -284,10 +316,15 @@
               ]
             },
             "refused": {
-              "enum": [
-                "invalid",
-                "limited",
-                null
+              "anyOf": [
+                { "$ref": "account-limit.schema.json" },
+                {
+                  "enum": [
+                    "invalid",
+                    "limited",
+                    null
+                  ]
+                }
               ]
             }
           }
@@ -314,7 +351,8 @@
                 "key",
                 "plan"
               ]
-            }
+            },
+            "plan": { "$ref": "#/$defs/planChoice" }
           }
         },
         "solanatracker": {
@@ -339,7 +377,8 @@
                 "key",
                 "plan"
               ]
-            }
+            },
+            "plan": { "$ref": "#/$defs/planChoice" }
           }
         },
         "codex": {
@@ -393,13 +432,18 @@
           }
         },
         "historyNext": {
-          "description": "Additive (0042 amendment 12 d12): while a saved history key is used up, the first history service in the card's order with no key saved (the one to add next); null otherwise",
-          "enum": [
-            "birdeye",
-            "solanatracker",
-            "codex",
-            "mobula",
-            null
+          "anyOf": [
+            { "$ref": "account-limit.schema.json" },
+            {
+              "description": "Additive (0042 amendment 12 d12): while a saved history key is used up, the first history service in the card's order with no key saved (the one to add next); null otherwise",
+              "enum": [
+                "birdeye",
+                "solanatracker",
+                "codex",
+                "mobula",
+                null
+              ]
+            }
           ]
         },
         "heliusCapacity": {

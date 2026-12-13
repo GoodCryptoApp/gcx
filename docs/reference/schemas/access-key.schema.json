@@ -11,6 +11,7 @@
       "additionalProperties": false,
       "required": ["keyId", "name", "scope", "createdAt", "lastUsedAt", "revokedAt"],
       "properties": {
+        "withheld": { "$ref": "account-limit.schema.json#/properties/withheld", "description": "The caller has an account limit. Activity is scoped and includes only actions tied to permitted accounts. P&L, volume, usage, counts and loss state without an account breakdown are omitted." },
         "keyId": { "type": "string" },
         "name": { "type": "string" },
         "scope": { "$ref": "#/$defs/scope" },
@@ -25,7 +26,13 @@
           "type": ["integer", "null"],
           "description": "When a person suspended the key (A10); null while it runs. Absent from an answer of a version before keys traded: null."
         },
-        "did": { "$ref": "#/$defs/activity/properties/did" },
+        "did": {
+          "anyOf": [
+            { "$ref": "#/$defs/activity/properties/did" },
+            { "$ref": "account-limit.schema.json" }
+          ],
+          "description": "Recent actions. A scoped key's preview carries the account-limit marker while proposal attribution is incomplete."
+        },
         "used": { "$ref": "#/$defs/activity/properties/used" },
         "holds": { "$ref": "#/$defs/activity/properties/holds" },
         "pnl": { "$ref": "#/$defs/activity/properties/pnl" },
@@ -55,19 +62,24 @@
           "description": "Whether the key's secret is kept in the key store, so a person can show it again (GET /api/v1/keys/{keyId}/secret). False for a key made before it was kept, or made while it could not be. Absent while the key store is locked (unknown), and from an older version."
         },
         "waiting": {
-          "type": "array",
-          "maxItems": 20,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["proposalId", "kind", "createdAt"],
-            "properties": {
-              "proposalId": { "type": "string", "description": "What POST /api/v1/proposals/{id}/withdraw takes." },
-              "kind": { "enum": ["order", "bot-create"] },
-              "createdAt": { "type": "integer", "minimum": 0 }
-            }
-          },
-          "description": "Added 2026-11-19, on GET /api/v1/key only: this key's own proposals still waiting for the person, oldest first, as their list shows them; at most 20, as many as a key can have waiting. Absent from an older version."
+          "anyOf": [
+            {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["proposalId", "kind", "createdAt"],
+                "properties": {
+                  "proposalId": { "type": "string", "description": "What POST /api/v1/proposals/{id}/withdraw takes." },
+                  "kind": { "enum": ["order", "bot-create"] },
+                  "createdAt": { "type": "integer", "minimum": 0 }
+                }
+              }
+            },
+            { "$ref": "account-limit.schema.json" }
+          ],
+          "description": "On GET /api/v1/key only. Up to 20 of this key's proposals still waiting for the person, oldest first. A scoped key receives the account-limit marker while proposal attribution is incomplete. Absent from older versions."
         },
         "telegram": {
           "type": "object",

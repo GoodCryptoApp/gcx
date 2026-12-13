@@ -6,13 +6,13 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "pnl": {
+    "pnl": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
       "$ref": "https://gcx.ai/schemas/runtime-api.schema.json#/$defs/portfolio/properties/pnl",
-      "description": "0003a Amendment 1 d9 (additive): the same realised PnL shape as GET /api/v1/portfolio, computed from its in-memory record on the existing five-second held pulse; no venue read or new timer. Sent only when the frame changes. Omitted by older runtimes: the panel keeps the read made at show. Previous panels ignore this field. Absent for an access key limited to some accounts: it counts every account, and a key reads the portfolio only within its own."
-    },
-    "historyProfit": {
+      "description": "0003a Amendment 1 d9 (additive): the same realised PnL shape as GET /api/v1/portfolio, computed from its in-memory record on the existing five-second held pulse; no venue read or new timer. Sent only when the frame changes. Omitted by older runtimes: the panel keeps the read made at show. Previous panels ignore this field."
+    }] },
+    "historyProfit": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
       "type": "object",
-      "description": "The live profit calculation in the base currency. Optional on older runtimes and omitted for keys limited to selected accounts.",
+      "description": "The live profit calculation in the base currency. Optional on older runtimes.",
       "additionalProperties": false,
       "required": ["currency", "accounts", "windows"],
       "properties": {
@@ -77,7 +77,7 @@
           }
         }
       }
-    },
+    }] },
     "since": {
       "type": [
         "integer",
@@ -89,10 +89,10 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "attention": {
+        "attention": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
           "type": "integer",
           "minimum": 0
-        },
+        }] },
         "liquidations": {
           "type": "array",
           "items": {
@@ -115,7 +115,7 @@
             ]
           }
         },
-        "cycles": {
+        "cycles": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -162,9 +162,9 @@
             "other",
             "otherPnl"
           ]
-        },
-        "executed": {
-          "description": "Absent for an access key limited to some accounts: it counts the fills of every account, and a key reads trading volume only within its own.",
+        }] },
+        "executed": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
+          "description": "",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -225,8 +225,8 @@
             "count",
             "volume"
           ]
-        },
-        "stopped": {
+        }] },
+        "stopped": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -258,7 +258,7 @@
             "rows",
             "other"
           ]
-        },
+        }] },
         "opened": {
           "type": "array",
           "items": {
@@ -313,7 +313,7 @@
         "closed"
       ]
     },
-    "worth": {
+    "worth": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
       "type": "array",
       "items": {
         "type": "object",
@@ -657,12 +657,12 @@
           "beforeFilled"
         ]
       }
-    },
+    }] },
     "worthStale": {
       "const": true,
       "description": "0007 Amendment 9 d5: the portfolio's total is not known yet; the rows are ranked against the open rows' value and nothing is marked told. Absent otherwise."
     },
-    "coins": {
+    "coins": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
       "type": "object",
       "description": "0068 d1.6 (additive): every listing held now or on a stored day, keyed \"<venue>|<code>\", with its coin's id (the assetId the API's portfolio serves) and the coin's one name (its ticker; \"{ticker} · {Exchange}\" when two different coins share the ticker; \"{ticker} · unverified\" for an on-chain token its chain does not verify). Group by id, never by a ticker or a name. Absent when there is none, and from older runtimes.",
       "additionalProperties": {
@@ -675,7 +675,7 @@
           "per": { "type": "string", "description": "0068 amendment 1 d2.2 (additive): how many units of the coin one unit of this code is, a decimal string, where goodcryptoX's list states it; absent: the code is the coin." },
           "from": { "type": "integer", "minimum": 0, "description": "0068 slice 2 (additive): when the listing this code names now began, in ms, where an exchange changed the code's contract; a holding's change starts there, even under the same coin id. Absent: from the start." } }
       }
-    }
+    }] }
   },
   "required": [
     "since",

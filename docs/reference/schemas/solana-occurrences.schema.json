@@ -181,7 +181,41 @@
                 "NO_ROUTES_FOUND",
                 "COULD_NOT_FIND_ANY_ROUTE",
                 "ROUTE_PLAN_DOES_NOT_CONSUME_ALL_THE_AMOUNT",
-                "MARKET_NOT_FOUND"
+                "MARKET_NOT_FOUND",
+                "INSUFFICIENT_LIQUIDITY",
+                "timeout",
+                "no-response",
+                "balance-keys-unresolved",
+                "token-index-unresolved",
+                "unknown-token-program",
+                "ownership-changed",
+                "duplicate-token-balance",
+                "unsupported-outside-swap-instruction",
+                "unreadable-attested-route-instruction",
+                "invalid-jupiter-fee-role",
+                "unbound-jupiter-shared-route",
+                "unbound-jupiter-route",
+                "outside-route-ownership",
+                "unbound-jupiter-shared-token-account",
+                "outside-swap-signer-unavailable",
+                "outside-shared-settlement-unavailable",
+                "unavailable-successful-transaction",
+                "outside-swap-signer-or-route-unavailable",
+                "outside-swap-assets-unavailable",
+                "outside-swap-settlement-unavailable",
+                "outside-instruction-root-missing",
+                "unexplained-outside-instruction",
+                "unsupported-outside-instruction",
+                "unknown-transfer-program",
+                "transfer-mint-program-mismatch",
+                "outside-transfer-fee-exceeds-payment",
+                "unexplained-outside-movement",
+                "unexplained-native-cashflow",
+                "outside-details-unavailable",
+                "unreadable-route-invocation",
+                "truncated-route-event",
+                "unreadable-route-settlement",
+                "titan-swap-kind"
               ]
             }
           ]
@@ -215,7 +249,9 @@
             "purchase-archive-incomplete",
             "build-response-unreadable",
             "local-route-refused",
-            "route-minimum-refused"
+            "route-minimum-refused",
+            "anonymous-refusal",
+            "invalid-params"
           ]
         },
         "stage": {
@@ -328,7 +364,7 @@
             },
             "code": {
               "type": "string",
-              "pattern": "^(?:0|-?[1-9]\\d{0,9}|[0-9a-f]{16})$"
+              "pattern": "^(?:0|-?[1-9]\\d{0,9}|[0-9a-f]{16}|INSUFFICIENT_LIQUIDITY)$"
             }
           },
           "if": {
@@ -349,7 +385,17 @@
                 "program"
               ]
             }
-          }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "code": { "const": "INSUFFICIENT_LIQUIDITY" } } },
+              "then": {
+                "properties": {
+                  "source": { "enum": ["solana:jupiter-order", "solana:jupiter-build", "solana:jupiter-ultra", "solana:jupiterz"] }
+                }
+              }
+            }
+          ]
         },
         "logLines": {
           "type": "array",

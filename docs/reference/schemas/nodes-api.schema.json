@@ -138,13 +138,18 @@
           ]
         },
         "state": {
-          "enum": [
-            "working",
-            "limit",
-            "key",
-            "silent",
-            "checking",
-            "not-mainnet"
+          "anyOf": [
+            { "$ref": "account-limit.schema.json" },
+            {
+              "enum": [
+                "working",
+                "limit",
+                "key",
+                "silent",
+                "checking",
+                "not-mainnet"
+              ]
+            }
           ]
         },
         "trading": {
@@ -174,6 +179,7 @@
             "plan": { "$ref": "#/$defs/planName" },
             "renewalDay": { "$ref": "#/$defs/renewalDay" },
             "renewsAt": { "type": "integer", "minimum": 0, "description": "Locally estimated next reset in Unix milliseconds. Absent on older runtimes." },
+            "resetDay": { "type": "integer", "minimum": 1, "maximum": 31, "description": "Additive (lane b7-provider-plans): the day of the month renewsAt falls on, by the runtime's clock. Absent on older runtimes." },
             "defaultSource": { "enum": ["date-added", "estimate"], "description": "The local Free default derives its renewal day from the date added or an estimated anchor. Absent for local settings or older records with unknown provenance." },
             "separate": { "type": "boolean" },
             "paced": { "type": "boolean" },
@@ -213,12 +219,17 @@
           "type": "boolean"
         },
         "warning": {
-          "description": "Why the warning about trading on public nodes applies: none, public (no own node), limit (the trading node is at its limit) or key (its key was refused).",
-          "enum": [
-            "none",
-            "public",
-            "limit",
-            "key"
+          "anyOf": [
+            { "$ref": "account-limit.schema.json" },
+            {
+              "description": "Why the warning about trading on public nodes applies: none, public (no own node), limit (the trading node is at its limit) or key (its key was refused).",
+              "enum": [
+                "none",
+                "public",
+                "limit",
+                "key"
+              ]
+            }
           ]
         },
         "pacedCoins": { "type": "array", "items": { "type": "string" } },
@@ -236,6 +247,7 @@
         "families"
       ],
       "properties": {
+        "withheld": { "$ref": "account-limit.schema.json#/properties/withheld", "description": "Installation-wide node usage, price workload and trade waits are withheld." },
         "families": {
           "type": "array",
           "items": {

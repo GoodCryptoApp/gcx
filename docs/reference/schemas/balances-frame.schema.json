@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "required": ["source", "mode", "modeReadAt", "state", "receivedAt", "collateral", "dexes", "spot"],
   "properties": {
+    "withheld": { "const": "account-limit", "description": "A limited key receives only account-local figures and skips shared wallet and provider status." },
     "walletWait": {"type": "object", "additionalProperties": false, "required": ["kind", "since", "expiresAt"], "properties": {"kind": {"const": "wallet-public-limit"}, "since": {"type": "integer", "minimum": 0}, "expiresAt": {"type": "integer", "minimum": 0}}},
     "balanceState": { "enum": ["loading", "unread", "live", "stale"], "description": "Public read summary covering required parts only: the trading wallets and the account's status. Optional parts carry their own state. Raw internal wallet groups are not published; older frames may retain groups." },
     "accountValue": { "type": "string", "description": "0040 A2 d61: held runtime yardstick for bot sizing, including unrealized PnL. Optional for older peers; absence is unknown, never Available." },

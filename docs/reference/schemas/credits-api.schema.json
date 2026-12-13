@@ -2,11 +2,32 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/credits-api.schema.json",
   "title": "Credits API",
-  "description": "GET /api/v1/credits (decision 0038 d7, d10): the prepaid balance for goodcryptoX's fee on credit exchanges (where goodcryptoX cannot collect its fee with the trade), read by a person and by any access key (API-MCP-320; before it a signed-in person's only); and the 402 a new order or bot on such an exchange is refused with once the starter's CEX volume is used and the balance is not above zero (d3.6, amendment 2; restart rule replaced by MH 2026-11-03). Money is decimal strings, never JSON numbers. Mirrors src/runtime/credits/routes.ts and gate.ts. Closed.",
+  "description": "GET /api/v1/credits (decision 0038 d7, d10): the prepaid balance for goodcryptoX's fee on credit exchanges (where goodcryptoX cannot collect its fee with the trade), read by a person and by an all-account access key (API-MCP-320; before it a signed-in person's only); and the 402 a new order or bot on such an exchange is refused with once the starter's CEX volume is used and the balance is not above zero (d3.6, amendment 2; restart rule replaced by MH 2026-11-03). Money is decimal strings, never JSON numbers. Mirrors src/runtime/credits/routes.ts and gate.ts. Closed.",
+  "$ref": "#/$defs/answer",
   "$defs": {
     "amount": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]{1,8})?$", "description": "A decimal string of at most 8 decimals; a balance may be negative (d1.5)." },
     "day": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "A UTC day." },
     "answer": {
+      "oneOf": [{ "$ref": "#/$defs/fullAnswer" }, { "$ref": "#/$defs/limitedAnswer" }]
+    },
+    "limitedAnswer": {
+      "description": "Fee rate and payment options for an account-limited key. Installation trade-derived figures, connected venues and payment history are withheld.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["withheld", "id", "fp", "rate", "networks", "swaps", "paymentsOpen", "minimum", "goodDiscount"],
+      "properties": {
+        "withheld": { "$ref": "account-limit.schema.json#/properties/withheld" },
+        "id": { "$ref": "#/$defs/fullAnswer/properties/id" },
+        "fp": { "$ref": "#/$defs/fullAnswer/properties/fp" },
+        "rate": { "$ref": "#/$defs/fullAnswer/properties/rate" },
+        "networks": { "$ref": "#/$defs/fullAnswer/properties/networks" },
+        "swaps": { "$ref": "#/$defs/fullAnswer/properties/swaps" },
+        "paymentsOpen": { "$ref": "#/$defs/fullAnswer/properties/paymentsOpen" },
+        "minimum": { "$ref": "#/$defs/fullAnswer/properties/minimum" },
+        "goodDiscount": { "$ref": "#/$defs/fullAnswer/properties/goodDiscount" }
+      }
+    },
+    "fullAnswer": {
       "type": "object",
       "additionalProperties": false,
       "required": ["balance", "stale", "remaining", "below", "rate", "id", "fp", "days", "history"],

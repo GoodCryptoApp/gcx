@@ -64,13 +64,17 @@
         "parent": {
           "type": "object", "additionalProperties": false, "required": ["program", "code", "outcome"],
           "properties": {
-            "program": { "const": "Whirlpool" },
-            "code": { "const": "6038" },
+            "program": { "enum": ["Whirlpool", "Meteora DLMM Pro"] },
+            "code": { "enum": ["6038", "6020"] },
             "name": { "type": "string", "maxLength": 64 },
             "outcome": { "const": "finalized-failed" }
-          }
+          },
+          "oneOf": [
+            { "properties": { "program": { "const": "Whirlpool" }, "code": { "const": "6038" } } },
+            { "properties": { "program": { "const": "Meteora DLMM Pro" }, "code": { "const": "6020" } } }
+          ]
         },
-        "retry": { "enum": ["unproved", "amm-exclusion-retry", "route-fallback"] },
+        "retry": { "enum": ["unproved", "amm-exclusion-retry", "route-fallback", "unknown-retry", "unknown-fallback"] },
         "child": {
           "oneOf": [
             { "type": "null" },
@@ -99,7 +103,7 @@
               "state": { "enum": ["waiting", "sent", "held", "refused"] },
               "sentAt": { "type": ["integer", "null"] },
               "error": { "type": ["string", "null"] },
-              "body": { "$ref": "pulse.schema.json", "description": "The recorded day. When off is true, this is the installation heartbeat rather than a day of trading statistics." }
+              "body": { "anyOf": [{ "$ref": "pulse.schema.json" }, { "$ref": "account-limit.schema.json" }], "description": "The recorded day. When off is true the body is the installation heartbeat. Account-limited keys receive the account-limit marker in its place." }
             }
           }
         }

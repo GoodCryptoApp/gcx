@@ -1654,7 +1654,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "A page of list rows. An account filter outside the key's permissions returns an empty page. Scoped History returns 503 with unread account IDs until its index is ready.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1702,6 +1702,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Scoped History is still being prepared.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/lists-api.historyUnread"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1716,7 +1726,7 @@
         "x-gcx-tool": {
           "name": "lists",
           "title": "Read list rows",
-          "description": "Query paginated, filtered and sorted rows for `positions`, `orders`, `bots` or `history` (`tab`, default 20 per page). Pass `nextCursor` as `cursor` with the same filters; deduplicate IDs across pages.",
+          "description": "Query paginated, filtered and sorted rows for `positions`, `orders`, `bots` or `history` (`tab`, default 20 per page). Orders and history are manual orders only; a bot's orders are read with `bot`. Pass `nextCursor` as `cursor` with the same filters; deduplicate IDs across pages. Filtering to an account outside the key's permissions returns an empty page.",
           "annotations": {
             "title": "Read list rows",
             "readOnlyHint": true
@@ -2036,7 +2046,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "An archived page. Scoped History returns 503 with unread account IDs until its index is ready.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2071,6 +2081,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Scoped History is still being prepared.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/lists-api.historyUnread"
                 }
               }
             }
@@ -3250,7 +3270,7 @@
     "/api/v1/notes": {
       "get": {
         "operationId": "get_notes",
-        "summary": "Your notes on orders and positions, by subject (`order:<id>`, `position:<sourceId>:<instrument>`); 404 where the runtime keeps none.",
+        "summary": "Your notes on orders and positions, by subject (`order:<id>`, `position:<sourceId>:<instrument>`); 404 where the runtime keeps none. A limited key receives complete: false while older notes are being attributed.",
         "responses": {
           "200": {
             "description": "OK",
@@ -3801,7 +3821,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Trade figures are scoped to this key's accounts. An account-limited key receives the account-limit marker in place of installation-wide recovery watermarks.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3853,7 +3873,7 @@
         "x-gcx-tool": {
           "name": "trading_volume",
           "title": "Read trading volume",
-          "description": "Read retained traded volume in USD, fills, non-goodcryptoX execution fees, goodcryptoX fees and closed P&L before fees, per account and market, all time and per UTC day. Origin manual means an order placed by a person or key; dca/grid are bots; gcx means a goodcryptoX order whose kind was not retained; external includes liquidations. Spot closed P&L is never summed; funding is excluded. Only trades since each account was connected count. since is the exact oldest kept fill time, not complete coverage. Binance outside trades are counted while running; offline unknown-symbol round trips and crash gaps may be missing. Read account state/reason, missing/estimated valuations and unknown fees/P&L before interpreting totals. A key sees connected scoped accounts and keyId only for its own rows; others are merged. before is exclusive, next is the next cursor. Solana trades also list each network, priority, tip, rent and token charge in nativeCosts, with its value or null when not priced; page them with nativeBefore.",
+          "description": "Read retained traded volume in USD, fills, non-goodcryptoX execution fees, goodcryptoX fees and closed P&L before fees, per account and market, all time and per UTC day. Origin manual means an order placed by a person or key; dca/grid are bots; gcx means a goodcryptoX order whose kind was not retained; external includes liquidations. Spot closed P&L is never summed; funding is excluded. Only trades since each account was connected count. since is the exact oldest kept fill time, not complete coverage. Binance outside trades are counted while running; offline unknown-symbol round trips and crash gaps may be missing. Read account state/reason, missing/estimated valuations and unknown fees/P&L before interpreting totals. A key sees connected scoped accounts and keyId only for its own rows; others are merged. before is exclusive, next is the next cursor. Solana trades also list each network, priority, tip, rent and token charge in nativeCosts, with its value or null when not priced; page them with nativeBefore. Trade figures are scoped to this key's accounts. An account-limited key receives the account-limit marker in place of installation-wide recovery watermarks.",
           "annotations": {
             "title": "Read trading volume",
             "readOnlyHint": true
@@ -3976,11 +3996,11 @@
         "summary": "The panel's preferences: favorites, coinFavorites, recents, default time in force, the two Telegram shortcut switches.",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Account-limited keys receive the account-limit marker in place of shared preferences and alert choices.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/runtime-api.settings"
+                  "$ref": "#/components/schemas/runtime-api.settingsAnswer"
                 }
               }
             }
@@ -4028,7 +4048,7 @@
         "x-gcx-tool": {
           "name": "settings",
           "title": "Read preferences",
-          "description": "Read coinFavorites (starred coin ids per venue, in the person's order, a newly starred coin first; a venue never written reads goodcryptoX's starting coins, on Solana GOOD, SOL, USDC, USDT and WBTC) alongside pair favorites. Both use the person-only settings write. Bot defaults: What every new DCA bot starts with. notifyBotDefaults governs DCA notification switches only; Grid keeps its separate defaults. Read `notifyArrivals` (the installation’s incoming-alert switch) and `notifyArrivalsOff` (excluded accounts and tracked wallets). When the switch is on, an empty list selects every account, including accounts connected later. Read the Automatic SOL top-up setting with settings. Read global swap settings with dex_settings. Change them yourself in Settings › Trading.",
+          "description": "Read coinFavorites (starred coin ids per venue, in the person's order, a newly starred coin first; a venue never written reads goodcryptoX's starting coins, on Solana GOOD, SOL, USDC, USDT and WBTC) alongside pair favorites. Both use the person-only settings write. Bot defaults: What every new DCA bot starts with. notifyBotDefaults governs DCA notification switches only; Grid keeps its separate defaults. Read `notifyArrivals` (the installation’s incoming-alert switch) and `notifyArrivalsOff` (excluded accounts and tracked wallets). When the switch is on, an empty list selects every account, including accounts connected later. Read the Automatic SOL top-up setting with settings. Read global swap settings with dex_settings. Change them yourself in Settings › Trading. Account-limited keys receive the account-limit marker in place of shared preferences and alert choices.",
           "annotations": {
             "title": "Read preferences",
             "readOnlyHint": true
@@ -4601,7 +4621,7 @@
         "summary": "One row per venue account, with each main account's API wallet, builder-fee state and referral line; `[]` with none connected.",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "An account-limited key receives only its own accounts. A sub-account or vault row carries `withheld: \"account-limit\"` and omits the shared wallet fields when its main account is outside the key’s accounts.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4653,7 +4673,7 @@
         "x-gcx-tool": {
           "name": "accounts",
           "title": "Read accounts",
-          "description": "The accounts goodcryptoX reads: additive `role` is trading or read-only (older answers default to trading); Solana adds `notifyIncoming` (the older per-wallet preference, on by default; alerts follow notifyArrivals and notifyArrivalsOff in settings). Keyless wallets cannot sign; read-only exchange keys remain offered. id, venue, label, kind (master, sub-account, vault) and whether the exchange accepts its key. Where the exchange tells it, `keyRefused` is key, location, expired or ip (an explicit unmatched IP; update the key's allowed IP addresses on the exchange) while the exchange refuses its API key (absent normally; live private streams clear refusals, and a successful Bybit key check or replacement also clears explicit expiry). `permissionIssues` is empty or absent; operation permission refusals are not served as account-card issues. Explicit expiry never invents a date. `lines` keeps the last successful check across restarts and says what the account's API key allows (`trade-both`, `trade-spot`, `trade-futures`, `no-trading`, `read-only`, `withdrawals`, `ip-list`) and `positionModes` whether each futures family (`usdm`, `coinm`) is in hedge mode (true) or one-way; `bnbFees.on` whether a Binance account pays its trading fees in BNB (`spot` and `usdm` the settings behind it); `held` means trading on the account is held and its orders are refused. List your Solana wallets and their public addresses. Check whether each wallet's key is ready. Use `snapshot` to read balances, tokens and the time of the last successful read.",
+          "description": "The accounts goodcryptoX reads: additive `role` is trading or read-only (older answers default to trading); Solana adds `notifyIncoming` (the older per-wallet preference, on by default; alerts follow notifyArrivals and notifyArrivalsOff in settings). Keyless wallets cannot sign; read-only exchange keys remain offered. id, venue, label, kind (master, sub-account, vault) and whether the exchange accepts its key. Where the exchange tells it, `keyRefused` is key, location, expired or ip (an explicit unmatched IP; update the key's allowed IP addresses on the exchange) while the exchange refuses its API key (absent normally; live private streams clear refusals, and a successful Bybit key check or replacement also clears explicit expiry). `permissionIssues` is empty or absent; operation permission refusals are not served as account-card issues. Explicit expiry never invents a date. `lines` keeps the last successful check across restarts and says what the account's API key allows (`trade-both`, `trade-spot`, `trade-futures`, `no-trading`, `read-only`, `withdrawals`, `ip-list`) and `positionModes` whether each futures family (`usdm`, `coinm`) is in hedge mode (true) or one-way; `bnbFees.on` whether a Binance account pays its trading fees in BNB (`spot` and `usdm` the settings behind it); `held` means trading on the account is held and its orders are refused. List your Solana wallets and their public addresses. Check whether each wallet's key is ready. Use `snapshot` to read balances, tokens and the time of the last successful read. An account-limited key receives only its own accounts. A sub-account or vault row carries `withheld: \"account-limit\"` and omits the shared wallet fields when its main account is outside the key’s accounts.",
           "annotations": {
             "title": "Read accounts",
             "readOnlyHint": true
@@ -5406,7 +5426,7 @@
         "summary": "Read the nodes goodcryptoX uses to read each blockchain and send your trades: your own and the public ones, which one your trades go through, and whether the warning about trading on public nodes applies. Never returns a node's address.",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "An account-limited key receives the account-limit marker in place of installation-wide node budget, price workload and trade-wait details.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5458,7 +5478,7 @@
         "x-gcx-tool": {
           "name": "blockchain_nodes",
           "title": "Read blockchain nodes",
-          "description": "See which nodes goodcryptoX uses for each blockchain: the person's own nodes and the public ones, which one their trades use, each node's state, and `warning` (`public`: trades go through free public nodes; `limit` or `key`: their trading node is at its limit or refused access). The warning is about trading wallets; a tracked wallet sends no trades, so it does not apply to one. `helius`: the node of the person's Helius key; `streams`: whether an own node streams (absent: not checked yet); `streaming`: the node carries live wallet or price streams now. Own nodes share the price work. Trades first use the selected node. A Helius node can include `budget` with its plan, renewal day, whether its allowance is separate, whether prices have been paced the forecast day for trades and monthUse (credits since renewal). Each own node can include priceCoins. The family can include pacedCoins. Only the person can add, remove or select nodes in Settings › Accounts › Solana.",
+          "description": "See which nodes goodcryptoX uses for each blockchain: the person's own nodes and the public ones, which one their trades use, each node's state, and `warning` (`public`: trades go through free public nodes; `limit` or `key`: their trading node is at its limit or refused access). The warning is about trading wallets; a tracked wallet sends no trades, so it does not apply to one. `helius`: the node of the person's Helius key; `streams`: whether an own node streams (absent: not checked yet); `streaming`: the node carries live wallet or price streams now. Own nodes share the price work. Trades first use the selected node. A Helius node can include `budget` with its plan, renewal day, whether its allowance is separate, whether prices have been paced the forecast day for trades and monthUse (credits since renewal). Each own node can include priceCoins. The family can include pacedCoins. Only the person can add, remove or select nodes in Settings › Accounts › Solana. An account-limited key receives the account-limit marker in place of installation-wide node budget, price workload and trade-wait details.",
           "annotations": {
             "title": "Read blockchain nodes",
             "readOnlyHint": true
@@ -5664,7 +5684,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Account-limited keys receive a 403 with the account-limit marker.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5707,16 +5727,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "code"
-                  ],
-                  "properties": {
-                    "code": {
-                      "const": "scope"
-                    }
-                  }
+                  "$ref": "#/components/schemas/solana-tools-api.incidentScope"
                 }
               }
             }
@@ -5763,7 +5774,7 @@
         "x-gcx-tool": {
           "name": "solana_provider_incidents",
           "title": "Read Solana provider incidents",
-          "description": "Read retained Solana provider incidents and current actions from local state. Requires full installation account and market visibility. This read makes no provider requests.",
+          "description": "Read retained Solana provider incidents and current actions from local state. Requires full installation account and market visibility. This read makes no provider requests. Account-limited keys receive a 403 with the account-limit marker.",
           "annotations": {
             "title": "Read Solana provider incidents",
             "readOnlyHint": true
@@ -5807,7 +5818,7 @@
         "summary": "Read which Solana provider keys are saved, their checks, observed limits, and the master and individual switch choices. This does not return the keys.",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "The account-limit marker covers installation-wide provider incidents, capacity notices and trading recommendations.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5859,7 +5870,7 @@
         "x-gcx-tool": {
           "name": "solana_providers",
           "title": "Read Solana provider status",
-          "description": "Check whether your Helius, Jupiter, Titan, CoinGecko, Birdeye, Solana Tracker, Codex and Mobula API keys are saved and have passed their checks, the Helius key's state (working, limit, key, silent or checking), your CoinGecko key's plan and whether CoinGecko refused it, and the state of each key that gives older chart history (Solana Tracker, Birdeye, Codex, Mobula: working, limit, key or plan; used in that order, each taking over when one is busy or used up) with historyNext, the older-history service to add next while one is used up (Solana Tracker or Birdeye only); toAdd, kept for older clients (Power up Solana no longer shows it); and suggest, the key a real wait asks for, what it waited on and when that was last seen. Jupiter rates, when observed, give requests and windowMs separately for main and execute. When switches is present, master and providers report the saved choices and saved lists the provider credential slots. A master value of false bypasses all saved credentials and custom Solana RPC URLs. Individual choices take effect with the master on. Add or replace keys in Settings › Accounts › Solana, Power up Solana. Change switches in Settings › General › For developers › Solana provider keys.",
+          "description": "Check whether your Helius, Jupiter, Titan, CoinGecko, Birdeye, Solana Tracker, Codex and Mobula API keys are saved and have passed their checks, the Helius key's state (working, limit, key, silent or checking), your CoinGecko key's plan and whether CoinGecko refused it, and the state of each key that gives older chart history (Solana Tracker, Birdeye, Codex, Mobula: working, limit, key or plan; used in that order, each taking over when one is busy or used up) with historyNext, the older-history service to add next while one is used up (Solana Tracker or Birdeye only); toAdd, kept for older clients (Power up Solana no longer shows it); and suggest, the key a real wait asks for, what it waited on and when that was last seen. Jupiter rates, when observed, give requests and windowMs separately for main and execute. plan, on Titan, Jupiter, Birdeye, Solana Tracker and alchemy (present while an Alchemy node is added), is the plan and renewal day the app paces and budgets that provider by; change it with POST /api/v1/solana/providers/plan. When switches is present, master and providers report the saved choices and saved lists the provider credential slots. A master value of false bypasses all saved credentials and custom Solana RPC URLs. Individual choices take effect with the master on. Add or replace keys in Settings › Accounts › Solana, Power up Solana. Change switches in Settings › General › For developers › Solana provider keys. The account-limit marker covers installation-wide provider incidents, capacity notices and trading recommendations.",
           "annotations": {
             "title": "Read Solana provider status",
             "readOnlyHint": true
@@ -6115,6 +6126,80 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/solana/providers/plan": {
+      "post": {
+        "operationId": "post_solana_providers_plan",
+        "summary": "Set a Solana provider's plan and the day of the month it renews (Titan, Jupiter, Birdeye, Solana Tracker, Alchemy)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/solana-tools-api.planChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Person only. A plan the provider does not sell, a day outside 1 to 31, a missing or unknown field is refused (400) and nothing is stored. The app paces the provider at the plan's documented rate where it states one and counts each key's use from the renewal day: a history key is passed over at its monthly allowance, and at 95% a paid Jupiter key's lookups go keyless and an Alchemy node takes no background read. Nothing an order depends on is held by this count. No request is sent to the provider",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/solana-tools-api.providerSwitchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not match its schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the access key is unknown or revoked; with `verify: true`, the panel's session has not confirmed it is you on this computer (the local passkey).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a person signed in to the panel can do this, never an access key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 20 requests in a second from this access key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-gcx-scope": "person"
       }
     },
     "/api/v1/solana/providers/switch": {
@@ -8291,7 +8376,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The envelope `{build, ledgerId, seq, topic, data}` the socket sends first. For a TA topic, `data` is the rating frame shown in the waiting bot's details. The read releases its subscription after the answer, timeout or disconnect.",
+            "description": "The envelope `{build, ledgerId, seq, topic, data}` the socket sends first. For a TA topic, `data` is the rating frame shown in the waiting bot's details. The read releases its subscription after the answer, timeout or disconnect. With an account-limited key, Dashboard data replaces Worth a Look, P&L, history profit, held coin names, and the attention, execution, cycles and stopped-bot summaries with `{withheld: \"account-limit\"}`. Opened and closed positions and liquidations keep their permitted rows. The runtime frame carries `withheld: \"account-limit\"` for installation-wide status, maintenance attention, shared Solana workload and Credits activity.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8363,7 +8448,7 @@
         "x-gcx-tool": {
           "name": "snapshot",
           "title": "Read the current state",
-          "description": "The current state of a topic: `orders`, `positions`, `bots`, `balances` or `account-state`, each a snapshot with its rows; `my-trades`, the take-profit and stop-loss on positions and orders; `dashboard`, the Dashboard's rows (Worth a look, Since you were last here); `runtime`, goodcryptoX's state and its `attention` rows, among them what waits for the person's answer (a `bot` row per bot, an `order` row per order, each with its `items` and their answer codes, which the person gives in goodcryptoX or Telegram). In balances, collateral and spot rows give total, the exchange's equity in the coin, and held, the coin held, where it differs (absent: total). Orders and positions snapshots may give unread account IDs during their first read. The account-state topic may give listPending until that round settles. Solana balances include known assets plus readScopes (readAt, slot, readFailed, failedSince); missing scope coverage is unknown, never zero. readWarning and runtime attention kind account-read name failed scopes and since, clearing on recovery. Instrument baseHolding/quoteHolding give canonical program/mint identities. All additions are optional on older runtimes. For price and freshness, pass topic ticks or md-state with instrumentId; the tick includes observation kind, receivedAt, observedAt and state when supported. instrument-stats/solana returns selected-pool figures and stats24h scope/units/times; null is unknown and 0 is observed zero. lines with instrumentId returns the market's last 24 hours, one point an hour: from (the first point's hour, ms) and 12 to 25 decimal strings oldest first, or missing (young: listed under 12 hours; none: no history; failed: the read failed, ask again later); for looking only, up to an hour old. Every read releases demand after its answer or timeout. A topic that has said nothing yet answers an error, not an empty list. Every answer carries `build`, the goodcryptoX build that runs (such as `3.3.0+30962`). Use `ta/<instrumentId>/<interval>` for the rating frame shown in a waiting bot's details. Pass the whole topic as text and choose a candle period its exchange serves. This read starts no candle stream. With topic `orders`, the swap's saved attempt is `ammExecution`. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the router's stated impact in percent.",
+          "description": "The current state of a topic: `orders`, `positions`, `bots`, `balances` or `account-state`, each a snapshot with its rows; `my-trades`, the take-profit and stop-loss on positions and orders; `dashboard`, the Dashboard's rows (Worth a look, Since you were last here); `runtime`, goodcryptoX's state and its `attention` rows, among them what waits for the person's answer (a `bot` row per bot, an `order` row per order, each with its `items` and their answer codes, which the person gives in goodcryptoX or Telegram). In balances, collateral and spot rows give total, the exchange's equity in the coin, and held, the coin held, where it differs (absent: total). Orders and positions snapshots may give unread account IDs during their first read. The account-state topic may give listPending until that round settles. Solana balances include known assets plus readScopes (readAt, slot, readFailed, failedSince); missing scope coverage is unknown, never zero. readWarning and runtime attention kind account-read name failed scopes and since, clearing on recovery. Instrument baseHolding/quoteHolding give canonical program/mint identities. All additions are optional on older runtimes. For price and freshness, pass topic ticks or md-state with instrumentId; the tick includes observation kind, receivedAt, observedAt and state when supported. instrument-stats/solana returns selected-pool figures and stats24h scope/units/times; null is unknown and 0 is observed zero. lines with instrumentId returns the market's last 24 hours, one point an hour: from (the first point's hour, ms) and 12 to 25 decimal strings oldest first, or missing (young: listed under 12 hours; none: no history; failed: the read failed, ask again later); for looking only, up to an hour old. Every read releases demand after its answer or timeout. A topic that has said nothing yet answers an error, not an empty list. Every answer carries `build`, the goodcryptoX build that runs (such as `3.3.0+30962`). Use `ta/<instrumentId>/<interval>` for the rating frame shown in a waiting bot's details. Pass the whole topic as text and choose a candle period its exchange serves. This read starts no candle stream. With topic `orders`, the swap's saved attempt is `ammExecution`. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the router's stated impact in percent. With an account-limited key, Dashboard data replaces Worth a Look, P&L, history profit, held coin names, and the attention, execution, cycles and stopped-bot summaries with `{withheld: \"account-limit\"}`. Opened and closed positions and liquidations keep their permitted rows. The runtime frame carries `withheld: \"account-limit\"` for installation-wide status, maintenance attention, shared Solana workload and Credits activity.",
           "annotations": {
             "title": "Read the current state",
             "readOnlyHint": true
@@ -9015,7 +9100,7 @@
         "x-gcx-tool": {
           "name": "recent_presses",
           "title": "List the commands just sent",
-          "description": "This key's commands of the last 24 s or so, under way or answered. `cursor` is the next page's `after`.",
+          "description": "This key's commands of the last 24 s or so, under way or answered. Paging includes only commands for accounts the key can read. `cursor` is the next page's `after`.",
           "annotations": {
             "title": "List the commands just sent",
             "readOnlyHint": true
@@ -25459,11 +25544,18 @@
         ],
         "responses": {
           "200": {
-            "description": "`state` is `counting` until the first count reaches the end of the journal. The count stops 10 seconds after the last request that asked for it and goes on from where it stopped.",
+            "description": "`state` is `counting` until the first count reaches the end of the journal. The count stops 10 seconds after the last request that asked for it and goes on from where it stopped. An account-limited key receives `{withheld: \"account-limit\", disk}`. `disk` reports filesystem capacity and available bytes. The data folder and journal figures are omitted.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/storage"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/storage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/storage.limited"
+                    }
+                  ]
                 }
               }
             }
@@ -25511,7 +25603,7 @@
         "x-gcx-tool": {
           "name": "runtime_storage",
           "title": "Read disk usage",
-          "description": "Read disk usage of the data folder by part and history by account and month. Pass `count: \"0\"` for folder totals alone, `recovery: \"1\"` to separate the recovery snapshot. Erasing stays person-only.",
+          "description": "Read disk usage of the data folder by part and history by account and month. Pass `count: \"0\"` for folder totals alone, `recovery: \"1\"` to separate the recovery snapshot. Erasing stays person-only. An account-limited key receives `{withheld: \"account-limit\", disk}`. `disk` reports filesystem capacity and available bytes. The data folder and journal figures are omitted.",
           "annotations": {
             "title": "Read disk usage",
             "readOnlyHint": true
@@ -26443,7 +26535,7 @@
         "summary": "The calling access key itself, as its card reads it: scope, limits (accounts, markets, money limits in their currency), what of the last 24 hours it used, its permissions and state; with its own proposals still waiting for the person (`waiting`) and whether the person's Telegram is connected (`telegram`). 404 to a signed-in person, who has no key.",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "With `withheld: \"account-limit\"`, holds, recent activity and waiting proposals are scoped to this key’s accounts. The `did` and `waiting` previews carry the account-limit marker while their proposal attribution is incomplete. Unattributed activity and figures for P&L, volume, usage, counts and loss state are omitted.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26495,7 +26587,7 @@
         "x-gcx-tool": {
           "name": "my_key",
           "title": "Read this key's limits",
-          "description": "This access key itself: its `scope`; for a Trade key its `limits`, set only by the person: the `accounts` and `markets` it may trade (`all`, `spot`, `perps` or ids), each money limit in `currency` (USD when absent): `perOrder`, `per24h`, `perBot`, `botsPer24h`, `perPosition`, `totalPositions`, and `leverage`, `margin`, `bots`; `usedValue`, what it took of the last 24 hours in the limits' currency: `per24h` less `usedValue.orders` and `botsPer24h` less `usedValue.bots` is what is left today (a key whose limits have no `bots`: `per24h` less `usedValue.amount`), `used` the same figures before conversion; `permissions`; `suspendedAt` while a person suspended it, `atLimit` while it is at a limit; `loss` its loss limits with `lost` so far, `loss.stopped` once one stopped it (writes then 403 `key.lossLimit`); what you sell beyond what you bought yourself counts when you buy it back; `did` its last actions and `holds` what its own orders hold; `waiting` its own proposals still waiting for the person, oldest first (each `proposalId` is what `withdraw_proposal` takes); `telegram.connected` whether the person's Telegram is connected, so its proposals and notices reach them there. Read it before trading to know what will pass.",
+          "description": "This access key itself: its `scope`; for a Trade key its `limits`, set only by the person: the `accounts` and `markets` it may trade (`all`, `spot`, `perps` or ids), each money limit in `currency` (USD when absent): `perOrder`, `per24h`, `perBot`, `botsPer24h`, `perPosition`, `totalPositions`, and `leverage`, `margin`, `bots`; `usedValue`, what it took of the last 24 hours in the limits' currency: `per24h` less `usedValue.orders` and `botsPer24h` less `usedValue.bots` is what is left today (a key whose limits have no `bots`: `per24h` less `usedValue.amount`), `used` the same figures before conversion; `permissions`; `suspendedAt` while a person suspended it, `atLimit` while it is at a limit; `loss` its loss limits with `lost` so far, `loss.stopped` once one stopped it (writes then 403 `key.lossLimit`); what you sell beyond what you bought yourself counts when you buy it back; `did` its last actions and `holds` what its own orders hold; `waiting` its own proposals still waiting for the person, oldest first (each `proposalId` is what `withdraw_proposal` takes); `telegram.connected` whether the person's Telegram is connected, so its proposals and notices reach them there. Read it before trading to know what will pass. With `withheld: \"account-limit\"`, holds, recent activity and waiting proposals are scoped to this key’s accounts. The `did` and `waiting` previews carry the account-limit marker while their proposal attribution is incomplete. Unattributed activity and figures for P&L, volume, usage, counts and loss state are omitted.",
           "annotations": {
             "title": "Read this key's limits",
             "readOnlyHint": true
@@ -28250,11 +28342,18 @@
         "summary": "Every case goodcryptoX stored (what was sent, held or refused), newest first, without its content.",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "An account-limited key receives `{withheld: \"account-limit\"}` in place of the cases list.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/cases-api.list"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/cases-api.list"
+                    },
+                    {
+                      "$ref": "#/components/schemas/account-limit"
+                    }
+                  ]
                 }
               }
             }
@@ -28302,7 +28401,7 @@
         "x-gcx-tool": {
           "name": "cases",
           "title": "Read cases",
-          "description": "The cases goodcryptoX stored: each report sent to goodcryptoX or held, newest first, with its subject, state and size. Read one with `case`. Call `case` with `id` set to `solana-reports` to read Solana errors waiting to be reported and when the oldest was recorded. If a swap's result is unknown, check it before trying again. Send reports yourself in goodcryptoX.",
+          "description": "The cases goodcryptoX stored: each report sent to goodcryptoX or held, newest first, with its subject, state and size. Read one with `case`. Call `case` with `id` set to `solana-reports` to read Solana errors waiting to be reported and when the oldest was recorded. If a swap's result is unknown, check it before trying again. Send reports yourself in goodcryptoX. An account-limited key receives `{withheld: \"account-limit\"}` in place of the cases list.",
           "annotations": {
             "title": "Read cases",
             "readOnlyHint": true
@@ -28364,11 +28463,18 @@
         ],
         "responses": {
           "200": {
-            "description": "`{case, timeline?}`; a verified local panel may also read opted-in local details for the Solana Reports view. 404 no such order, bot or stored case.",
+            "description": "`{case, timeline?}`; a verified local panel may also read opted-in local details for the Solana Reports view. 404 no such order, bot or stored case. An account-limited key receives `{withheld: \"account-limit\"}` in place of any case.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/cases-api.view"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/cases-api.view"
+                    },
+                    {
+                      "$ref": "#/components/schemas/account-limit"
+                    }
+                  ]
                 }
               }
             }
@@ -28426,7 +28532,7 @@
         "x-gcx-tool": {
           "name": "case",
           "title": "Read what happened to an order or bot",
-          "description": "What happened to an order or a bot: its rows in goodcryptoX's ledger, what goodcryptoX and the exchange said to each other around it, what was live on the account, and with `timeline` a line per step. The id is `order:<id>` or `bot:<id>` (ids from the `orders` and `bots` snapshots), `runtime` for the installation's state, open warnings and redacted recent log, with the failure lines it shows now, or a stored case's id from `cases`. Call `case` with `id` set to `solana-reports` to read Solana errors waiting to be reported and when the oldest was recorded. If a swap's result is unknown, check it before trying again. Send reports yourself in goodcryptoX.",
+          "description": "What happened to an order or a bot: its rows in goodcryptoX's ledger, what goodcryptoX and the exchange said to each other around it, what was live on the account, and with `timeline` a line per step. The id is `order:<id>` or `bot:<id>` (ids from the `orders` and `bots` snapshots), `runtime` for the installation's state, open warnings and redacted recent log, with the failure lines it shows now, or a stored case's id from `cases`. Call `case` with `id` set to `solana-reports` to read Solana errors waiting to be reported and when the oldest was recorded. If a swap's result is unknown, check it before trying again. Send reports yourself in goodcryptoX. An account-limited key receives `{withheld: \"account-limit\"}` in place of any case.",
           "annotations": {
             "title": "Read what happened to an order or bot",
             "readOnlyHint": true
@@ -32926,7 +33032,7 @@
         "summary": "The install reference that stands for this goodcryptoX in every report, and each daily usage record (or, with reports off, the daily sign that it exists) built, newest first, with where it stands. Even with reports off, goodcryptoX tells us when one of its orders fills without our fee, once a day per account, without saying who you are.",
         "responses": {
           "200": {
-            "description": "`{install, days}`; 404 where the runtime keeps no records.",
+            "description": "`{install, days}`; 404 where the runtime keeps no records. An account-limited key receives `{withheld: \"account-limit\"}` in each day’s `body` and keeps the delivery metadata.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32978,7 +33084,7 @@
         "x-gcx-tool": {
           "name": "usage",
           "title": "Read daily usage records",
-          "description": "Read the installation reference and retained daily usage records with their delivery states.",
+          "description": "Read the installation reference and retained daily usage records with their delivery states. An account-limited key receives `{withheld: \"account-limit\"}` in each day’s `body` and keeps the delivery metadata.",
           "annotations": {
             "title": "Read daily usage records",
             "readOnlyHint": true
@@ -34185,7 +34291,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The credits. A malformed day, history cursor or refresh flag returns 400.",
+            "description": "The credits. A malformed day, history cursor or refresh flag returns 400. An account-limited key receives the fee rate and payment options with `withheld: \"account-limit\"`. Installation-wide trade figures, connected venue information and payment history are withheld.",
             "content": {
               "application/json": {
                 "schema": {
@@ -34237,7 +34343,7 @@
         "x-gcx-tool": {
           "name": "credits",
           "title": "Read credits",
-          "description": "The prepaid credits goodcryptoX's fee is paid from on the exchanges that cannot take it with the order (`venues`, the connected ones): `balance` in USD, `remaining` the starter's CEX volume left (add what `balance` buys at `rate` for the total the panel shows), `rate` the fee in percent of each trade's value, `out` (ran out) and `low` with `daysLeft` (about that many days of recent trading left) as the Dashboard warns, `days` the fees per day, `history` the payments and grants, `totals` the lifetime USD paid, payment credits, grants, CEX volume and fees, daily averages including idle UTC dates since the first trade and monthly averages at 30 times daily, with balanceDifference (nonzero alerts, never blocks), paidEstimated and the date window; and `id`, this installation's goodcryptoX ID. To add credits the person presses Add credits in Settings › Credits and pays from their own wallet: `networks` lists directly supported coins; Pay with reads held coins on the chosen network (EVM: the swap service's whitelisted tokens), `swaps` false means only those listed dollar tokens and GOOD (no coin is swapped), any amount may be paid (`minimum` is deprecated, always \"0\"), `goodDiscount` the percent off for paying in $GOOD: on Solana, credits can be paid in $GOOD, held or bought from any coin in the same payment, at `goodDiscount` off; `bonus` (absent when none): a payment that buys at least a step's `min` USD of credits, less `tolerance` percent (before the bonus; $GOOD's credits at `goodDiscount` off), gets `pct` more on what it buys, per payment: 500 USDC adds 550; a history payment's `bonus` and `bonusPct` are inside its credit; a program quotes with `POST /credits/pay` (`input` or `amount`, `build` false; the quote's `bonus` is what the ladder adds on its `credits`); no tool pays.",
+          "description": "The prepaid credits goodcryptoX's fee is paid from on the exchanges that cannot take it with the order (`venues`, the connected ones): `balance` in USD, `remaining` the starter's CEX volume left (add what `balance` buys at `rate` for the total the panel shows), `rate` the fee in percent of each trade's value, `out` (ran out) and `low` with `daysLeft` (about that many days of recent trading left) as the Dashboard warns, `days` the fees per day, `history` the payments and grants, `totals` the lifetime USD paid, payment credits, grants, CEX volume and fees, daily averages including idle UTC dates since the first trade and monthly averages at 30 times daily, with balanceDifference (nonzero alerts, never blocks), paidEstimated and the date window; and `id`, this installation's goodcryptoX ID. To add credits the person presses Add credits in Settings › Credits and pays from their own wallet: `networks` lists directly supported coins; Pay with reads held coins on the chosen network (EVM: the swap service's whitelisted tokens), `swaps` false means only those listed dollar tokens and GOOD (no coin is swapped), any amount may be paid (`minimum` is deprecated, always \"0\"), `goodDiscount` the percent off for paying in $GOOD: on Solana, credits can be paid in $GOOD, held or bought from any coin in the same payment, at `goodDiscount` off; `bonus` (absent when none): a payment that buys at least a step's `min` USD of credits, less `tolerance` percent (before the bonus; $GOOD's credits at `goodDiscount` off), gets `pct` more on what it buys, per payment: 500 USDC adds 550; a history payment's `bonus` and `bonusPct` are inside its credit; a program quotes with `POST /credits/pay` (`input` or `amount`, `build` false; the quote's `bonus` is what the ladder adds on its `credits`); no tool pays. An account-limited key receives the fee rate and payment options with `withheld: \"account-limit\"`. Installation-wide trade figures, connected venue information and payment history are withheld.",
           "annotations": {
             "title": "Read credits",
             "readOnlyHint": true
@@ -36058,6 +36164,10 @@
           "revokedAt"
         ],
         "properties": {
+          "withheld": {
+            "$ref": "#/components/schemas/account-limit.properties.withheld",
+            "description": "The caller has an account limit. Activity is scoped and includes only actions tied to permitted accounts. P&L, volume, usage, counts and loss state without an account breakdown are omitted."
+          },
           "keyId": {
             "type": "string"
           },
@@ -36101,7 +36211,15 @@
             "description": "When a person suspended the key (A10); null while it runs. Absent from an answer of a version before keys traded: null."
           },
           "did": {
-            "$ref": "#/components/schemas/access-key.activity.properties.did"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/access-key.activity.properties.did"
+              },
+              {
+                "$ref": "#/components/schemas/account-limit"
+              }
+            ],
+            "description": "Recent actions. A scoped key's preview carries the account-limit marker while proposal attribution is incomplete."
           },
           "used": {
             "$ref": "#/components/schemas/access-key.activity.properties.used"
@@ -36148,34 +36266,41 @@
             "description": "Whether the key's secret is kept in the key store, so a person can show it again (GET /api/v1/keys/{keyId}/secret). False for a key made before it was kept, or made while it could not be. Absent while the key store is locked (unknown), and from an older version."
           },
           "waiting": {
-            "type": "array",
-            "maxItems": 20,
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "proposalId",
-                "kind",
-                "createdAt"
-              ],
-              "properties": {
-                "proposalId": {
-                  "type": "string",
-                  "description": "What POST /api/v1/proposals/{id}/withdraw takes."
-                },
-                "kind": {
-                  "enum": [
-                    "order",
-                    "bot-create"
-                  ]
-                },
-                "createdAt": {
-                  "type": "integer",
-                  "minimum": 0
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "proposalId",
+                    "kind",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "proposalId": {
+                      "type": "string",
+                      "description": "What POST /api/v1/proposals/{id}/withdraw takes."
+                    },
+                    "kind": {
+                      "enum": [
+                        "order",
+                        "bot-create"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
                 }
+              },
+              {
+                "$ref": "#/components/schemas/account-limit"
               }
-            },
-            "description": "Added 2026-11-19, on GET /api/v1/key only: this key's own proposals still waiting for the person, oldest first, as their list shows them; at most 20, as many as a key can have waiting. Absent from an older version."
+            ],
+            "description": "On GET /api/v1/key only. Up to 20 of this key's proposals still waiting for the person, oldest first. A scoped key receives the account-limit marker while proposal attribution is incomplete. Absent from older versions."
           },
           "telegram": {
             "type": "object",
@@ -36734,6 +36859,22 @@
         "description": "POST /api/v1/keys/{keyId}/suspend and /resume: an empty object. Suspend (Amendment 1 A10, RULINGS 73 (a)): the key's writes are refused (403 \"Suspended by you\") from its next command, its reads continue, and its resting orders that would open or add to a position are cancelled; its take-profits, stop-losses, reduce-only orders and positions stay. Resume lets it write again. Answers the key, or 404 for a key that does not exist or is revoked.",
         "type": "object",
         "additionalProperties": false
+      },
+      "account-limit": {
+        "description": "GoodcryptoX withheld this part of the response because the access key can read only selected accounts.",
+        "type": "object",
+        "required": [
+          "withheld"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "withheld": {
+            "const": "account-limit"
+          }
+        }
+      },
+      "account-limit.properties.withheld": {
+        "const": "account-limit"
       },
       "accounts-api.add": {
         "description": "POST /api/v1/accounts/add: add a sub-account or a vault that `found` offers, or (additive, 0003b amendment 2 v2) a main account whose API wallet stands in gcx: its own account, added, or brought back with its history. A fresh read must list it; it then trades at once, its orders signed by its main account's API wallet with its address as `vaultAddress`, with gcx's builder fee as the main account's. Answers 200 `{sourceId}` (the same requestId again answers the same), with `already` (additive, MH 2026-11-08: `{sourceId, label}`, the record of this account goodcryptoX had, when this add made a second one) and `warning` (additive, 0013 amendment 2 d5) when gcx already trades as many accounts as Hyperliquid last accepted live, so this one will be polled: \"Hyperliquid allows a limited number of live accounts per connection point; this one updates every minute over the slower path, which can also delay its orders.\"; 422 `{rejected, text}`: `duplicate` (additive, MH 2026-11-08: the account is already in goodcryptoX, `already` names that record; nothing is added; the same body with `anyway: true` adds it again, a record of its own, which shows and counts the same account twice while both are included), `not-found` (Hyperliquid does not list it), `most` (gcx trades up to 100 accounts at once, 0013 d13), `not-available`; 409: the requestId was used for another account; 503: Hyperliquid could not be read.",
@@ -37609,10 +37750,25 @@
           "sourceId",
           "venue",
           "label",
-          "enabled",
           "empty"
         ],
+        "if": {
+          "not": {
+            "required": [
+              "withheld"
+            ]
+          }
+        },
+        "then": {
+          "required": [
+            "enabled"
+          ]
+        },
         "properties": {
+          "withheld": {
+            "$ref": "#/components/schemas/account-limit.properties.withheld",
+            "description": "Shared wallet facts are withheld when the caller can read this sub-account or vault but cannot read its main account."
+          },
           "role": {
             "enum": [
               "trading",
@@ -40765,6 +40921,15 @@
               "type": {
                 "const": "grid"
               },
+              "sourceId": {
+                "type": "string"
+              },
+              "instrumentId": {
+                "type": "string"
+              },
+              "venue": {
+                "type": "string"
+              },
               "amm": {
                 "$ref": "#/components/schemas/amm-quote",
                 "description": "The Solana Grid preview's start-swap quote, when the plan has a start swap and a quote is available."
@@ -40797,7 +40962,319 @@
               },
               "settings": {
                 "type": "object",
-                "description": "grid-bot-create's settings, plus two the app writes and only serves (0069 §8): stops.zeroOn (true: a Target or Loss moved to exactly 0 stays on) and stops.neutralAt (the Total that Stop in neutral alone waits away from; absent, 0). Both are refused on input: leave them out when you send settings back"
+                "description": "The stored Grid settings, including the runtime's current stop thresholds.",
+                "properties": {
+                  "amm": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.amm"
+                  },
+                  "wrappedNative": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.wrappedNative"
+                  },
+                  "investment": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.investment"
+                  },
+                  "exitType": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.exitType"
+                  },
+                  "distance": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.distance"
+                  },
+                  "caps": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.caps"
+                  },
+                  "count": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.count"
+                  },
+                  "log": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.log"
+                  },
+                  "rangeUnit": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.rangeUnit"
+                  },
+                  "rule": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.rule"
+                  },
+                  "mode": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.mode"
+                  },
+                  "sizing": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.sizing"
+                  },
+                  "reinvest": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.reinvest"
+                  },
+                  "name": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.name"
+                  },
+                  "wholePosition": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.wholePosition"
+                  },
+                  "notify": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/grid-bot-create.properties.notify.oneOf.1"
+                      },
+                      {
+                        "$ref": "#/components/schemas/lists-api.notifyRead"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.note"
+                  },
+                  "profitInCoin": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.profitInCoin"
+                  },
+                  "followUp": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.followUp"
+                  },
+                  "followDown": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.followDown"
+                  },
+                  "useHeld": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.useHeld"
+                  },
+                  "upTo": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.upTo"
+                  },
+                  "downTo": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.downTo"
+                  },
+                  "band": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.band"
+                  },
+                  "entry": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.entry"
+                  },
+                  "signal": {
+                    "$ref": "#/components/schemas/grid-bot-create.properties.signal"
+                  },
+                  "equity": {
+                    "$ref": "#/components/schemas/order-command.equityChoices"
+                  },
+                  "exitEquity": {
+                    "$ref": "#/components/schemas/order-command.equityChoices"
+                  },
+                  "stops": {
+                    "type": "object",
+                    "properties": {
+                      "countOpenPosition": {
+                        "$ref": "#/components/schemas/grid-bot-create.properties.stops.properties.countOpenPosition"
+                      },
+                      "target": {
+                        "$ref": "#/components/schemas/grid-bot-create.properties.stops.properties.target"
+                      },
+                      "loss": {
+                        "$ref": "#/components/schemas/grid-bot-create.properties.stops.properties.loss"
+                      },
+                      "drawdown": {
+                        "$ref": "#/components/schemas/grid-bot-create.properties.stops.properties.drawdown"
+                      },
+                      "stopInNeutral": {
+                        "$ref": "#/components/schemas/grid-bot-create.properties.stops.properties.stopInNeutral"
+                      },
+                      "closeOnStop": {
+                        "$ref": "#/components/schemas/grid-bot-create.properties.stops.properties.closeOnStop"
+                      },
+                      "above": {
+                        "$ref": "#/components/schemas/grid-bot-create.properties.stops.properties.above"
+                      },
+                      "below": {
+                        "$ref": "#/components/schemas/grid-bot-create.properties.stops.properties.below"
+                      },
+                      "aboveDistance": {
+                        "$ref": "#/components/schemas/grid-bot-create.properties.stops.properties.aboveDistance"
+                      },
+                      "belowDistance": {
+                        "$ref": "#/components/schemas/grid-bot-create.properties.stops.properties.belowDistance"
+                      },
+                      "activation": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "price": {
+                            "$ref": "#/components/schemas/stop-rules.decimal"
+                          },
+                          "above": {
+                            "type": "boolean"
+                          },
+                          "cap": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "zeroOn": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "target",
+                            "loss"
+                          ]
+                        },
+                        "description": "Targets or losses moved to exactly zero that stay on. Read-only."
+                      },
+                      "neutralAt": {
+                        "type": "string",
+                        "description": "The Total that Stop in neutral alone waits away from. Read-only."
+                      }
+                    }
+                  }
+                }
+              },
+              "name": {
+                "type": "string"
+              },
+              "removed": {
+                "const": true
+              },
+              "account": {
+                "type": "string"
+              },
+              "display": {
+                "$ref": "#/components/schemas/instrument-display"
+              },
+              "createdAt": {
+                "type": "integer"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "repair": {
+                "type": "object",
+                "properties": {
+                  "exchange": {
+                    "type": "string"
+                  }
+                }
+              },
+              "priceState": {
+                "enum": [
+                  "fresh",
+                  "stale",
+                  "absent"
+                ]
+              },
+              "realizedPnl": {
+                "type": "string"
+              },
+              "unrealizedPnl": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "outside": {
+                "type": "string"
+              },
+              "funding": {
+                "type": "string"
+              },
+              "invested": {
+                "type": "string"
+              },
+              "investedAverage": {
+                "type": "string"
+              },
+              "roundTrips": {
+                "type": "integer"
+              },
+              "averagePnlPerLevel": {
+                "type": "string"
+              },
+              "profitPct": {
+                "type": "string"
+              },
+              "apr": {
+                "type": "string"
+              },
+              "aprAverage": {
+                "type": "string"
+              },
+              "exchangeFees": {
+                "type": "string"
+              },
+              "platformFees": {
+                "type": "string"
+              },
+              "venueFees": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "gap": {
+                "type": "integer"
+              },
+              "levelStates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "price": {
+                      "type": "string"
+                    },
+                    "cap": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "counters": {
+                "type": "object",
+                "properties": {
+                  "averagingFilled": {
+                    "type": "integer"
+                  },
+                  "averagingPlanned": {
+                    "type": "integer"
+                  },
+                  "averagingFailed": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "corrections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "integer"
+                    },
+                    "was": {
+                      "$ref": "#/components/schemas/lists-api.correction.properties.was"
+                    },
+                    "now": {
+                      "$ref": "#/components/schemas/lists-api.correction.properties.now"
+                    },
+                    "price": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "pnl": {
+                      "const": "0"
+                    },
+                    "between": {
+                      "$ref": "#/components/schemas/lists-api.correction.properties.between"
+                    },
+                    "cause": {
+                      "$ref": "#/components/schemas/lists-api.correction.properties.cause"
+                    },
+                    "reach": {
+                      "type": "integer"
+                    }
+                  }
+                }
               },
               "lastPrice": {
                 "$ref": "#/components/schemas/order-row.decimal",
@@ -41020,6 +41497,42 @@
               "position": {
                 "type": "object",
                 "properties": {
+                  "size": {
+                    "type": "string"
+                  },
+                  "average": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "vwap": {
+                    "type": "string"
+                  },
+                  "unrealized": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "waiting": {
+                    "type": "boolean"
+                  },
+                  "leverage": {
+                    "type": "string"
+                  },
+                  "margin": {
+                    "type": "string"
+                  },
+                  "marginMode": {
+                    "enum": [
+                      "cross",
+                      "isolated"
+                    ]
+                  },
+                  "liquidationPrice": {
+                    "type": "string"
+                  },
                   "accountMarginMode": {
                     "$ref": "#/components/schemas/position-row.properties.accountMarginMode"
                   },
@@ -41030,7 +41543,35 @@
               },
               "orders": {
                 "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/bot-row.gridOrder"
+                },
                 "description": "The grid's orders. Empty until the Grid starts (waiting for its signal or its start price); a runtime before 3.3.0 left it out until then. Added 2026-11-15 (0063 slice G), on an order that failed (`status` failed): `error`, why it failed: its latest try as the order rows tell it (`why` our sentence; `errorType`, `exchangeWords`, `reason` and `refusalBy` as on an order row), or, with no such try, the sentence of what the grid knows (`why` alone); `retry: true` while `restore-level` with its `cloid` would place it again now (as the order row's `retry`); and `past: true` while placing it again would fill it at once (added 2026-11-15, round 2). All absent on older runtimes."
+              },
+              "ordersAfter": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Continuation for ended Grid orders. Null at the end."
+              },
+              "base": {
+                "$ref": "#/components/schemas/bot-row.gridMove",
+                "description": "The chart state immediately before the first move in this page."
+              },
+              "moves": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/bot-row.gridMove"
+                },
+                "description": "Grid chart moves in this page."
+              },
+              "movesAfter": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Continuation for earlier Grid chart moves. Null at the end."
               },
               "levels": {
                 "type": "array",
@@ -41134,13 +41675,16 @@
               },
               "positions": {
                 "type": "object",
-                "description": "Hedge mode: separately valued Long and Short position views; aggregate PnL sums both, even at net size zero.",
+                "description": "Hedge mode: separately valued position views. Aggregate PnL sums both, even at net size zero.",
                 "properties": {
                   "long": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/bot-row.oneOf.1.properties.position"
                   },
                   "short": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/bot-row.oneOf.1.properties.position"
+                  },
+                  "both": {
+                    "$ref": "#/components/schemas/bot-row.oneOf.1.properties.position"
                   }
                 },
                 "required": [
@@ -41150,20 +41694,26 @@
               },
               "accountPositions": {
                 "type": "object",
-                "description": "Latest venue facts for each hedge side, when known. A side entry can carry unknownFields for unread margin, leverage or marginMode. Those fields' legacy values are placeholders. An absent marker retains the older row semantics. A side entry can carry accountMarginMode, as `accountPosition` does (row 470, added 2026-11-29).",
-                "patternProperties": {
-                  "^(long|short)$": {
-                    "type": "object",
-                    "properties": {
-                      "accountMarginMode": {
-                        "$ref": "#/components/schemas/position-row.properties.accountMarginMode"
-                      }
-                    }
+                "description": "Latest venue facts for each hedge side, when known.",
+                "properties": {
+                  "long": {
+                    "$ref": "#/components/schemas/bot-row.oneOf.1.properties.accountPosition"
+                  },
+                  "short": {
+                    "$ref": "#/components/schemas/bot-row.oneOf.1.properties.accountPosition"
                   }
                 }
               },
               "feeRates": {
                 "type": "object",
+                "properties": {
+                  "maker": {
+                    "type": "string"
+                  },
+                  "taker": {
+                    "type": "string"
+                  }
+                },
                 "description": "Published maker/taker fractions; details account observations supersede these."
               },
               "builderFee": {
@@ -41172,6 +41722,546 @@
             }
           }
         ]
+      },
+      "bot-row.gridCash": {
+        "type": "object",
+        "properties": {
+          "quote": {
+            "type": "string"
+          },
+          "fee": {
+            "type": "string"
+          }
+        }
+      },
+      "bot-row.gridMove": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "integer"
+          },
+          "i0": {
+            "type": "integer"
+          },
+          "neutral": {
+            "type": "integer"
+          },
+          "stopAbove": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stopBelow": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rule": {
+            "type": "object",
+            "properties": {
+              "low": {
+                "type": "string"
+              },
+              "i0": {
+                "type": "integer"
+              },
+              "count": {
+                "type": "integer"
+              },
+              "step": {
+                "type": "string"
+              },
+              "ratio": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "bot-row.gridOrder": {
+        "type": "object",
+        "properties": {
+          "cloid": {
+            "type": "string"
+          },
+          "cell": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "side": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "distance": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "filled": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "string"
+          },
+          "fees": {
+            "type": "string"
+          },
+          "pairedSize": {
+            "type": "string"
+          },
+          "ended": {
+            "type": "boolean"
+          },
+          "counter": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "cancelRequested": {
+            "type": "boolean"
+          },
+          "activated": {
+            "type": "boolean"
+          },
+          "waitFor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prevQueue": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prevOpen": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextOpen": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prevEnded": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "vacated": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/bot-row.gridStartLot"
+                }
+              },
+              "lent": {
+                "type": "string"
+              },
+              "usd": {
+                "$ref": "#/components/schemas/bot-row.gridCash"
+              },
+              "late": {
+                "$ref": "#/components/schemas/bot-row.gridStartLot"
+              },
+              "lots": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/bot-row.gridStartLot"
+                }
+              },
+              "index": {
+                "type": "integer"
+              },
+              "filled": {
+                "type": "string"
+              },
+              "quote": {
+                "type": "string"
+              },
+              "fees": {
+                "type": "string"
+              }
+            }
+          },
+          "cap": {
+            "type": "string"
+          },
+          "usd": {
+            "$ref": "#/components/schemas/bot-row.gridCash"
+          },
+          "venueFees": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "feeTrip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "usdFee": {
+            "type": "string"
+          },
+          "positionSide": {
+            "type": "string"
+          },
+          "planned": {
+            "type": "boolean"
+          },
+          "coinFee": {
+            "type": "string"
+          },
+          "kept": {
+            "type": "object",
+            "properties": {
+              "size": {
+                "type": "string"
+              },
+              "cost": {
+                "type": "string"
+              },
+              "quote": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "lent": {
+                "type": "string"
+              },
+              "usd": {
+                "type": "object",
+                "properties": {
+                  "quote": {
+                    "type": "string"
+                  },
+                  "fee": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "string"
+                  },
+                  "realized": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "gone": {
+            "type": "boolean"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "resizeFrom": {
+            "type": "object",
+            "properties": {
+              "cloid": {
+                "type": "string"
+              },
+              "filled": {
+                "type": "string"
+              }
+            }
+          },
+          "sizingShare": {
+            "type": "string"
+          },
+          "realizedPnl": {
+            "type": "string"
+          },
+          "exited": {
+            "type": "object",
+            "properties": {
+              "size": {
+                "type": "string"
+              },
+              "quote": {
+                "type": "string"
+              },
+              "fees": {
+                "type": "string"
+              }
+            }
+          },
+          "trailGain": {
+            "type": "string"
+          },
+          "heals": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "lastHealed": {
+            "type": "string"
+          },
+          "overfillNotified": {
+            "type": "boolean"
+          },
+          "why": {
+            "type": "string"
+          },
+          "prevFailed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nextFailed": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gaveBack": {
+            "type": "string"
+          },
+          "waiting": {
+            "type": "string"
+          },
+          "back": {
+            "type": "boolean"
+          },
+          "now": {
+            "type": "boolean"
+          },
+          "rest": {
+            "type": "string"
+          },
+          "restId": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string"
+          },
+          "dependents": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "moveWait": {
+            "type": "boolean"
+          },
+          "moveWaitFor": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "moveClose": {
+            "type": "boolean"
+          },
+          "reentry": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "zeroReceiptOutcome": {
+            "type": "string"
+          },
+          "tripProfit": {
+            "type": "string"
+          },
+          "retry": {
+            "type": "boolean"
+          },
+          "past": {
+            "type": "boolean"
+          },
+          "waitingLocal": {
+            "type": "boolean"
+          },
+          "quoteLogRevision": {
+            "type": "integer"
+          },
+          "sent": {
+            "type": "boolean"
+          },
+          "checking": {
+            "type": "boolean"
+          },
+          "notPlaced": {
+            "type": "boolean"
+          },
+          "cancelling": {
+            "type": "boolean"
+          },
+          "terminalOutcome": {
+            "enum": [
+              "filled",
+              "partial"
+            ]
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "why": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "errorType": {
+                "type": "string"
+              },
+              "exchangeWords": {
+                "$ref": "#/components/schemas/order-row.properties.exchangeWords"
+              },
+              "refusalBy": {
+                "$ref": "#/components/schemas/order-row.properties.refusalBy"
+              }
+            }
+          }
+        }
+      },
+      "bot-row.gridStartLot": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "opening": {
+            "type": "string"
+          },
+          "exit": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          }
+        }
+      },
+      "bot-row.oneOf.1.properties.accountPosition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "size"
+        ],
+        "properties": {
+          "size": {
+            "type": "string"
+          },
+          "average": {
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "long",
+              "short"
+            ]
+          },
+          "leverage": {
+            "type": "string"
+          },
+          "margin": {
+            "type": "string"
+          },
+          "marginMode": {
+            "enum": [
+              "cross",
+              "isolated"
+            ]
+          },
+          "accountMarginMode": {
+            "$ref": "#/components/schemas/position-row.properties.accountMarginMode"
+          },
+          "unknownFields": {
+            "$ref": "#/components/schemas/position-row.properties.unknownFields"
+          },
+          "liquidationPrice": {
+            "type": "string"
+          }
+        }
+      },
+      "bot-row.oneOf.1.properties.position": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "string"
+          },
+          "average": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vwap": {
+            "type": "string"
+          },
+          "unrealized": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "waiting": {
+            "type": "boolean"
+          },
+          "leverage": {
+            "type": "string"
+          },
+          "margin": {
+            "type": "string"
+          },
+          "marginMode": {
+            "enum": [
+              "cross",
+              "isolated"
+            ]
+          },
+          "liquidationPrice": {
+            "type": "string"
+          },
+          "accountMarginMode": {
+            "$ref": "#/components/schemas/position-row.properties.accountMarginMode"
+          },
+          "unknownFields": {
+            "$ref": "#/components/schemas/position-row.properties.unknownFields"
+          }
+        }
       },
       "case": {
         "title": "Case",
@@ -42059,10 +43149,16 @@
             ],
             "properties": {
               "program": {
-                "const": "Whirlpool"
+                "enum": [
+                  "Whirlpool",
+                  "Meteora DLMM Pro"
+                ]
               },
               "code": {
-                "const": "6038"
+                "enum": [
+                  "6038",
+                  "6020"
+                ]
               },
               "name": {
                 "type": "string",
@@ -42071,13 +43167,37 @@
               "outcome": {
                 "const": "finalized-failed"
               }
-            }
+            },
+            "oneOf": [
+              {
+                "properties": {
+                  "program": {
+                    "const": "Whirlpool"
+                  },
+                  "code": {
+                    "const": "6038"
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "program": {
+                    "const": "Meteora DLMM Pro"
+                  },
+                  "code": {
+                    "const": "6020"
+                  }
+                }
+              }
+            ]
           },
           "retry": {
             "enum": [
               "unproved",
               "amm-exclusion-retry",
-              "route-fallback"
+              "route-fallback",
+              "unknown-retry",
+              "unknown-fallback"
             ]
           },
           "child": {
@@ -42510,8 +43630,15 @@
                   ]
                 },
                 "body": {
-                  "$ref": "#/components/schemas/pulse",
-                  "description": "The recorded day. When off is true, this is the installation heartbeat rather than a day of trading statistics."
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/pulse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/account-limit"
+                    }
+                  ],
+                  "description": "The recorded day. When off is true the body is the installation heartbeat. Account-limited keys receive the account-limit marker in its place."
                 }
               }
             }
@@ -51265,6 +52392,21 @@
         "description": "A decimal string of at most 8 decimals; a balance may be negative (d1.5)."
       },
       "credits-api.answer": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/credits-api.fullAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/credits-api.limitedAnswer"
+          }
+        ]
+      },
+      "credits-api.day": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+        "description": "A UTC day."
+      },
+      "credits-api.fullAnswer": {
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -51626,10 +52768,109 @@
           }
         }
       },
-      "credits-api.day": {
+      "credits-api.fullAnswer.properties.fp": {
         "type": "string",
-        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
-        "description": "A UTC day."
+        "pattern": "^[0-9a-f]{64}$",
+        "description": "The whole fingerprint, which a payment of credits carries so goodcryptoX's server finds it (d6.2)."
+      },
+      "credits-api.fullAnswer.properties.goodDiscount": {
+        "type": "string",
+        "pattern": "^[0-9]+(\\.[0-9]+)?$",
+        "description": "Additive (API-MCP-320): the discount in percent for paying in GOOD (on Solana): 90 USD of GOOD buys 100 USD of credits at 10."
+      },
+      "credits-api.fullAnswer.properties.id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{16}$",
+        "description": "This gcx's number as the person shows it: the first 16 hex of its installation key's fingerprint."
+      },
+      "credits-api.fullAnswer.properties.minimum": {
+        "$ref": "#/components/schemas/credits-api.amount",
+        "description": "Deprecated: always \"0\" since 3.2.0, there is no minimum purchase (MH 2026-11-07). It was the smallest purchase, USD."
+      },
+      "credits-api.fullAnswer.properties.networks": {
+        "type": "array",
+        "description": "Additive (API-MCP-320): what Add credits offers, in its order: each network (`chain` as a payment names it, `title` as the page shows it) with the coins it takes now (while `swaps` is false, only those paid without a swap: the dollar tokens and GOOD). Static.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "chain",
+            "title",
+            "tokens"
+          ],
+          "properties": {
+            "chain": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "tokens": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "credits-api.fullAnswer.properties.paymentsOpen": {
+        "type": "boolean",
+        "description": "Additive (0038 amendment 6): a payment can be received here (a receiving address is placed); false: Add credits says credits cannot be added yet. Absent on older runtimes: open."
+      },
+      "credits-api.fullAnswer.properties.rate": {
+        "type": "string",
+        "pattern": "^[0-9]+(\\.[0-9]+)?$",
+        "description": "goodcryptoX's fee in percent of each trade's value, after this gcx's partner discount."
+      },
+      "credits-api.fullAnswer.properties.swaps": {
+        "type": "boolean",
+        "description": "Additive (PAY-ADDRESSES): whether Add credits takes a coin that is swapped into a dollar token first (a native coin or any other token). False: only the listed dollar tokens and GOOD; a payment that needs a swap is refused `no-route`. Absent from an older version: false."
+      },
+      "credits-api.limitedAnswer": {
+        "description": "Fee rate and payment options for an account-limited key. Installation trade-derived figures, connected venues and payment history are withheld.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "withheld",
+          "id",
+          "fp",
+          "rate",
+          "networks",
+          "swaps",
+          "paymentsOpen",
+          "minimum",
+          "goodDiscount"
+        ],
+        "properties": {
+          "withheld": {
+            "$ref": "#/components/schemas/account-limit.properties.withheld"
+          },
+          "id": {
+            "$ref": "#/components/schemas/credits-api.fullAnswer.properties.id"
+          },
+          "fp": {
+            "$ref": "#/components/schemas/credits-api.fullAnswer.properties.fp"
+          },
+          "rate": {
+            "$ref": "#/components/schemas/credits-api.fullAnswer.properties.rate"
+          },
+          "networks": {
+            "$ref": "#/components/schemas/credits-api.fullAnswer.properties.networks"
+          },
+          "swaps": {
+            "$ref": "#/components/schemas/credits-api.fullAnswer.properties.swaps"
+          },
+          "paymentsOpen": {
+            "$ref": "#/components/schemas/credits-api.fullAnswer.properties.paymentsOpen"
+          },
+          "minimum": {
+            "$ref": "#/components/schemas/credits-api.fullAnswer.properties.minimum"
+          },
+          "goodDiscount": {
+            "$ref": "#/components/schemas/credits-api.fullAnswer.properties.goodDiscount"
+          }
+        }
       },
       "credits-pay.balanceAnswer": {
         "type": "object",
@@ -54905,6 +56146,51 @@
         "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
         "maxLength": 64
       },
+      "grid-bot-create.properties.amm": {
+        "$ref": "#/components/schemas/grid-bot-create.ammOverrides"
+      },
+      "grid-bot-create.properties.band": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "top",
+          "bottom",
+          "count",
+          "log"
+        ],
+        "properties": {
+          "top": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+          },
+          "bottom": {
+            "type": "string",
+            "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 100
+          },
+          "log": {
+            "type": "boolean"
+          },
+          "upTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+          },
+          "downTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
+          }
+        }
+      },
       "grid-bot-create.properties.band.properties.bottom": {
         "type": "string",
         "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"
@@ -55161,6 +56447,9 @@
         "type": "boolean",
         "default": false,
         "description": "True on spot: closing orders recover the opening quote and both fees, retaining the profit in the base coin. Absent or false: profit in the quote."
+      },
+      "grid-bot-create.properties.rangeUnit": {
+        "const": "cap"
       },
       "grid-bot-create.properties.reinvest": {
         "type": "boolean"
@@ -55426,6 +56715,36 @@
           }
         }
       },
+      "grid-bot-create.properties.stops.properties.above": {
+        "$ref": "#/components/schemas/stop-rules.properties.above"
+      },
+      "grid-bot-create.properties.stops.properties.aboveDistance": {
+        "$ref": "#/components/schemas/stop-rules.properties.aboveDistance"
+      },
+      "grid-bot-create.properties.stops.properties.below": {
+        "$ref": "#/components/schemas/stop-rules.properties.below"
+      },
+      "grid-bot-create.properties.stops.properties.belowDistance": {
+        "$ref": "#/components/schemas/stop-rules.properties.belowDistance"
+      },
+      "grid-bot-create.properties.stops.properties.closeOnStop": {
+        "$ref": "#/components/schemas/stop-rules.properties.closeOnStop"
+      },
+      "grid-bot-create.properties.stops.properties.countOpenPosition": {
+        "$ref": "#/components/schemas/stop-rules.properties.countOpenPosition"
+      },
+      "grid-bot-create.properties.stops.properties.drawdown": {
+        "$ref": "#/components/schemas/stop-rules.properties.drawdown"
+      },
+      "grid-bot-create.properties.stops.properties.loss": {
+        "$ref": "#/components/schemas/stop-rules.properties.loss"
+      },
+      "grid-bot-create.properties.stops.properties.stopInNeutral": {
+        "$ref": "#/components/schemas/stop-rules.properties.stopInNeutral"
+      },
+      "grid-bot-create.properties.stops.properties.target": {
+        "$ref": "#/components/schemas/stop-rules.properties.target"
+      },
       "grid-bot-create.properties.upTo": {
         "type": [
           "string",
@@ -55443,6 +56762,11 @@
       "grid-bot-create.properties.wholePosition": {
         "type": "boolean",
         "default": true
+      },
+      "grid-bot-create.properties.wrappedNative": {
+        "type": "boolean",
+        "default": false,
+        "description": "Added 2026-12-01 (0080 d1, d5): true when the grid's pair side that is the network's own coin is its wrapped form (wrapped SOL); every order the grid makes spends or gets it. Refused unless the pair has the network's own coin on a side. Set at launch; a Modify cannot change it."
       },
       "grid-bot-create.signalPeriods": {
         "$ref": "#/components/schemas/dca-bot-create.signalPeriods"
@@ -57488,6 +58812,60 @@
           }
         }
       },
+      "lists-api.correction.properties.between": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "integer"
+          },
+          "to": {
+            "type": "integer"
+          }
+        }
+      },
+      "lists-api.correction.properties.cause": {
+        "enum": [
+          "unexplained",
+          "below-minimum"
+        ]
+      },
+      "lists-api.correction.properties.now": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "size",
+          "cost"
+        ],
+        "properties": {
+          "size": {
+            "$ref": "#/components/schemas/order-row.decimal"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/order-row.decimal"
+          }
+        }
+      },
+      "lists-api.correction.properties.was": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "size",
+          "cost"
+        ],
+        "properties": {
+          "size": {
+            "$ref": "#/components/schemas/order-row.decimal"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/order-row.decimal"
+          }
+        }
+      },
       "lists-api.dcaDetails": {
         "description": "GET /api/v1/bots/{id}?iteration=n: the details object, with its own seq (decision 0016 §8.2; roadmap B9). `planned` and `activity` are one iteration's (the current one unless asked); `cycles` every started cycle's realized PnL, the one under way included, oldest first (B68).",
         "type": "object",
@@ -57802,7 +59180,7 @@
             }
           },
           "notify": {
-            "$ref": "#/components/schemas/lists-api.notify"
+            "$ref": "#/components/schemas/lists-api.notifyRead"
           },
           "beside": {
             "type": "object",
@@ -57998,6 +59376,23 @@
           }
         }
       },
+      "lists-api.detailFeeRates": {
+        "type": "object",
+        "properties": {
+          "maker": {
+            "type": "string"
+          },
+          "taker": {
+            "type": "string"
+          },
+          "at": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
       "lists-api.fundingRows": {
         "description": "GET /api/v1/funding?sourceId=&instrumentId=: every hourly funding payment gcx journaled on a coin of an account, oldest first, the rows of a position's details. `usdc` received positive, paid negative. Received payments are booked whole even without a usable position size; only known bot shares are allocated. Compatibility: optional id and asset are absent on older rows; the legacy usdc field name does not identify a currency. `bots`: what each bot on the coin was charged of the payment, by what it held that hour; the rest is the person's.",
         "type": "object",
@@ -58148,7 +59543,7 @@
             }
           },
           "feeRates": {
-            "type": "object"
+            "$ref": "#/components/schemas/lists-api.detailFeeRates"
           },
           "swapInQuote": {
             "type": "string",
@@ -58292,6 +59687,26 @@
           "order": {
             "const": "changedAt",
             "description": "Only for order=changedAt: confirms indexed same-account/pair marker history sorted by the factual last-change timestamp, the person's rows, or with botId that bot's (MH 285); older servers omit it and ignore botId in this mode."
+          }
+        }
+      },
+      "lists-api.historyUnread": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error",
+          "unread"
+        ],
+        "properties": {
+          "error": {
+            "const": "history is not yet known"
+          },
+          "unread": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
           }
         }
       },
@@ -59149,6 +60564,46 @@
           }
         }
       },
+      "lists-api.notify.properties.fills": {
+        "type": "boolean"
+      },
+      "lists-api.notify.properties.fromLevel": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "lists-api.notify.properties.stops": {
+        "type": "boolean"
+      },
+      "lists-api.notify.properties.tpSl": {
+        "type": "boolean"
+      },
+      "lists-api.notifyRead": {
+        "type": "object",
+        "properties": {
+          "stops": {
+            "$ref": "#/components/schemas/lists-api.notify.properties.stops"
+          },
+          "tpSl": {
+            "$ref": "#/components/schemas/lists-api.notify.properties.tpSl"
+          },
+          "fills": {
+            "$ref": "#/components/schemas/lists-api.notify.properties.fills"
+          },
+          "fromLevel": {
+            "$ref": "#/components/schemas/lists-api.notify.properties.fromLevel"
+          },
+          "grid": {
+            "$ref": "#/components/schemas/grid-bot-create.properties.notify.oneOf.1"
+          }
+        },
+        "required": [
+          "stops",
+          "tpSl",
+          "fills",
+          "fromLevel"
+        ],
+        "additionalProperties": false
+      },
       "lists-api.orderDetails": {
         "description": "GET /api/v1/orders/{id}: the details object, with its own seq; re-read when the order's row changes.",
         "type": "object",
@@ -59300,7 +60755,7 @@
             "description": "Added 2026-10-29 (F5): the market price when this trailing revision started, retained independently of later extremes. Absent before trailing starts and from older runtimes; the panel falls back to openPrice (equal when trailing starts at placement). Open price and the grid exit level/fee base are unchanged."
           },
           "feeRates": {
-            "type": "object",
+            "$ref": "#/components/schemas/lists-api.detailFeeRates",
             "description": "Added 2026-10-28 (0040 amendment 6): on a grid order, the account's fee rates as the bot's details serve them (`maker`, `taker` fractions, `at` the read's time or null for the venue's base rates); a trailing exit's Price improvement compares with a limit at the maker rate. Absent on other orders and from older runtimes."
           },
           "platformFee": {
@@ -59960,12 +61415,19 @@
             "type": "boolean"
           },
           "warning": {
-            "description": "Why the warning about trading on public nodes applies: none, public (no own node), limit (the trading node is at its limit) or key (its key was refused).",
-            "enum": [
-              "none",
-              "public",
-              "limit",
-              "key"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/account-limit"
+              },
+              {
+                "description": "Why the warning about trading on public nodes applies: none, public (no own node), limit (the trading node is at its limit) or key (its key was refused).",
+                "enum": [
+                  "none",
+                  "public",
+                  "limit",
+                  "key"
+                ]
+              }
             ]
           },
           "pacedCoins": {
@@ -60036,13 +61498,20 @@
             ]
           },
           "state": {
-            "enum": [
-              "working",
-              "limit",
-              "key",
-              "silent",
-              "checking",
-              "not-mainnet"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/account-limit"
+              },
+              {
+                "enum": [
+                  "working",
+                  "limit",
+                  "key",
+                  "silent",
+                  "checking",
+                  "not-mainnet"
+                ]
+              }
             ]
           },
           "trading": {
@@ -60098,6 +61567,12 @@
                 "minimum": 0,
                 "description": "Locally estimated next reset in Unix milliseconds. Absent on older runtimes."
               },
+              "resetDay": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31,
+                "description": "Additive (lane b7-provider-plans): the day of the month renewsAt falls on, by the runtime's clock. Absent on older runtimes."
+              },
               "defaultSource": {
                 "enum": [
                   "date-added",
@@ -60151,6 +61626,10 @@
           "families"
         ],
         "properties": {
+          "withheld": {
+            "$ref": "#/components/schemas/account-limit.properties.withheld",
+            "description": "Installation-wide node usage, price workload and trade waits are withheld."
+          },
           "families": {
             "type": "array",
             "items": {
@@ -62719,7 +64198,7 @@
           },
           "checking": {
             "const": true,
-            "description": "Added with row 861 (0003 amendment 5): the exchange no longer shows this open order, and goodcryptoX reads it again by every means the exchange has, in rounds at least 15 s apart over at least a minute, sending no cancel; the order then shows open again or ends removed by the exchange. Set by a Refresh or by a read of the open orders that misses it. Absent otherwise and from older runtimes."
+            "description": "Added with row 861 (0003 amendment 5): the exchange no longer shows this open order, and goodcryptoX reads it again by every means the exchange has, in rounds at least 15 s apart over at least a minute, sending no cancel; the order then shows open again or ends removed by the exchange. Set by a Refresh, by a read of the open orders that misses it, or while an automatic swap retry has an unknown outcome. Absent otherwise."
           },
           "trailDistance": {
             "$ref": "#/components/schemas/order-row.decimal"
@@ -63002,6 +64481,26 @@
             "description": "Reviewed native market-buy quote budget, never a promised share quantity. Absent: existing sizing contract; conversion/completion awaits R3."
           }
         }
+      },
+      "order-row.properties.exchangeWords": {
+        "type": "object",
+        "description": "0063: the exchange's own message text and its code where the exchange has codes, taken from reason. reason keeps the raw reply unchanged. Absent without an exchange refusal and on older runtimes.",
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "order-row.properties.refusalBy": {
+        "const": "gcx",
+        "description": "Added 2026-10-16 (ruling 570): on a closed order whose `closeReason` is `rejected`, `reason` is goodcryptoX's own words, not the exchange's: it refused the order before signing it (an instrument it does not trade, a market order it could not price because the book could not be read) or could not sign it; the words start \"not sent: \". Also, since the same day (batch-533-578 finding 1), on an order in repair (`status` `unknown`) whose `reason` is such words: a stop that fired and could not be priced. Absent (the default, and on every older row): `reason` is the exchange's words. A reader that does not know it shows `reason` as before."
       },
       "order-row.signed": {
         "type": "string",
@@ -68619,6 +70118,10 @@
           "notes"
         ],
         "properties": {
+          "complete": {
+            "const": false,
+            "description": "A limited key receives this while attribution of older notes is in progress. Absence means the note coverage is complete."
+          },
           "notes": {
             "type": "object",
             "additionalProperties": {
@@ -69133,6 +70636,9 @@
           "pnl"
         ],
         "properties": {
+          "liveTotal": {
+            "$ref": "#/components/schemas/portfolio-history.liveTotal"
+          },
           "assets": {
             "description": "0056: registry identities or venue-scoped exchange assets; values sum each holding at its own venue price. Missing prices retain amounts and contribute zero. Since 0003a amendment 2 (2026-11-19) amount and value are the coins held, which move only when money moves into or out of the coin, never with an open position's price (before, a futures coin gave the exchange's equity); the open positions' part is `accounts[].open`. Absent on older runtimes.",
             "type": "array",
@@ -70473,6 +71979,131 @@
           }
         }
       },
+      "runtime-api.settings.properties.baseCurrency": {
+        "$ref": "#/components/schemas/runtime-api.currency",
+        "description": "Added with 0050: the currency every figure the panel shows in dollars is shown in, at the latest rate, and the currency a key's money limits are stamped in at a write. Absent reads as USD, never from the language. A change converts every unrevoked key's money limits once, in one transaction, at the rate held for under 12 hours (fetched only without one), rounded half-up to five significant digits; with no rate it answers 503 `{rejected: \"rates\", text}` and writes nothing. A code off the list answers 422 `{rejected: \"baseCurrency\", text}`."
+      },
+      "runtime-api.settings.properties.bracketReduceOnly": {
+        "type": "boolean",
+        "description": "Settings › Trading: reduce-only on manual and bot TP/SL and on the Telegram TP/SL buttons, recommended on (MH482, 520). The panel snapshots it at manual send or bot launch, the Telegram buttons at the press; the API never reads it: an API order's or attach's TP/SL without their own `reduceOnly` are reduce-only, and a received value is honoured. Resting orders and running bots retain their choice. Absent reads as true."
+      },
+      "runtime-api.settings.properties.defaultTimeInForce": {
+        "type": "string",
+        "pattern": "^\\d+$",
+        "description": "Milliseconds."
+      },
+      "runtime-api.settings.properties.language": {
+        "enum": [
+          null,
+          "en",
+          "ru",
+          "uk",
+          "es",
+          "ko",
+          "de",
+          "fr",
+          "id",
+          "it",
+          "pt",
+          "tr",
+          "vi",
+          "zh",
+          "zh-Hant",
+          "ar",
+          "he",
+          "pl",
+          "ro",
+          "ja",
+          "th"
+        ],
+        "description": "Added with 0022 (localisation): the language of the panel, one of the twenty codes (zh-Hant is Traditional Chinese). null, the default, means not chosen yet: the panel's first visit takes the first of the browser's languages whose language part is one of the twenty (English when none), and saves it. Absent reads as null."
+      },
+      "runtime-api.settings.properties.nativeStops": {
+        "type": "boolean",
+        "description": "Deprecated: replaced by stopCustody; no effect. A value written is kept and returned as written. Absent reads as false."
+      },
+      "runtime-api.settings.properties.profile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hiddenFields"
+        ],
+        "description": "Added in P12 (0007 d15, §19): the personal profile. `hiddenFields`: the order form's fields it does not show; each goes out at its default (bracket: no take-profit or stop-loss; delay: sent at once; tif: the time-in-force default above; triggerTimeout: none; postOnly, reduceOnly, improveOnly: off; trailStart: trailing from placement). Absent reads as nothing hidden.",
+        "properties": {
+          "hiddenFields": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "bracket",
+                "delay",
+                "tif",
+                "triggerTimeout",
+                "postOnly",
+                "reduceOnly",
+                "improveOnly",
+                "trailStart"
+              ]
+            }
+          }
+        }
+      },
+      "runtime-api.settings.properties.stopCustody": {
+        "type": "object",
+        "propertyNames": {
+          "pattern": "^(hyperliquid|binance|bybit|bybit-eu|solana):(spot|futures)$"
+        },
+        "additionalProperties": {
+          "enum": [
+            "venue",
+            "internal"
+          ]
+        },
+        "description": "Added 2026-11-20 (0004 amendment 5 d7): where the person last put a stop or take profit, per exchange and market (\"binance:futures\"): venue, the exchange holds it; internal, goodcryptoX does. Every order form starts from it and writes it; a key never written starts where the exchange's order works like goodcryptoX's (the exchange where it fires on the last price and holds nothing, else goodcryptoX). A write replaces the whole object. Absent reads as {}."
+      },
+      "runtime-api.settingsAnswer": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/runtime-api.settings"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "withheld"
+            ],
+            "properties": {
+              "withheld": {
+                "$ref": "#/components/schemas/account-limit.properties.withheld"
+              },
+              "language": {
+                "$ref": "#/components/schemas/runtime-api.settings.properties.language"
+              },
+              "baseCurrency": {
+                "$ref": "#/components/schemas/runtime-api.settings.properties.baseCurrency"
+              },
+              "defaultTimeInForce": {
+                "$ref": "#/components/schemas/runtime-api.settings.properties.defaultTimeInForce"
+              },
+              "proxy": {
+                "type": "null"
+              },
+              "nativeStops": {
+                "$ref": "#/components/schemas/runtime-api.settings.properties.nativeStops"
+              },
+              "stopCustody": {
+                "$ref": "#/components/schemas/runtime-api.settings.properties.stopCustody"
+              },
+              "bracketReduceOnly": {
+                "$ref": "#/components/schemas/runtime-api.settings.properties.bracketReduceOnly"
+              },
+              "profile": {
+                "$ref": "#/components/schemas/runtime-api.settings.properties.profile"
+              }
+            }
+          }
+        ]
+      },
       "runtime-api.settingsPostAnswer": {
         "type": "object",
         "description": "Ordinary acknowledgement fields are preserved. Successful transient operations add demoBybitView. Failure never includes an accepted scene. Generations increase on choice, recovery, reset and last-topic discard.",
@@ -71777,6 +73408,21 @@
           }
         ]
       },
+      "solana-tools-api.incidentScope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "const": "scope"
+          },
+          "withheld": {
+            "$ref": "#/components/schemas/account-limit.properties.withheld"
+          }
+        }
+      },
       "solana-tools-api.nextByJob": {
         "type": "object",
         "additionalProperties": false,
@@ -71854,6 +73500,177 @@
             "type": "null"
           }
         ]
+      },
+      "solana-tools-api.planChange": {
+        "description": "A provider's plan, one of its own, and the day of the month it renews (the plan table of src/shared/provider-plans.ts, pinned against this list)",
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "plan",
+              "renewalDay"
+            ],
+            "properties": {
+              "provider": {
+                "const": "titan"
+              },
+              "plan": {
+                "enum": [
+                  "sandbox",
+                  "build",
+                  "scale",
+                  "growth"
+                ]
+              },
+              "renewalDay": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "plan",
+              "renewalDay"
+            ],
+            "properties": {
+              "provider": {
+                "const": "jupiter"
+              },
+              "plan": {
+                "enum": [
+                  "free",
+                  "developer",
+                  "launch",
+                  "pro"
+                ]
+              },
+              "renewalDay": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "plan",
+              "renewalDay"
+            ],
+            "properties": {
+              "provider": {
+                "const": "birdeye"
+              },
+              "plan": {
+                "enum": [
+                  "standard",
+                  "lite",
+                  "starter",
+                  "starter-plus",
+                  "premium",
+                  "business",
+                  "b-15",
+                  "b-30",
+                  "b-50"
+                ]
+              },
+              "renewalDay": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "plan",
+              "renewalDay"
+            ],
+            "properties": {
+              "provider": {
+                "const": "solanatracker"
+              },
+              "plan": {
+                "enum": [
+                  "free",
+                  "advanced",
+                  "pro",
+                  "premium",
+                  "business",
+                  "enterprise"
+                ]
+              },
+              "renewalDay": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "provider",
+              "plan",
+              "renewalDay"
+            ],
+            "properties": {
+              "provider": {
+                "const": "alchemy"
+              },
+              "plan": {
+                "enum": [
+                  "free",
+                  "payg"
+                ]
+              },
+              "renewalDay": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 31
+              }
+            }
+          }
+        ]
+      },
+      "solana-tools-api.planChoice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan",
+          "renewalDay"
+        ],
+        "description": "Additive (lane b7-provider-plans): a provider's plan, as its pricing page names it, and the day of the month it renews. Titan: sandbox, build, scale, growth. Jupiter: free, developer, launch, pro. Birdeye: standard, lite, starter, starter-plus, premium, business, b-15, b-30, b-50. Solana Tracker: free, advanced, pro, premium, business, enterprise. Alchemy: free, payg. A saved key starts on the first, renewing on the day it was saved",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,24}$"
+          },
+          "renewalDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          },
+          "resetDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31,
+            "description": "The day of the month the next reset falls on, by the runtime's clock: renewalDay, or the month's last day where the month is shorter"
+          }
+        }
       },
       "solana-tools-api.providerResult": {
         "oneOf": [
@@ -71983,6 +73800,10 @@
           "historyNext"
         ],
         "properties": {
+          "withheld": {
+            "$ref": "#/components/schemas/account-limit.properties.withheld",
+            "description": "Installation-wide provider incidents, capacity notices and recommendations based on trading activity are withheld."
+          },
           "switches": {
             "$ref": "#/components/schemas/solana-tools-api.providerSwitches"
           },
@@ -72038,6 +73859,9 @@
               },
               "checked": {
                 "type": "boolean"
+              },
+              "plan": {
+                "$ref": "#/components/schemas/solana-tools-api.planChoice"
               },
               "rates": {
                 "type": "object",
@@ -72104,6 +73928,19 @@
               },
               "checked": {
                 "type": "boolean"
+              },
+              "plan": {
+                "$ref": "#/components/schemas/solana-tools-api.planChoice"
+              }
+            }
+          },
+          "alchemy": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Additive (lane b7-provider-plans): present while an Alchemy node is in the list; plan is the Alchemy account's, one for all its nodes",
+            "properties": {
+              "plan": {
+                "$ref": "#/components/schemas/solana-tools-api.planChoice"
               }
             }
           },
@@ -72132,10 +73969,17 @@
                 ]
               },
               "refused": {
-                "enum": [
-                  "invalid",
-                  "limited",
-                  null
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/account-limit"
+                  },
+                  {
+                    "enum": [
+                      "invalid",
+                      "limited",
+                      null
+                    ]
+                  }
                 ]
               }
             }
@@ -72162,6 +74006,9 @@
                   "key",
                   "plan"
                 ]
+              },
+              "plan": {
+                "$ref": "#/components/schemas/solana-tools-api.planChoice"
               }
             }
           },
@@ -72187,6 +74034,9 @@
                   "key",
                   "plan"
                 ]
+              },
+              "plan": {
+                "$ref": "#/components/schemas/solana-tools-api.planChoice"
               }
             }
           },
@@ -72241,13 +74091,20 @@
             }
           },
           "historyNext": {
-            "description": "Additive (0042 amendment 12 d12): while a saved history key is used up, the first history service in the card's order with no key saved (the one to add next); null otherwise",
-            "enum": [
-              "birdeye",
-              "solanatracker",
-              "codex",
-              "mobula",
-              null
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/account-limit"
+              },
+              {
+                "description": "Additive (0042 amendment 12 d12): while a saved history key is used up, the first history service in the card's order with no key saved (the one to add next); null otherwise",
+                "enum": [
+                  "birdeye",
+                  "solanatracker",
+                  "codex",
+                  "mobula",
+                  null
+                ]
+              }
             ]
           },
           "heliusCapacity": {
@@ -73071,6 +74928,37 @@
           }
         ]
       },
+      "storage.limited": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "withheld"
+        ],
+        "properties": {
+          "withheld": {
+            "$ref": "#/components/schemas/account-limit.properties.withheld"
+          },
+          "disk": {
+            "description": "Capacity of the filesystem that holds goodcryptoX's data folder.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "totalBytes",
+              "availableBytes"
+            ],
+            "properties": {
+              "totalBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "availableBytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
       "ta-rating-frame": {
         "title": "TA rating frame",
         "description": "The rating frame of the panel socket's ta/<instrumentId>/<interval> topic and the data in the HTTP topic and MCP snapshot responses. The runtime updates it while a DCA or Grid bot waits on the period. HTTP and MCP require a known instrument and a period its exchange serves. A read holds no candle stream. When the topic has sent nothing yet, HTTP and MCP return a 503 instead of a frame.",
@@ -73307,36 +75195,43 @@
             ]
           },
           "recovery": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "legacyThrough",
-              "legacyEnd",
-              "liveThrough",
-              "liveEnd"
-            ],
-            "properties": {
-              "legacyThrough": {
-                "type": "integer",
-                "minimum": 0
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/account-limit"
               },
-              "legacyEnd": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "liveThrough": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "unmatchedFees": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "liveEnd": {
-                "type": "integer",
-                "minimum": 0
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "legacyThrough",
+                  "legacyEnd",
+                  "liveThrough",
+                  "liveEnd"
+                ],
+                "properties": {
+                  "legacyThrough": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "legacyEnd": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "liveThrough": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "unmatchedFees": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "liveEnd": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
               }
-            }
+            ]
           },
           "nativeCosts": {
             "type": "object",
@@ -73754,6 +75649,10 @@
           "transfer"
         ],
         "properties": {
+          "withheld": {
+            "$ref": "#/components/schemas/account-limit.properties.withheld",
+            "description": "The counterparty is withheld for an account-limited reader unless it is an authorized account."
+          },
           "transfer": {
             "$ref": "#/components/schemas/transfers.row"
           },
