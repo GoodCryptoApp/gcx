@@ -59808,6 +59808,10 @@
               }
             }
           },
+          "flat": {
+            "const": true,
+            "description": "Added 2026-12-15 (l331-flat-second-fact): on a refused-flat item only, the account's position, read after the exchange refused the sale, is flat; only then does the item say the position is already closed. Absent: not known to be flat since the refusal."
+          },
           "refusals": {
             "type": "integer",
             "minimum": 1,
