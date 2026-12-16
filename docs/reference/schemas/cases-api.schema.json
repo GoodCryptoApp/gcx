@@ -143,7 +143,7 @@
             "landing-read-proof", "route-account-reads", "fee-account-gate", "titan-route-preparation",
             "transaction-shape-retry", "route-fallback", "requote-resend", "requote", "read-retry", "provider-admission", "manual-press-prelude",
             "dca-cycle-wake", "wallet-reconcile-cadence", "journal-sync-commit",
-            "simulation-and-signing", "response-decode", "confirmation-finality"
+            "simulation-and-signing", "response-decode", "confirmation-finality", "chart-ready", "chart-answer", "chart-data-ready", "chart-fit", "chart-paint"
           ]
         },
         "provider": {

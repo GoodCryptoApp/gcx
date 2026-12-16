@@ -55,6 +55,8 @@ For a bot set up with Max loss, % before 3.2.1, the percentage now refers to the
 
 A bot launched before 3.2.1 sends the orders it had held back for the exchange's minimum when it first runs on 3.2.1 or later.
 
+An update restarts a trailing take-profit left stuck by an older build if every attempt is confirmed unfilled. It waits at its level again, with the stop-loss back. Averaging levels canceled when trailing began return in either averaging mode; filled levels and other cancels stay as they are. A level already passed by the price follows the usual placement rule. This also applies if an earlier update already restarted the exit. An unresolved or partly filled attempt stays in Needs attention.
+
 A stopped bot allows only its name and note to change. Use Copy to prepare another trading plan.
 
 On a futures bot, **Reduce-only on TP / SL** under the Stop Loss says whether its take profit and stop loss are sent reduce-only. It is set when the bot starts, from Settings or by the program that made the bot, and it doesn't change while the bot runs.

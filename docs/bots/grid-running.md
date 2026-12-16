@@ -10,6 +10,8 @@ On **Trade**, open **Bots**, choose **Grid**, then click your bot. The row shows
 
 The details show your account, pair, bot name, status, position and total PnL. To name the grid or add a note, press the pencil beside its title: the name and the note open together, with one Save. On a coin that taxes every buy and sell, a short line under the account and pair says so ("3% buy/sell tax"). Point at it to read it in full. Work down through Parameters, Profitability, Position, Progress, Notifications, Open and Activity.
 
+An update restarts a trailing exit left stuck by an older build if every attempt is confirmed unfilled. The Grid starts a fresh trail from the current price. An unresolved or partly filled attempt stays in Needs attention.
+
 ## Change a setting
 
 Open **Parameters**, choose a setting and edit it. Confirm with ✓ or Enter; × or Escape cancels. Use [Grid setup](grid-setup.md) for the meaning of each field.

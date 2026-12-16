@@ -258,7 +258,7 @@
                   "journal-sync-commit",
                   "simulation-and-signing",
                   "response-decode",
-                  "confirmation-finality"
+                  "confirmation-finality", "chart-ready", "chart-answer", "chart-data-ready", "chart-fit", "chart-paint"
                 ]
               }
             },
