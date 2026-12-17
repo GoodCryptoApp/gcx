@@ -273,6 +273,7 @@
           ]
         },
         "healthy": { "type": "boolean" },
+        "proofRead": { "const": true, "description": "Order 167 (c) (added 2026-12-16): a read of the send path's proof round. While these answer healthy, an entry's bound looks again 35 s later instead of repair, at most until five minutes from when it was due. Absent (every journal before it): repair at two minutes." },
         "oid": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Positive matching-engine identity evidence before status or final size is known. This records identity alone." },
         "executed": { "$ref": "#/$defs/decimal", "description": "Cumulative execution observed on an identified attempt. Its trades are booked separately." },
         "settlement": {
