@@ -1,13 +1,15 @@
 # Supported exchanges
 
-goodcryptoX trades on Hyperliquid, Binance, Bybit and Bybit EU, by hand and with the DCA and Grid bots, from your own computer, NAS or server. It trades through a key kept on your machine, never withdraws, and charges one fee: 0.03% of each trade it places for you. A wallet's recovery phrase or private key is never an exchange key: pasted into a key, secret or account name field of any exchange, it is emptied at once and never sent, kept or logged.
+goodcryptoX trades on Hyperliquid, Binance, Binance.US, Bybit, Bybit EU and Coinbase, by hand and with the DCA and Grid bots, from your own computer, NAS or server. It trades through a key kept on your machine, never withdraws, and charges one fee: 0.03% of each trade it places for you. A wallet's recovery phrase or private key is never an exchange key: pasted into a key, secret or account name field of any exchange, it is emptied at once and never sent, kept or logged.
 
 | Exchange | Spot | Perpetuals and futures | Accounts | goodcryptoX's fee |
 |---|---|---|---|---|
-| Hyperliquid | Yes | Yes | Main accounts, sub-accounts and the vaults you lead | Hyperliquid's builder fee, taken from each trade |
 | Binance | Yes | USD-M and COIN-M | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
+| Binance.US | Yes | No | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
 | Bybit | Yes | USDT and USDC futures; coin-margined inverse futures | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
 | Bybit EU | Yes | No | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
+| Coinbase | Yes | US and European futures: dated and perpetual-style; Global Derivatives perpetuals on eligible accounts | Portfolios, each with its own key, and the futures account beside them | Paid with [credits](credits.md) |
+| Hyperliquid | Yes | Yes | Main accounts, sub-accounts and the vaults you lead | Hyperliquid's builder fee, taken from each trade |
 
 ## Hyperliquid
 
@@ -25,6 +27,10 @@ goodcryptoX trades on Hyperliquid, Binance, Bybit and Bybit EU, by hand and with
 * **The fee:** Binance has no way for goodcryptoX to take its fee from each trade, so the same 0.03% of each trade goodcryptoX places, buys and sells, is paid with [credits](credits.md) you buy upfront and spend as you trade. Your first 10,000 USD of CEX volume costs nothing.
 * **Connect:** **Sign in with Binance**, or a self-generated API key, set up on Binance in a minute ([Connect Binance](venues/binance.md)).
 
+## Binance.US
+
+Binance.US supports spot trading by hand and with the DCA and Grid bots. Connect each account or sub-account with its own API key ([Connect Binance.US](venues/binance-us.md)). You pay goodcryptoX's fee with [credits](credits.md).
+
 ## Bybit and Bybit EU
 
 Bybit supports spot, USDT and USDC perpetuals and dated futures, and coin-margined inverse perpetuals and dated futures. Bybit EU supports spot only. Trade by hand or with DCA and Grid bots; connect each account or sub-account with its own API key ([Connect Bybit](venues/bybit.md)).
@@ -33,9 +39,16 @@ On Bybit, change leverage and supported contracts’ hedge mode in goodcryptoX. 
 
 Trades you place outside goodcryptoX pay us no fee. A [referral code](referral-program.md) lowers goodcryptoX’s fee on your trades.
 
+## Coinbase
+
+* **Markets:** spot, US and European futures (dated and perpetual-style contracts) on an eligible Coinbase futures account, and Global Derivatives perpetuals on an eligible account.
+* **Accounts:** each Coinbase portfolio, connected with its own key; an approved US or European futures account appears beside the portfolio and uses the same key. If your account has no margin window, no trading window or margin estimate is shown.
+* **The fee:** Coinbase has no way for goodcryptoX to take its fee from each trade, so the same 0.03% of each trade goodcryptoX places, buys and sells, is paid with [credits](credits.md) you buy upfront and spend as you trade. Your first 10,000 USD of CEX volume costs nothing.
+* **Connect:** an API key you make on Coinbase in a minute ([Connect Coinbase](venues/coinbase.md)).
+
 ## Solana
 
-On Solana, connect your own [trading wallet](panel/solana-wallets.md) to swap tokens by hand or with DCA and Grid bots. The wallet pays the network fee in SOL. The goodcryptoX swap fee comes from the trade. See [Connect Solana](venues/solana.md#our-fee) for the fee and [Trading credits](credits.md) for trading on Binance and Bybit.
+On Solana, connect your own [trading wallet](panel/solana-wallets.md) to swap tokens by hand or with DCA and Grid bots. The wallet pays the network fee in SOL. The goodcryptoX swap fee comes from the trade. See [Connect Solana](venues/solana.md#our-fee) for the fee and [Trading credits](credits.md) for trading on Binance, Binance.US, Bybit and Coinbase.
 
 ## Is my IP address fixed?
 
@@ -66,11 +79,11 @@ Where each account has its own API key, as on Binance, there is no shared approv
 
 ### Which exchanges does goodcryptoX support?
 
-Hyperliquid, Binance, Bybit and Bybit EU. See the table above for their markets and accounts. You can also trade on [Solana](venues/solana.md) with a wallet.
+Hyperliquid, Binance, Binance.US, Bybit, Bybit EU and Coinbase. See the table above for their markets and accounts. You can also trade on [Solana](venues/solana.md) with a wallet.
 
 ### What does goodcryptoX cost on each exchange?
 
-0.03% of each trade goodcryptoX places for you, on top of the exchange's own fees. On Hyperliquid it is the builder fee, taken from each trade; on Binance and Bybit it is paid with credits, after the first 10,000 USD of CEX volume, which costs nothing.
+0.03% of each trade goodcryptoX places for you, on top of the exchange's own fees. On Hyperliquid it is the builder fee, taken from each trade; on Binance, Binance.US, Bybit, Bybit EU and Coinbase it is paid with credits, after the first 10,000 USD of CEX volume, which costs nothing.
 
 ### Can goodcryptoX withdraw my funds?
 

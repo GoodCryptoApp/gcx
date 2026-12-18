@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "required": ["dex", "time", "accountValue", "withdrawable", "totalMarginUsed", "crossAccountValue", "crossMaintenanceMarginUsed", "positions"],
   "properties": {
+    "unknownFields": { "type": "array", "items": { "type": "string" }, "description": "Additive coverage for required legacy numeric slots. Listed slots are unavailable placeholders, never observed zero. Absent preserves the original complete contract." },
     "dex": { "type": "string", "description": "\"\" is the main dex." },
     "time": { "type": "integer", "description": "The venue's time on the state, ms." },
     "accountValue": { "$ref": "#/$defs/canonical" },
@@ -21,6 +22,8 @@
         "additionalProperties": false,
         "required": ["coin", "szi", "entryPx", "positionValue", "unrealizedPnl", "liquidationPx", "marginUsed", "leverage", "cumFunding"],
         "properties": {
+          "unknownFields": { "type": "array", "items": { "type": "string" } },
+          "leverageUnknown": { "const": true, "description": "Leverage/margin configuration was not read for this position; no 1x or default mode inferred." },
           "coin": { "type": "string" },
           "szi": { "$ref": "#/$defs/canonical", "description": "Signed size." },
           "entryPx": { "$ref": "#/$defs/canonical" },

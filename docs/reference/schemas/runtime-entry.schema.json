@@ -6,7 +6,119 @@
   "description": "An entry the runtime itself writes to the ledger beside the engine's inputs (decision 0008 §1.7 and §2.2; a send, 0013 d1; a send's refusal, 0003 Amendment 3 d5; a request, 0010 d4; a funding payment, 0011 d12; an account's source events, 0003b d1; an account write, 0013 S10; a credits fee, 0038 d10, and since amendment 2 the fee with the starter and the starter's row), as the payload of a journal row (journal-row.schema.json). The engine's fold skips these. Times are milliseconds since the epoch on the runtime's wall clock. Mirrors src/runtime/store/store.ts, RuntimeEntry.",
   "oneOf": [
     {
+      "title": "Private account observation and discovery checkpoint",
+      "description": "Additive gateway evidence. Cursor is scan progress, never verified coverage or absence. Funding facts retain exact strings, including currency, interval interest_pl, session total and settlement change separately. They create no funding payment, fill or credits. Missing in old journals means no evidence/checkpoint. Preserve through this build's export and Move; CBG5 owns that acceptance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "sourceId", "protocol", "kind", "key", "facts", "at"],
+      "properties": {
+        "type": { "const": "account.observation" },
+        "sourceId": { "type": "string", "minLength": 1 },
+        "protocol": { "const": "gateway" },
+        "kind": { "enum": ["cursor", "funding"] },
+        "key": { "type": "string", "minLength": 1 },
+        "facts": { "type": "object", "additionalProperties": { "type": "string" } },
+        "at": { "type": "integer" }
+      }
+    },
+    {
+      "title": "Observed execution awaiting classification",
+      "description": "Raw positive execution booked without ordinary owned quantity or credits. A raw row retains pre-catalogue evidence. A fill row adds decoded facts; classificationPending defaults to false when kind is known. A row with neither raw nor fill clears only its keyed retry after all continuations commit. Startup restores outstanding rows; old journals default to none.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "sourceId",
+        "fillId",
+        "at"
+      ],
+      "properties": {
+        "type": {
+          "const": "execution.context"
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "fillId": {
+          "type": "string"
+        },
+        "at": {
+          "type": "integer"
+        },
+        "coinbaseThrough": {
+          "description": "Advanced execution settlement. The final row of an ordered admission carries its product boundary. False supplies no boundary. Older settlements omit this field.",
+          "oneOf": [
+            { "const": false },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["instrumentId", "time"],
+              "properties": {
+                "instrumentId": { "type": "string" },
+                "time": { "type": "integer" }
+              }
+            }
+          ]
+        },
+        "raw": {
+          "type": "object",
+          "required": [
+            "account",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "account": {
+              "type": "string"
+            },
+            "value": {}
+          }
+        },
+        "fill": {
+          "type": "object",
+          "required": [
+            "id",
+            "oid",
+            "coin",
+            "classificationRaw"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "oid": {
+              "type": "string"
+            },
+            "coin": {
+              "type": "string"
+            },
+            "classificationPending": {
+              "type": "boolean"
+            },
+            "classificationRaw": {},
+            "gateway": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["raw", "issues", "amount", "contracts", "liquidity"],
+              "description": "Additive CBG4 gateway execution evidence. Optional wire retains source numeric tokens for pending repair after JSON journal replay; raw is the decoded source tree. Older CBG3 rows omit wire and retain their source-token raw tree. Absence of gateway retains the other venues' existing execution evidence. feeUnknown means no native commission amount was established, never a measured zero. Diagnostic redaction removes wire and consistently replaces raw identities.",
+              "properties": {
+                "raw": { "type": "object" },
+                "wire": { "type": "string" },
+                "issues": { "type": "array", "items": { "type": "string" } },
+                "amount": { "type": "string", "pattern": "^-?(0|[1-9]\\d*)(\\.\\d*[1-9])?$" },
+                "contracts": { "type": "string", "pattern": "^-?(0|[1-9]\\d*)(\\.\\d*[1-9])?$" },
+                "liquidity": { "enum": ["M", "T"] },
+                "feeUnknown": { "const": true },
+                "liquidation": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "title": "Grid runtime step",
+      "description": "Stop and liquidation actions may carry forcedId, the immutable account/instrument/order/execution key. It marks the existing per-bot fill membership without allocating money; absent on older liquidation actions uses the native tradeId.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -30,10 +142,70 @@
         "at": {
           "type": "integer"
         },
-        "marginMode": { "enum": ["isolated", "cross"], "description": "M1, MH 2026-10-25: mode used for the recorded margin budget; absent retains the last known mode or the previous arithmetic" },
-        "leverage": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$", "description": "A3 d100: the leverage used to resolve the margin budget; absent uses the last recorded grid leverage, then ruling 88 (a)'s 5x default" },
-        "account": { "type": "object", "required": ["kind"], "properties": { "kind": { "enum": ["fresh", "stale", "absent"] }, "value": { "type": "string" } }, "description": "A2 d61: the held account value used before planning; resolved amounts also live in each grid note" },
-        "request": { "$ref": "bot-entry.schema.json#/$defs/request" },
+        "marginMode": {
+          "enum": [
+            "isolated",
+            "cross"
+          ],
+          "description": "M1, MH 2026-10-25: mode used for the recorded margin budget; absent retains the last known mode or the previous arithmetic"
+        },
+        "leverage": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?$",
+          "description": "A3 d100: the leverage used to resolve the margin budget; absent uses the last recorded grid leverage, then ruling 88 (a)'s 5x default"
+        },
+        "openingMargin": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": [
+            "buy",
+            "sell",
+            "window",
+            "at"
+          ],
+          "properties": {
+            "buy": {
+              "type": "string",
+              "pattern": "^[0-9]+(\\.[0-9]+)?$"
+            },
+            "sell": {
+              "type": "string",
+              "pattern": "^[0-9]+(\\.[0-9]+)?$"
+            },
+            "window": {
+              "enum": [
+                "intraday",
+                "overnight"
+              ]
+            },
+            "at": {
+              "type": "integer"
+            }
+          },
+          "description": "Account-owned side rates from its signed margin window. Absent: the grid keeps the basis it held (its rates, if it held any; else its scalar leverage). null (3.3.1): the window ended; the rates are cleared and openings cost their notional at the grid's leverage."
+        },
+        "account": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "fresh",
+                "stale",
+                "absent"
+              ]
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "description": "A2 d61: the held account value used before planning; resolved amounts also live in each grid note"
+        },
+        "request": {
+          "$ref": "bot-entry.schema.json#/$defs/request"
+        },
         "by": { "$ref": "bot-entry.schema.json#/$defs/request/properties/actor", "description": "Added 2026-11-15 (NOTIFY-MODIFIED-1115): as a bot row's `by`, on a grid's modify that another bot's launch journaled (its \"Only this bot trades this pair\" off): who launched; only the notifier reads it. Absent on every other row and on older journals." },
         "action": {
           "type": "object",
@@ -51,30 +223,184 @@
             "alerts"
           ],
           "properties": {
-            "notification": {"type":"object","additionalProperties":{"type":"string"},"description":"P11 step-local notification facts; absent in old journals"},
+            "notification": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "P11 step-local notification facts; absent in old journals"
+            },
             "rangeBoundary": {"type":"object","additionalProperties":{"type":"string"},"description":"Step-local boundary range notification facts when a closed boundary fill also shifts Follow"},
-            "activity": {"type": "object", "description": "A4: this step’s ended-order, funding and pair deltas; the fold builds bounded cursor indexes."},
+            "activity": {
+              "type": "object",
+              "description": "A4: this step’s ended-order, funding and pair deltas; the fold builds bounded cursor indexes."
+            },
             "profitability": {
               "description": "G12 fixed-size derived-profit facts. Absent on older steps: no recorded chart history is invented.",
-              "type": "object", "additionalProperties": false,
-              "required": ["realized", "event", "planned", "held", "done"],
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "realized",
+                "event",
+                "planned",
+                "held",
+                "done"
+              ],
               "properties": {
-                "realized": {"type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$"},
-                "event": {"type": "boolean"},
-                "initial": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$"},
-                "planned": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$"},
-                "held": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$"},
-                "done": {"type": "boolean"}
+                "realized": {
+                  "type": "string",
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+                },
+                "event": {
+                  "type": "boolean"
+                },
+                "initial": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(\\.[0-9]+)?$"
+                },
+                "planned": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(\\.[0-9]+)?$"
+                },
+                "held": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(\\.[0-9]+)?$"
+                },
+                "done": {
+                  "type": "boolean"
+                }
               }
             },
-            "counted": { "type": "object", "additionalProperties": { "type": "string" } },
+            "counted": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "fixed": {
+              "description": "0040 amendment 8 d158.5 (added 2026-11-11): a Fix failed step's answer: how many failed orders there were (n), how many it placed, how many are left, what the rest needs in the account's unit, how many it left for another reason (later) and how many went at once, the price past them (past). Absent on every other step.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "n",
+                "placed",
+                "left",
+                "needed",
+                "later",
+                "past"
+              ],
+              "properties": {
+                "n": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "placed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "left": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "needed": {
+                  "type": "string",
+                  "pattern": "^[0-9]+(\\.[0-9]+)?$"
+                },
+                "later": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "past": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
             "stopsMoved": { "description": "0069 §8 (added 2026-11-17, MH's ruling on the stops at the update): the kept-update row moved Target up and Loss down by the Total's change; each moved threshold's figure before (was) and after (now), in the quote. Signed: a moved figure can cross zero. Absent on every other step and where none moved.", "type": "object", "additionalProperties": false, "properties": { "target": { "$ref": "#/$defs/stopMove" }, "loss": { "$ref": "#/$defs/stopMove" }, "neutral": { "description": "Added 2026-11-17 (Astra S4 5): the Total Stop in neutral alone waits away from (absent before: zero), moved by the same change.", "$ref": "#/$defs/stopMove" } } },
             "kept": { "description": "0069 §8 (added 2026-11-17, Astra S4 3; written by a coin-keeping closing's end too since the same day, second judge F1): what the step took out of the grid's position, the kept-update row or a coin-keeping closing's end: the coins (size), their cost and quote, and their value at the fill, in the quote; a rebuild of the books replays it. Absent on every other step, where the step took nothing, and on the closing rows of older builds (whose coins stayed in the position until the kept-update row).", "type": "object", "additionalProperties": false, "required": ["size", "cost", "quote", "value"], "properties": { "size": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" }, "cost": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }, "quote": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }, "value": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" } } },
-            "fixed": { "description": "0040 amendment 8 d158.5 (added 2026-11-11): a Fix failed step's answer: how many failed orders there were (n), how many it placed, how many are left, what the rest needs in the account's unit, how many it left for another reason (later) and how many went at once, the price past them (past). Absent on every other step.", "type": "object", "additionalProperties": false, "required": ["n", "placed", "left", "needed", "later", "past"], "properties": { "n": { "type": "integer", "minimum": 0 }, "placed": { "type": "integer", "minimum": 0 }, "left": { "type": "integer", "minimum": 0 }, "needed": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" }, "later": { "type": "integer", "minimum": 0 }, "past": { "type": "integer", "minimum": 0 } } },
             "meta": {
               "type": "object"
             },
-            "moves": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["at", "i0"], "properties": {"at": {"type": "integer"}, "i0": {"type": "integer"}, "neutral": {"type": "integer"}, "stopAbove": {"type": ["string", "null"]}, "stopBelow": {"type": ["string", "null"]}, "rule": {"type": "object", "additionalProperties": false, "required": ["low", "i0", "count"], "properties": {"low": {"type": "string"}, "i0": {"type": "integer"}, "count": {"type": "integer", "minimum": 2, "maximum": 9007199254740991}, "step": {"type": "string"}, "ratio": {"type": "string"}}, "oneOf": [{"required": ["step"], "properties": {"step": {}}}, {"required": ["ratio"], "properties": {"ratio": {}}}]}}}},
+            "moves": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "at",
+                  "i0"
+                ],
+                "properties": {
+                  "at": {
+                    "type": "integer"
+                  },
+                  "i0": {
+                    "type": "integer"
+                  },
+                  "neutral": {
+                    "type": "integer"
+                  },
+                  "stopAbove": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "stopBelow": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "rule": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "low",
+                      "i0",
+                      "count"
+                    ],
+                    "properties": {
+                      "low": {
+                        "type": "string"
+                      },
+                      "i0": {
+                        "type": "integer"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 9007199254740991
+                      },
+                      "step": {
+                        "type": "string"
+                      },
+                      "ratio": {
+                        "type": "string"
+                      }
+                    },
+                    "oneOf": [
+                      {
+                        "required": [
+                          "step"
+                        ],
+                        "properties": {
+                          "step": {}
+                        }
+                      },
+                      {
+                        "required": [
+                          "ratio"
+                        ],
+                        "properties": {
+                          "ratio": {}
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            },
             "notes": {
               "type": "array",
               "items": {
@@ -240,6 +566,11 @@
               {
                 "type": "object", "additionalProperties": false, "required": ["kind", "dex"],
                 "properties": { "kind": { "const": "halted" }, "dex": { "type": "string" } }
+              },
+              {
+                "description": "Added in 3.3.1 (l331 row 2); older ledgers have none. Hyperliquid's maintenance window changed phase at the entry's `at`: `candidate` is the hold's rise, `clear` its lift, `on` and `ending` between; `since` is the window's start. While the hold stands, price-feed alerts wait (MH 292 a), so a case shows why one came late. It tells nobody.",
+                "type": "object", "additionalProperties": false, "required": ["kind", "phase", "since"],
+                "properties": { "kind": { "const": "hold" }, "phase": { "enum": ["candidate", "on", "ending", "clear"] }, "since": { "type": "integer", "minimum": 0 } }
               }
             ]
           }
@@ -252,7 +583,18 @@
       "description": "The send path's write-ahead evidence that the signed bytes of one action may have left (decision 0013 d1 step 5): written after the action is signed and before it is posted, never after. An order attempt recorded (intent.recorded) without a send entry was provably never sent: at the next start it is sent (a protective order) or held with \"Send now or cancel\" (an order that adds risk). One with a send entry and no answer is looked up by its cloid at `address`, never concluded \"not placed\" from one negative read. A second send entry for the same attempt carries `resigned: true`: the same cloid signed again with a new nonce, after a used-nonce answer or four 429 refusals of a protective order.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "action", "orderId", "attempt", "cloid", "nonce", "expiresAfter", "address", "resigned", "at"],
+      "required": [
+        "type",
+        "action",
+        "orderId",
+        "attempt",
+        "cloid",
+        "nonce",
+        "expiresAfter",
+        "address",
+        "resigned",
+        "at"
+      ],
       "properties": {
         "type": { "const": "send" },
         "action": { "enum": ["order", "cancel"], "description": "An order (the attempt's place) or a cancel of the attempt by its cloid." },
@@ -261,9 +603,8 @@
         "cloid": { "type": "string", "pattern": "^0x[0-9a-f]{32}$", "description": "The attempt's client order id, as recorded in its intent.recorded." },
         "nonce": { "type": "integer", "minimum": 0, "description": "The signed nonce, or a window venue's timestamp; retained across restarts." },
         "expiresAfter": { "type": "integer", "minimum": 0, "description": "The signed deadline, or timestamp plus receive window, in milliseconds. Authentication validity is not a proof of non-execution." },
-        "address": { "type": "string", "pattern": "^(0x[0-9a-f]{40}|[0-9]+|bybit(-eu)?:[1-9][0-9]*)$", "description": "The account (master address) the action trades for; lookups by cloid ask about it." },
-        "request": { "type": "object", "additionalProperties": false, "required": ["endpoint", "query"], "description": "Unsigned request evidence; old query-only rows retain their meaning. POST body and Bybit routing/header metadata are additive; never an API key, signature or signing preimage. Absent on nonce-venue sends.", "properties": { "endpoint": { "type": "string", "pattern": "^((spot|equity|(portfolio:)?(usdm|coinm)):(place|cancel)|((portfolio:)?usdm|coinm):(place-algo|cancel-algo)|POST /v5/order/(create|cancel))$" }, "query": { "type": "string" },
-          "body": { "type": "string" }, "entity": { "enum": ["bybit", "bybit-eu"] }, "method": { "enum": ["GET", "POST"] }, "path": { "type": "string" }, "category": { "enum": ["spot", "linear", "inverse"] }, "symbol": { "type": "string" }, "positionIdx": { "enum": [0, 1, 2] }, "orderFilter": { "type": "string" }, "orderLinkId": { "type": "string" }, "timestamp": { "type": "integer", "minimum": 0 }, "recvWindow": { "type": "integer", "minimum": 1 }, "broker": { "type": "object", "additionalProperties": false, "required": ["header", "value"], "properties": { "header": { "const": "Referer" }, "value": { "type": "string" } } } } },
+        "address": { "$ref": "#/$defs/sendAddress", "description": "The account the action trades for; lookups by cloid ask about it." },
+        "request": { "$ref": "#/$defs/sendRequest" },
         "resigned": { "type": "boolean" },
         "agent": { "type": "string", "description": "Added 2026-12-06, optional (0013 amendment 9 P-1): the address of the key that signed a place sent under the same-nonce guard. Hyperliquid's unit is the signer and the nonce, so a copy signed again under this nonce goes only from this key. Absent (the default, and on every older row): no copy is signed again under the nonce." },
         "at": { "type": "integer", "minimum": 0, "description": "When it was stamped, after the rate governor granted the write." },
@@ -341,7 +682,7 @@
         "cross": { "type": "boolean", "description": "leverage: cross margin (true) or isolated (false)." },
         "nonce": { "type": "integer", "minimum": 0, "description": "The signed nonce, above every nonce signed before." },
         "expiresAfter": { "type": "integer", "minimum": 0, "description": "The signed deadline: the stamp time plus 10 s." },
-        "address": {"type": "string", "pattern": "^(0x[0-9a-f]{40}|[0-9]+|bybit(-eu)?:[1-9][0-9]*)$", "description": "The account: a Hyperliquid master address; additive (BY5, 2026-10-31): a Binance user id, or a Bybit `bybit:<UID>` / `bybit-eu:<UID>`, whose `nonce` is the request's signed timestamp."},
+        "address": {"type": "string", "pattern": "^(0x[0-9a-f]{40}|[0-9]+|binance-us:[1-9][0-9]*|bybit(-eu)?:[1-9][0-9]*)$", "description": "The account: a Hyperliquid master address; additive (BY5, 2026-10-31): a Binance user id, or a Bybit `bybit:<UID>` / `bybit-eu:<UID>`, whose `nonce` is the request's signed timestamp."},
         "at": { "type": "integer", "minimum": 0, "description": "When it was stamped, after the rate governor granted the write." }
       }
     },
@@ -376,7 +717,7 @@
         "episode": { "type": "string", "minLength": 1, "description": "Additive (row 400 R2, 2026-12-01): the opening episode of the position when this move was signed, so a reopened position never settles an earlier opening's loss." },
         "nonce": { "type": "integer", "minimum": 0, "description": "The signed nonce, above every nonce signed before." },
         "expiresAfter": { "type": "integer", "minimum": 0, "description": "The signed deadline: the stamp time plus 10 s." },
-        "address": {"type": "string", "pattern": "^(0x[0-9a-f]{40}|[0-9]+|bybit(-eu)?:[1-9][0-9]*)$", "description": "The account: a Hyperliquid master address, a Binance user id; additive (bybit-margin, 2026-11-09): a Bybit `bybit:<UID>`, as the leverage write names it."},
+        "address": {"type": "string", "pattern": "^(0x[0-9a-f]{40}|[0-9]+|binance-us:[1-9][0-9]*|bybit(-eu)?:[1-9][0-9]*)$", "description": "The account: a Hyperliquid master address, a Binance user id; additive (bybit-margin, 2026-11-09): a Bybit `bybit:<UID>`, as the leverage write names it."},
         "at": { "type": "integer", "minimum": 0, "description": "When it was stamped, after the rate governor granted the write." }
       }
     },
@@ -385,17 +726,54 @@
       "description": "The cancel of an order placed outside gcx, by the venue's order id: a person's, or the engine's for an imported send (orderId). A write, as the first write entry describes it.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "action", "instrumentId", "oid", "nonce", "expiresAfter", "address", "at"],
+      "required": [
+        "type",
+        "action",
+        "instrumentId",
+        "oid",
+        "nonce",
+        "expiresAfter",
+        "address",
+        "at"
+      ],
       "properties": {
-        "type": { "const": "write" },
-        "action": { "const": "cancel-oid" },
-        "instrumentId": { "type": "string", "minLength": 1 },
-        "oid": { "type": "string", "pattern": "^\\d+$", "description": "cancel-oid: the venue's order id." },
-        "orderId": { "type": "string", "minLength": 1, "description": "0004 amendment 3 d4: the engine's cancel of an imported send (an order placed outside gcx, taken into the book on its first change): its order (ext:<oid>); its answer is the engine's as for any cancel. Absent on a person's cancel of an order outside gcx. Added 2026-10-18; an older build folds the row as a write and ignores it." },
-        "nonce": { "type": "integer", "minimum": 0, "description": "The signed nonce, above every nonce signed before." },
-        "expiresAfter": { "type": "integer", "minimum": 0, "description": "The signed deadline: the stamp time plus 10 s." },
-        "address": {"type": "string", "pattern": "^(0x[0-9a-f]{40}|[0-9]+|bybit(-eu)?:[1-9][0-9]*)$"},
-        "at": { "type": "integer", "minimum": 0, "description": "When it was stamped, after the rate governor granted the write." }
+        "type": {
+          "const": "write"
+        },
+        "action": {
+          "const": "cancel-oid"
+        },
+        "instrumentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "oid": {
+          "type": "string",
+          "minLength": 1,
+          "description": "cancel-oid: the venue's opaque order id (a UUID on Coinbase Advanced, 0046 D14)."
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "0004 amendment 3 d4: the engine's cancel of an imported send (an order placed outside gcx, taken into the book on its first change): its order (ext:<oid>); its answer is the engine's as for any cancel. Absent on a person's cancel of an order outside gcx. Added 2026-10-18; an older build folds the row as a write and ignores it."
+        },
+        "nonce": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The signed nonce, above every nonce signed before."
+        },
+        "expiresAfter": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The signed deadline: the stamp time plus 10 s."
+        },
+        "address": { "$ref": "#/$defs/sendAddress" },
+        "request": { "$ref": "#/$defs/sendRequest" },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "When it was stamped, after the rate governor granted the write."
+        }
       }
     },
     {
@@ -665,7 +1043,20 @@
       "description": "Added 2026-10-05 (decision 0016 Amendment 3 d5): one liquidation or auto-deleveraging fill of an account, journaled once per fill id in the step that charges the bots on its coin their shares (after their rows), also when no bot holds the coin; the orders list's History rows (type liquidation or adl, one per account and venue order) are folded from these alone. `order` the venue's order id; `side`, `size`, `price` and `fee` (quote) the fill's; `time` its venue time; `bots` what the bots were charged, net (absent when none was). An older build skips it and pages once per start.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "sourceId", "instrumentId", "fillId", "order", "kind", "side", "size", "price", "fee", "time", "at"],
+      "required": [
+        "type",
+        "sourceId",
+        "instrumentId",
+        "fillId",
+        "order",
+        "kind",
+        "side",
+        "size",
+        "price",
+        "fee",
+        "time",
+        "at"
+      ],
       "properties": {
         "type": { "const": "liquidation" },
         "sourceId": { "type": "string", "minLength": 1 },
@@ -677,6 +1068,8 @@
         "size": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
         "price": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
         "fee": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+        "nativeFee": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
+        "venueEvidence": { "type": "object", "description": "Venue execution details retained alongside the booked liquidation." },
         "time": { "type": "integer", "minimum": 0 },
         "at": { "type": "integer", "minimum": 0 },
         "bots": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
@@ -812,17 +1205,74 @@
       "allOf": [{ "if": { "properties": { "venue": { "type": "string", "const": "hyperliquid" } } }, "then": { "properties": { "address": { "type": "string", "pattern": "^0x[0-9a-f]{40}$" }, "master": { "type": "string", "pattern": "^0x[0-9a-f]{40}$" }, "agent": { "type": "string", "maxLength": 16 } } } }, { "if": { "properties": { "venue": { "type": "string", "const": "binance" } } }, "then": { "properties": { "address": { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" }, "master": { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" } } } }],
       "required": ["type", "id", "venue", "kind", "address", "master", "label", "at"],
       "properties": {
-        "type": { "const": "source.added" },
-        "id": { "type": "string", "minLength": 1 },
-        "venue": { "type": "string", "minLength": 1, "description": "hyperliquid; additive (0037 §10 d2, 2026-10-22): any other venue, folded and held by a build that has no adapter for it (binance: a decimal user id as its address)." },
-        "kind": { "enum": ["master", "subAccount", "vault"] },
-        "address": { "type": "string", "minLength": 1 },
-        "master": { "type": "string", "minLength": 1 },
-        "label": { "type": "string", "minLength": 1, "maxLength": 50 },
-        "agent": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Hyperliquid: the API wallet's name (at most 16). A key venue (0037 §10 d3): the key's id in the key store, never the API key." },
-        "referral": { "enum": ["pending", "declined"] },
-        "requestId": { "type": "string", "minLength": 1 },
-        "at": { "type": "integer", "minimum": 0 }
+        "type": {
+          "const": "source.added"
+        },
+        "coinbase": {
+          "type": "object",
+          "description": "0046 CB2 nonsecret ownership evidence and saved permission facts; stale after restart",
+          "required": [
+            "ownership",
+            "facts"
+          ],
+          "properties": {
+            "ownership": {
+              "type": "object"
+            },
+            "facts": {
+              "type": "object"
+            }
+          }
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 1,
+          "description": "hyperliquid; additive (0037 §10 d2, 2026-10-22): any other venue, folded and held by a build that has no adapter for it (binance: a decimal user id as its address)."
+        },
+        "kind": {
+          "enum": [
+            "master",
+            "subAccount",
+            "vault"
+          ]
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "master": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Hyperliquid: the API wallet's name (at most 16). A key venue (0037 §10 d3): the key's id in the key store, never the API key."
+        },
+        "referral": {
+          "enum": [
+            "pending",
+            "declined"
+          ]
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     {
@@ -868,7 +1318,7 @@
     },
     {
       "title": "Source keep-alive",
-      "description": "Additive (0037 amendment 5): the box Keep my API key alive of one Binance account, set by the person or a trading key. No row means on (every account added before it). It sends no order by itself.",
+      "description": "Additive (0037 amendment 5): the box Keep my API key alive of one account of an exchange with a keep-alive (Binance; Binance.US since MH 2026-12-15), set by the person or a trading key. No row means on (every account added before it). It sends no order by itself.",
       "type": "object", "additionalProperties": false, "required": ["type", "id", "on", "at"],
       "properties": { "type": { "const": "source.keep-alive" }, "id": { "type": "string", "minLength": 1 }, "on": { "type": "boolean" }, "by": { "type": "string", "minLength": 1, "maxLength": 32, "description": "Additive: the kind of actor that changed it (person). Absent on a row before it." }, "at": { "type": "integer", "minimum": 0 } }
     },
@@ -876,7 +1326,21 @@
       "title": "Source active",
       "description": "A master's API wallet was seen listed by the venue (`extraAgents`, 0007 d17.8): from now on gcx trades the accounts under it (`id`: the wallet's, its master's row id); the start-up checks still read the wallet at every start (0013 d7). Solana confirms its locally checked wallet key instead; optional requestId records only the public retry identity of that confirmation.",
       "type": "object", "additionalProperties": false, "required": ["type", "id", "at"],
-      "properties": { "type": { "const": "source.active" }, "id": { "type": "string", "minLength": 1 }, "agent": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Additive (0037 §10 d3, 2026-10-22): a key venue's Replace key, the new key's id in the key store, never the API key. Absent on every row before it." }, "at": { "type": "integer", "minimum": 0 }, "requestId": { "type": "string", "description": "Additive Solana save retry identity: public operation id only, never a secret-body hash. Absent on older rows." } }
+      "properties": { "coinbase": {
+          "type": "object",
+          "required": [
+            "ownership",
+            "facts"
+          ],
+          "properties": {
+            "ownership": {
+              "type": "object"
+            },
+            "facts": {
+              "type": "object"
+            }
+          }
+        }, "type": { "const": "source.active" }, "id": { "type": "string", "minLength": 1 }, "agent": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Additive (0037 §10 d3, 2026-10-22): a key venue's Replace key, the new key's id in the key store, never the API key. Absent on every row before it." }, "at": { "type": "integer", "minimum": 0 }, "requestId": { "type": "string", "description": "Additive Solana save retry identity: public operation id only, never a secret-body hash. Absent on older rows." } }
     },
     {
       "title": "Source renamed",
@@ -891,6 +1355,7 @@
       "properties": {
         "type": { "const": "source.removing" }, "id": { "type": "string", "minLength": 1 }, "choice": { "enum": ["keep", "cancel", "close"] },
         "keep": { "type": "object", "additionalProperties": false, "required": ["trading", "portfolio"], "properties": { "trading": { "type": "boolean" }, "portfolio": { "type": "boolean" } } },
+        "coinbasePrimary": { "type": "string", "minLength": 1, "description": "Proved legacy Coinbase Spot owner recorded with grouped removal, before active key evidence is released. Absent on older rows: no retained association is asserted. Original history source IDs are unchanged." },
         "revoke": { "type": "boolean" },
         "at": { "type": "integer", "minimum": 0 }
       }
@@ -981,6 +1446,7 @@
         "free": { "$ref": "credits-fee.schema.json#/$defs/amount" },
         "discountPct": { "enum": ["0", "5", "10", "20", "30", "40", "50"], "description": "The discount in percent: 10 × a code's steps, or 0021 amendment 5's 5." },
         "f": { "$ref": "credits-fee-row.schema.json#/properties/f" },
+        "execution": { "$ref": "credits-fee-row.schema.json#/properties/fill", "description": "Optional installation-keyed linkage to the local scoped execution. Older rows omit it." },
         "time": { "type": "integer", "minimum": 0, "description": "The exchange's time of the fill, milliseconds since the epoch." },
         "at": { "type": "integer", "minimum": 0 }
       }
@@ -1470,6 +1936,7 @@
             "status"
           ],
           "properties": {
+            "cleanupPayout": {"type": "object", "additionalProperties": false, "required": ["atoms", "mint", "decimals", "native"], "properties": {"atoms": {"type": "string", "pattern": "^[0-9]+$"}, "mint": {"type": "string", "minLength": 1}, "decimals": {"type": "integer", "minimum": 0}, "native": {"type": "boolean"}}},
             "feeReceipt": {
               "$ref": "https://gcx.ai/schemas/fee-receipt.schema.json"
             },
@@ -1858,10 +2325,11 @@
           "type": "object",
           "additionalProperties": false,
           "required": ["mint", "atoms"],
-          "description": "Added in row 288 (2026-12-01): on a person's top-up, the input of the swap whose press started it, kept aside from the purchase across a restart. Absent: an older row or a tap's purchase (its reviewedPurchase carries the input); nothing is kept aside after a restart.",
+          "description": "Added in row 288 (2026-12-01), widened in A2 r2 (#4182): on a person's top-up, the input of the swap whose press started it (kept aside from the purchase across a restart) and optional `payMint` binding the shown payment coin across preparation, replanning, and recovery.",
           "properties": {
             "mint": { "type": "string", "minLength": 1 },
-            "atoms": { "type": "string", "pattern": "^[0-9]+$" }
+            "atoms": { "type": "string", "pattern": "^[0-9]+$" },
+            "payMint": { "type": "string", "minLength": 1 }
           }
         }
       }
@@ -2258,6 +2726,7 @@
                 ],
                 "description": "`expired`: proven never landed; not sent again (Not sent, review again)."
               },
+              "receipt": {"type": "object", "additionalProperties": false, "required": ["networkLamports"], "properties": {"networkLamports": {"type": "string", "pattern": "^[0-9]+$"}, "rentLamports": {"type": "string", "pattern": "^[0-9]+$"}, "payout": {"type": "object", "additionalProperties": false, "required": ["atoms", "mint", "decimals", "native"], "properties": {"atoms": {"type": "string", "pattern": "^[0-9]+$"}, "mint": {"type": "string", "minLength": 1}, "decimals": {"type": "integer", "minimum": 0}, "native": {"type": "boolean"}}}}},
               "signature": {
                 "type": "string",
                 "minLength": 1
@@ -2269,6 +2738,59 @@
     }
   ],
   "$defs": {
+    "sendAddress": {
+      "type": "string",
+      "pattern": "^(0x[0-9a-f]{40}|[0-9]+|binance-us:[1-9][0-9]*|bybit(-eu)?:[1-9][0-9]*|coinbase:advanced:[A-Za-z0-9:_-]+|coinbase:gateway:production:[0-9]+)$"
+    },
+    "sendRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["endpoint", "query"],
+      "description": "Unsigned write-ahead evidence with routing, body and optional venue facts. Old query-only rows retain their meaning. Never carries an API key, token, signature or signing preimage. Absent on nonce-venue sends.",
+      "properties": {
+        "endpoint": { "type": "string", "pattern": "^((spot|equity|(portfolio:)?(usdm|coinm)):(place|cancel)|((portfolio:)?usdm|coinm):(place-algo|cancel-algo)|POST /v5/order/(create|cancel)|POST /api/v3/brokerage/orders(/(batch_cancel|close_position))?|POST /api/v2)$" },
+        "query": { "type": "string" },
+        "body": { "type": "string" },
+        "entity": { "enum": ["bybit", "bybit-eu", "coinbase"] },
+        "method": { "enum": ["GET", "POST"] },
+        "path": { "type": "string" },
+        "category": { "enum": ["spot", "linear", "inverse", "gateway-perp"] },
+        "symbol": { "type": "string" },
+        "positionIdx": { "enum": [0, 1, 2] },
+        "orderFilter": { "type": "string" },
+        "orderLinkId": { "type": "string" },
+        "timestamp": { "type": "integer", "minimum": 0 },
+        "recvWindow": { "type": "integer", "minimum": 1 },
+        "broker": { "type": "object", "additionalProperties": false, "required": ["header", "value"], "properties": { "header": { "const": "Referer" }, "value": { "type": "string" } } },
+        "auth": {
+          "type": "object", "additionalProperties": false, "required": ["kind", "keyId", "signedAt", "validUntil"],
+          "properties": { "kind": { "const": "es256" }, "keyId": { "type": "string", "minLength": 1 }, "signedAt": { "type": "integer", "minimum": 0 }, "validUntil": { "type": "integer", "minimum": 0 } }
+        },
+        "order": {
+          "type": "object", "additionalProperties": false, "required": ["route", "side", "exit", "size", "type"],
+          "properties": { "route": { "enum": ["create", "close-position"] }, "side": { "enum": ["buy", "sell"] }, "exit": { "type": "boolean" }, "size": { "type": "string" }, "type": { "enum": ["market", "limit"] } }
+        },
+        "execution": {
+          "type": "object", "additionalProperties": false, "required": ["type", "tif"],
+          "properties": { "type": { "enum": ["market", "limit"] }, "tif": { "enum": ["Gtc", "Ioc"] }, "price": { "type": "string" } }
+        },
+        "pricing": {
+          "type": "object", "additionalProperties": false, "required": ["from"],
+          "properties": { "from": { "const": "book" }, "reserve": { "type": "string" } }
+        },
+        "gateway": {
+          "type": "object", "additionalProperties": false,
+          "required": ["protocol", "environment", "host", "account", "uid", "rpcId", "rpcMethod", "unit", "conversion", "isolated"],
+          "properties": {
+            "protocol": { "const": "gateway" }, "environment": { "const": "production" }, "host": { "const": "drb.coinbase.com" },
+            "account": { "type": "string", "pattern": "^coinbase:gateway:production:[0-9]+$" }, "uid": { "type": "string", "pattern": "^[0-9]+$" }, "portfolio": { "type": "string" },
+            "rpcId": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }, "rpcMethod": { "enum": ["private/buy", "private/sell", "private/cancel"] }, "label": { "type": "string" },
+            "unit": { "const": "contracts" }, "quantity": { "type": "string" }, "contractSize": { "type": "string" }, "contractStep": { "type": "string" }, "contractMethod": { "enum": ["MULT", "DIV"] },
+            "base": { "type": "string" }, "quote": { "type": "string" }, "settlement": { "type": "string" }, "conversion": { "const": "catalogue-v1" }, "isolated": { "type": "boolean" }, "authGeneration": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
     "stopMove": { "type": "object", "additionalProperties": false, "required": ["was", "now"], "properties": { "was": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }, "now": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" } } },
     "reason": {
       "description": "Why a channel is not LIVE (src/domain/marketdata/types.ts, Reason).",

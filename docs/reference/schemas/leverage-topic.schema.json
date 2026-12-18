@@ -16,6 +16,7 @@
     "availableToTrade"
   ],
   "properties": {
+    "leverageDefault": { "const": true, "description": "The venue explicitly reported its default setting for this instrument. Missing never infers Default from maximum leverage." },
     "spotAvailable": {
       "type": "object",
       "additionalProperties": false,

@@ -4,11 +4,164 @@
   "title": "Accounts API",
   "description": "Connecting a Hyperliquid main account (decisions 0007 d17 to d20, 0013 slice C; roadmap A8, the runtime half) and the accounts list with each account's readiness (roadmap A8 item 4). The panel connects the main wallet, reads the wallet check, asks the runtime for an API wallet (`POST /api/v1/accounts`; the key is made by gcx's key store and never leaves it), has the main wallet sign `approveAgent` and, only when the approved builder fee is below 0.03%, `approveBuilderFee`, and hands each signed action to `POST /api/v1/accounts/{sourceId}/signed`, which relays it to Hyperliquid, field for field, when the allow-list admits it. A person's routes only: an access key is refused. Times are Unix milliseconds. See docs/venues/hyperliquid.md and docs/reference/runtime/api.md.",
   "$defs": {
+    "coinbaseFacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lines",
+        "canView",
+        "canTrade",
+        "canTransfer",
+        "portfolio",
+        "portfolioType",
+        "registration",
+        "family",
+        "expiry"
+      ],
+      "properties": {
+        "cfm": {
+          "type": "boolean",
+          "description": "True when a valid signed CFM balance summary was read; false after a confirmed negative. Identifies a local authenticated pool, never a spot portfolio-owned wallet. Absent when not established."
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "can-view",
+              "cannot-view",
+              "can-trade",
+              "read-only",
+              "can-transfer",
+              "no-transfer",
+              "expiry-unknown",
+              "eea-routing",
+              "cfm-unverified"
+            ]
+          },
+          "description": "expiry-unknown and cfm-unverified are retained for decoding older observations only; they are never produced or displayed."
+        },
+        "canView": {
+          "type": "boolean"
+        },
+        "canTrade": {
+          "type": "boolean"
+        },
+        "canTransfer": {
+          "type": "boolean"
+        },
+        "portfolio": {
+          "type": "string"
+        },
+        "portfolioName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^\\S(?:[\\s\\S]*\\S)?$",
+          "description": "Coinbase's portfolio name from the matched signed GET /portfolios entry, trimmed to 1–100 characters. Optional; absent in older saved facts or when no valid name is known. The panel omits the subline when absent; the portfolio UUID is data only, never a display fallback."
+        },
+        "portfolioType": {
+          "enum": [
+            "UNDEFINED",
+            "DEFAULT",
+            "CONSUMER",
+            "INTX",
+            "gateway"
+          ]
+        },
+        "registration": {
+          "description": "Country is not asked or inferred from the key. Without authoritative evidence it remains unspecified (unknown).",
+          "default": "unspecified",
+          "enum": [
+            "unspecified",
+            "us",
+            "eea",
+            "other"
+          ]
+        },
+        "family": {
+          "enum": [
+            "spot",
+            "cfm",
+            "gateway-perp"
+          ]
+        },
+        "expiry": {
+          "const": "unknown",
+          "description": "Inert compatibility field; Coinbase has no key-expiry line, reader or reminder."
+        }
+      }
+    },
+    "coinbaseAdded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "facts",
+        "held"
+      ],
+      "properties": {
+        "already": {
+          "$ref": "#/$defs/already"
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "facts": {
+          "$ref": "#/$defs/coinbaseFacts"
+        },
+        "held": {
+          "type": "boolean",
+          "description": "Compatibility field retained for older clients; false for a verified Coinbase account, which opens immediately."
+        }
+      }
+    },
+    "coinbase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId",
+        "service",
+        "keyName",
+        "pem"
+      ],
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "service": {
+          "const": "coinbase"
+        },
+        "keyName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pem": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 50,
+          "default": "",
+          "description": "Optional account name. Empty or omitted uses the next Coinbase account name; Replace retains its name."
+        },
+        "anyway": {
+          "type": "boolean",
+          "description": "Accepted for backward compatibility. Adds create independent records in one step."
+        },
+        "replace": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "CB2 key-only Add and Replace. Portfolio and supported product facts come from signed Coinbase reads; country defaults to unspecified (unknown), the verified spot scope is independent of unverified CFM. Missing label defaults to the next Coinbase account name; Replace keeps its source target and name. Older declaration fields are refused with the fields sentence. A wallet recovery phrase or private key in keyName, pem or label is refused by the shared preflight before schema validation, storage or signed reads: 422 {rejected, kind, text}, with no pasted value and no anyway bypass. pem takes either key Coinbase issues, its kind read from the key itself: ECDSA (a P-256 private key PEM) or Ed25519 (a PKCS#8 PEM, or the base64 of 64 bytes Coinbase shows); any other key is refused with the pem field sentence. keyName is the key's API key name as Coinbase shows it (organizations/.../apiKeys/... or a key ID)."
+    },
     "notifyIncoming": {"type": "object", "additionalProperties": false, "required": ["on"], "properties": {"on": {"type": "boolean"}}},
     "coinHidden": {"description": "0067 d8, d14: the person's Hide (true) or Show (false) of one coin on one account, the route's `:coin` being `SOL` or a mint address the account holds or has a word for. Person scope: an agent reads `hidden` in the portfolio and tells the person. Refusals change nothing: 404 `{rejected: \"account\", text: \"No such account\"}`, 422 `{rejected: \"coin\", text: \"This account doesn't hold that coin\"}`, 422 `{rejected: \"hidden\", text: \"Hidden must be true or false\"}`.", "type": "object", "additionalProperties": false, "required": ["hidden"], "properties": {"hidden": {"type": "boolean"}}},
     "coinHiddenAnswer": {"description": "`changed` false: the word was already the account's (two clients sending the same word make one change).", "type": "object", "additionalProperties": false, "required": ["sourceId", "coin", "hidden", "changed"], "properties": {"sourceId": {"type": "string"}, "coin": {"type": "string", "description": "The held identity as the account's balances frame names it."}, "hidden": {"type": "boolean"}, "changed": {"type": "boolean"}}},
     "notifyIncomingAnswer": {"type": "object", "additionalProperties": false, "required": ["sourceId", "notifyIncoming"], "properties": {"sourceId": {"type": "string"}, "notifyIncoming": {"type": "boolean"}}},
-    "bybit": {"description": "BY2 Add/Replace on the explicitly selected registration only. Read-only keys connect. A duplicate answers 422 duplicate with already naming the existing record; anyway: true adds a separate source with its own key, fills and credits. The same successful Add requestId answers its source without another write or read. Replace still requires the same UID. A failed Replace probe answers 422 with warning: true alongside rejected, text and optional detail; the old key remains active. Continue with anyway: true to try again; it never bypasses the identity read or the same-UID comparison. A first Add cannot be verified without its real UID. Code ip means an explicit IP mismatch (10010). Obvious credential garbage is refused with its field sentence before storage or private reads. Opaque credentials and HMAC punctuation are accepted (8–4096 printable ASCII characters, without angle brackets); RSA PEM accepts up to 16384 characters. These are garbage/resource bounds, not the venue key format. Neither credential is ever returned. A wallet's recovery phrase or private key in `apiKey`, `secret` or `label` is refused first of all, before anything is kept or sent (0060): 422 `{rejected: \"apiKey\" | \"secret\" | \"label\", kind: \"recovery-phrase\" | \"private-key\", text}` (additive), never the pasted text, and no way on with `anyway`. The same refusal answers a wallet's secret in `label` on connect (Hyperliquid), rename and the Binance sign-in start.", "type": "object", "additionalProperties": false, "required": ["requestId", "apiKey", "label", "entity"], "oneOf": [{"required": ["keyId"], "not": {"required": ["secret"]}}, {"required": ["secret"], "not": {"required": ["keyId"]}}], "properties": {"requestId": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9:_-]{1,100}$"}, "apiKey": {"type": "string", "pattern": "^(?!.*[<>\\s])[!-~]{8,4096}$"}, "keyId": {"type": "string", "pattern": "^bybit(?:-eu)?:[A-Za-z0-9:_-]+$", "maxLength": 100}, "secret": {"type": "string", "minLength": 1, "description": "HMAC secret or PKCS8/PKCS1 RSA PEM, checked by the shared runtime/form door and the key store", "anyOf": [{"pattern": "^(?!.*[<>\\s])[!-~]{8,4096}$"}, {"pattern": "^-----BEGIN (?:RSA )?PRIVATE KEY-----\\r?\\n[A-Za-z0-9+/=\\r\\n]+-----END (?:RSA )?PRIVATE KEY-----\\s*$"}], "maxLength": 16384}, "label": {"type": "string", "maxLength": 50, "pattern": "^(?:$|\\S(?:[^\\x00-\\x1f\\x7f]*\\S)?)$"}, "replace": {"type": "string", "pattern": "^[A-Za-z0-9:_-]{1,100}$"}, "entity": {"enum": ["bybit", "bybit-eu"]}, "anyway": {"type": "boolean", "description": "Additive (MH 2026-11-08): the person saw the shared duplicate warning and adds another record. Absent: false. On Replace it acknowledges a probe warning; a fresh successful same-UID read is still required."}}, "allOf": [{"if": {"properties": {"entity": {"const": "bybit"}}}, "then": {"properties": {"keyId": {"pattern": "^bybit:[A-Za-z0-9:_-]+$", "type": "string"}}}}, {"if": {"properties": {"entity": {"const": "bybit-eu"}}}, "then": {"properties": {"keyId": {"pattern": "^bybit-eu:[A-Za-z0-9:_-]+$", "type": "string"}}}}]},
+    "bybit": {"description": "BY2 Add/Replace on the explicitly selected registration only. Read-only keys connect. Another active account adds a separate source with its own key, fills and credits in one step; already names the existing record. The same successful Add requestId answers its source without another write or read. Replace still requires the same UID. A failed Replace probe answers 422 with warning: true alongside rejected, text and optional detail; the old key remains active. Continue with anyway: true to try again; it never bypasses the identity read or the same-UID comparison. A first Add cannot be verified without its real UID. Code ip means an explicit IP mismatch (10010). Obvious credential garbage is refused with its field sentence before storage or private reads. Opaque credentials and HMAC punctuation are accepted (8–4096 printable ASCII characters, without angle brackets); RSA PEM accepts up to 16384 characters. These are garbage/resource bounds, not the venue key format. Neither credential is ever returned. A wallet's recovery phrase or private key in `apiKey`, `secret` or `label` is refused first of all, before anything is kept or sent (0060): 422 `{rejected: \"apiKey\" | \"secret\" | \"label\", kind: \"recovery-phrase\" | \"private-key\", text}` (additive), never the pasted text, and no way on with `anyway`. The same refusal answers a wallet's secret in `label` on connect (Hyperliquid), rename and the Binance sign-in start.", "type": "object", "additionalProperties": false, "required": ["requestId", "apiKey", "label", "entity"], "oneOf": [{"required": ["keyId"], "not": {"required": ["secret"]}}, {"required": ["secret"], "not": {"required": ["keyId"]}}], "properties": {"requestId": {"type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[A-Za-z0-9:_-]{1,100}$"}, "apiKey": {"type": "string", "pattern": "^(?!.*[<>\\s])[!-~]{8,4096}$"}, "keyId": {"type": "string", "pattern": "^bybit(?:-eu)?:[A-Za-z0-9:_-]+$", "maxLength": 100}, "secret": {"type": "string", "minLength": 1, "description": "HMAC secret or PKCS8/PKCS1 RSA PEM, checked by the shared runtime/form door and the key store", "anyOf": [{"pattern": "^(?!.*[<>\\s])[!-~]{8,4096}$"}, {"pattern": "^-----BEGIN (?:RSA )?PRIVATE KEY-----\\r?\\n[A-Za-z0-9+/=\\r\\n]+-----END (?:RSA )?PRIVATE KEY-----\\s*$"}], "maxLength": 16384}, "label": {"type": "string", "maxLength": 50, "pattern": "^(?:$|\\S(?:[^\\x00-\\x1f\\x7f]*\\S)?)$"}, "replace": {"type": "string", "pattern": "^[A-Za-z0-9:_-]{1,100}$"}, "entity": {"enum": ["bybit", "bybit-eu"]}, "anyway": {"type": "boolean", "description": "Accepted for backward compatibility on Add; another record is saved directly. On Replace it acknowledges a probe warning; a fresh successful same-UID read is still required."}}, "allOf": [{"if": {"properties": {"entity": {"const": "bybit"}}}, "then": {"properties": {"keyId": {"pattern": "^bybit:[A-Za-z0-9:_-]+$", "type": "string"}}}}, {"if": {"properties": {"entity": {"const": "bybit-eu"}}}, "then": {"properties": {"keyId": {"pattern": "^bybit-eu:[A-Za-z0-9:_-]+$", "type": "string"}}}}]},
     "bybitKeyAsk": {"type": "object", "additionalProperties": false, "required": ["entity"], "properties": {"entity": {"enum": ["bybit", "bybit-eu"]}}},
     "bybitKey": {"$ref": "#/$defs/binanceKey"},
     "bybitAdded": {"$ref": "#/$defs/binanceAdded"},
@@ -204,7 +357,26 @@
         "kind": { "enum": ["master", "subAccount", "vault"] },
         "master": { "type": "string", "description": "A sub-account's or vault's main account (its sourceId) while the main account is in gcx, else its API wallet's id (0003b amendment 2 v2); absent on a main account." },
         "state": { "type": "string", "description": "goodcryptoX's account status code (ok, AuthenticationError, …); absent reads ok." },
-        "address": { "anyOf": [{ "$ref": "#/$defs/address" }, { "type": "string", "pattern": "^[1-9][0-9]{0,19}$" }, { "type": "string", "pattern": "^bybit(?:-eu)?:[1-9][0-9]*$" }], "description": "The account's identity at its venue: a Hyperliquid address; additive (0037 §10 d2, 2026-10-22), a Binance account's user id in digits, or a namespaced Bybit/Bybit EU UID." },
+        "address": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/address"
+            },
+            {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,19}$"
+            },
+            {
+              "type": "string",
+              "pattern": "^coinbase:(advanced:[A-Za-z0-9:_-]+|gateway:production:[0-9]+)$"
+            },
+            {
+              "type": "string",
+              "pattern": "^bybit(?:-eu)?:[1-9][0-9]*$"
+            }
+          ],
+          "description": "The account's identity at its venue: a Hyperliquid address; additive (0037 §10 d2, 2026-10-22), a Binance account's user id in digits, or a namespaced Bybit/Bybit EU UID. Coinbase uses its namespaced Advanced money scope."
+        },
         "agent": {
           "type": "object",
           "description": "The API wallet that signs for this account: its main account's, one per main account. Since 0003b amendment 2 v2 (2026-10-05, additive) on every account under that main, the main's own included, where it was on a main account's row only.",
@@ -257,13 +429,45 @@
         "held": { "const": true, "description": "Additive (0037 §10 d2): trading is held and commands answer 422 `held`. With readable absent, this version also cannot read the venue (for example after a put-back). With readable true, B4 account reads continue while Binance awaits B3's send path." },
         "bnbFees": { "$ref": "#/$defs/bnbFeesState", "description": "Additive (BN-ACCOUNT-CAPS): Pay fees in BNB on a Binance account, as Binance said it on the last read (at connect, after a key or mode change, and after every change). Absent before the first read" },
         "positionModes": { "type": "object", "additionalProperties": false, "properties": { "usdm": { "type": "boolean" }, "coinm": { "type": "boolean" } }, "description": "Additive (0037 B5): last confirmed position mode per account/futures family; true is hedge mode. Missing is unknown. A failed read preserves the last fact" },
-        "keepAlive": { "type": "object", "additionalProperties": false, "required": ["on", "applies", "state", "deadline"], "description": "Additive (0037 amendment 5): Keep my API key alive on a Binance account whose key has no IP addresses and can do more than read. Absent where it does not apply, before this run's permission read, or with the feature off. Times in ms; `need` is what to add to Spot when funds are short.", "properties": { "on": { "type": "boolean" }, "applies": { "const": true }, "state": { "enum": ["on", "off", "cannot", "lost"] }, "due": { "type": "integer" }, "deadline": { "type": "integer" }, "lastAt": { "type": "integer" }, "reason": { "enum": ["funds", "refused", "other"] }, "need": { "type": "object", "additionalProperties": false, "required": ["amount", "asset"], "properties": { "amount": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }, "asset": { "type": "string" } } } } },
+        "keepAlive": { "type": "object", "additionalProperties": false, "required": ["on", "applies", "state", "deadline"], "description": "Additive (0037 amendment 5): Keep my API key alive on a Binance account whose key has no IP addresses and can do more than read, or on a Binance.US account whose key can do more than read (MH 2026-12-15; Binance.US has no read of a key's IP addresses). Absent where it does not apply, before this run's permission read, or with the feature off. Times in ms; `need` is what to add to Spot when funds are short.", "properties": { "on": { "type": "boolean" }, "applies": { "const": true }, "state": { "enum": ["on", "off", "cannot", "lost"] }, "due": { "type": "integer" }, "deadline": { "type": "integer" }, "lastAt": { "type": "integer" }, "reason": { "enum": ["funds", "refused", "other"] }, "need": { "type": "object", "additionalProperties": false, "required": ["amount", "asset"], "properties": { "amount": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }, "asset": { "type": "string" } } } } },
         "readable": { "const": true, "description": "Additive (0037 B4): this connected account can supply balances, positions and account updates even while its trading is held. Absent: no separate read capability is declared." },
-        "keyFacts": { "$ref": "key-facts.schema.json" },
+        "keyFacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/coinbaseFacts"
+            },
+            {
+              "$ref": "key-facts.schema.json"
+            }
+          ]
+        },
         "permissionIssues": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["operation", "permission"], "properties": {"operation": {"enum": ["account", "spot", "fund", "positions", "orders"]}, "permission": {"type": "string"}}}, "description": "Permission refusal evidence scoped to the failed operation; absent or empty means none observed. Never an order gate."},
-        "keyFactsStale": { "type": "boolean" },
-        "keyLocked": { "type": "boolean" },
-        "keyRefused": { "enum": ["key", "location", "expired", "ip"], "description": "0052: `keyRefused` is the spot private stream's refusal (`key`) or any private stream's restricted-location refusal (`location`), ip is an explicit unmatched-IP refusal (Bybit 10010), never inferred from remembered IP-list facts; expired is explicit venue key expiry without a guessed date; cleared when that stream is live again, with explicit Bybit expiry also cleared by a successful key check or replacement; a futures family a key cannot open is not the key's refusal (a spot-only key); a send's coded `AUTH` makes the streams re-prove the key and sets nothing itself." },
+        "spotOnly": { "type": "boolean", "description": "The account's registration trades spot alone (from its product catalogue), independently of this key's permissions. Optional; absent means false." },
+        "keyFactsStale": {
+          "type": "boolean",
+          "description": "CB2 observation state; absent/false by default"
+        },
+        "keyLocked": {
+          "type": "boolean",
+          "description": "CB2 observation state; absent/false by default"
+        },
+        "keyFileUnreadable": {
+          "type": "boolean",
+          "description": "CB2 observation state; absent/false by default"
+        },
+        "keyFileNewer": {
+          "type": "boolean",
+          "description": "CB2 observation state; absent/false by default"
+        },
+        "keyRefused": {
+          "enum": [
+            "key",
+            "location",
+            "expired",
+            "ip"
+          ],
+          "description": "0052: `keyRefused` is the spot private stream's refusal (`key`) or any private stream's restricted-location refusal (`location`), ip is an explicit unmatched-IP refusal (Bybit 10010), never inferred from remembered IP-list facts; expired is explicit venue key expiry without a guessed date; cleared when that stream is live again, with explicit Bybit expiry also cleared by a successful key check or replacement; a futures family a key cannot open is not the key's refusal (a spot-only key); a send's coded `AUTH` makes the streams re-prove the key and sets nothing itself. Coinbase clears each refusal on a successful affected signed money read, even with its socket down."
+        },
         "lines": { "type": "array", "items": { "$ref": "#/$defs/keyLine" }, "description": "Additive (0037 §3 d4, slice B2): a Binance account's key, one fact per line, from its last successful check, kept across restarts and refused checks; replaced only on a successful check. Absent on every other account, and until read." },
         "simulated": { "type": "boolean", "description": "true on a demo account (docs/panel/demo-accounts.md; always listed, after the connected accounts): made up, it never trades and nothing of it reaches a venue; its lists are the socket's `demo/` topics. Absent on a connected account." },
         "live": { "type": "boolean", "description": "Additive (0013 amendment 2 d5): true while the account gets live updates; false while it is polled, because Hyperliquid allows only so many live accounts per IP address (gcx follows what Hyperliquid accepts) and accounts with a bot or an order of gcx come first. Absent: the runtime does not say (no account open yet, a demo account)." },
@@ -300,11 +504,11 @@
       }
     },
     "add": {
-      "description": "POST /api/v1/accounts/add: add a sub-account or a vault that `found` offers, or (additive, 0003b amendment 2 v2) a main account whose API wallet stands in gcx: its own account, added, or brought back with its history. A fresh read must list it; it then trades at once, its orders signed by its main account's API wallet with its address as `vaultAddress`, with gcx's builder fee as the main account's. Answers 200 `{sourceId}` (the same requestId again answers the same), with `already` (additive, MH 2026-11-08: `{sourceId, label}`, the record of this account goodcryptoX had, when this add made a second one) and `warning` (additive, 0013 amendment 2 d5) when gcx already trades as many accounts as Hyperliquid last accepted live, so this one will be polled: \"Hyperliquid allows a limited number of live accounts per connection point; this one updates every minute over the slower path, which can also delay its orders.\"; 422 `{rejected, text}`: `duplicate` (additive, MH 2026-11-08: the account is already in goodcryptoX, `already` names that record; nothing is added; the same body with `anyway: true` adds it again, a record of its own, which shows and counts the same account twice while both are included), `not-found` (Hyperliquid does not list it), `most` (gcx trades up to 100 accounts at once, 0013 d13), `not-available`; 409: the requestId was used for another account; 503: Hyperliquid could not be read.",
+      "description": "POST /api/v1/accounts/add: add a sub-account or a vault that `found` offers, or (additive, 0003b amendment 2 v2) a main account whose API wallet stands in gcx: its own account, added, or brought back with its history. A fresh read must list it; it then trades at once, its orders signed by its main account's API wallet with its address as `vaultAddress`, with gcx's builder fee as the main account's. Answers 200 `{sourceId}` (the same requestId again answers the same), with `already` (additive, MH 2026-11-08: `{sourceId, label}`, the record of this account goodcryptoX had, when this add made a second one) and `warning` (additive, 0013 amendment 2 d5) when gcx already trades as many accounts as Hyperliquid last accepted live, so this one will be polled: \"Hyperliquid allows a limited number of live accounts per connection point; this one updates every minute over the slower path, which can also delay its orders.\"; 422 `{rejected, text}`: `not-found` (Hyperliquid does not list it), `most` (gcx trades up to 100 accounts at once, 0013 d13), `not-available`; 409: the requestId was used for another account; 503: Hyperliquid could not be read.",
       "type": "object",
       "additionalProperties": false,
       "required": ["requestId", "address"],
-      "properties": { "requestId": { "type": "string", "minLength": 1, "maxLength": 100 }, "address": { "$ref": "#/$defs/address" }, "anyway": { "type": "boolean", "description": "Additive (MH 2026-11-08): the person saw that this account is already in goodcryptoX (422 `duplicate`) and adds it again, as a record of its own. Absent: false." } }
+      "properties": { "requestId": { "type": "string", "minLength": 1, "maxLength": 100 }, "address": { "$ref": "#/$defs/address" }, "anyway": { "type": "boolean", "description": "Accepted for backward compatibility. Adds create independent records in one step." } }
     },
     "renew": {
       "description": "POST /api/v1/accounts/{sourceId}/renew (0003b d12 replace / reissue; goodcryptoX's Update API wallet automatically): no fields. A main account that trades gets a new API wallet key, kept on disk before the answer (`connected`: the same name, the new address; the same key again while it waits). Its own wallet then approves it through `signed` (approveAgent under the same name, which replaces the old API wallet on Hyperliquid); the old key signs until a fresh read of Hyperliquid lists the new one. 404 not a main account in gcx; 422 `not-available` while its first API wallet waits for approval (Try again) or while it is being removed; 503 when the key could not be kept. Added 2026-10-04.",
@@ -333,7 +537,7 @@
       ]
     },
     "keyLine": { "enum": ["trade-both", "trade-spot", "trade-futures", "no-trading", "read-only", "withdrawals", "ip-list", "binance-made"], "description": "One fact of a Binance key (0037 §3 d4): what it can trade (spot and futures, one of them, or reading only), withdrawals allowed, an address list set, a key Binance made without one (Binance gives its own keys no trading without a list)." },
-    "binanceKeyAsk": { "description": "POST /api/v1/accounts/binance/public-key (0037 §3 d1; slice B2): no fields. A POST because it makes the key when none waits.", "type": "object", "additionalProperties": false, "properties": {} },
+    "binanceKeyAsk": { "description": "POST /api/v1/accounts/binance/public-key: make or reuse the waiting key for entity (optional, defaults to binance). A POST because it makes the key when none waits.", "type": "object", "additionalProperties": false, "properties": { "entity": { "enum": ["binance", "binance-us"], "default": "binance", "description": "The account's registration; absent means binance" } } },
     "binanceKey": {
       "description": "The answer to POST /api/v1/accounts/binance/public-key (0037 §3 d1, d5; slice B2): the key goodcryptoX made for the form: its id in the key store and its public half, SPKI PEM, which the person pastes into Binance as a self-generated key; made now when none waits, else the one made earlier and not yet under an account (the person may have pasted it). `address`: the IPv4 exchanges see from this installation, read through its exchange route; `via` is direct or proxy. Both absent when the single three-second read deadline expires or the read fails. The private key never leaves the key store. 503: the key store is locked or could not be made.",
       "type": "object", "additionalProperties": false, "required": ["keyId", "publicKey"],
@@ -346,18 +550,19 @@
       }
     },
     "binance": {
-      "description": "POST /api/v1/accounts/binance (0037 §3 d1, d4, d6; slice B2): add a Binance account, or with `replace` (the account's id) replace its key. `apiKey`: the API key Binance showed. With `keyId` (the form's, from POST …/binance/public-key): the key goodcryptoX made; with `secret`: a key Binance made, its secret kept encrypted in the key store. The check reads the key's permissions and the account's user id with two signed reads before anything is journaled. 200 `binanceAdded`; 422 `{rejected, text, detail?}`, `rejected` one of key-refused, not-a-key, signature, secret, clock, location, unreachable (Binance's answer in our words, its own text in `detail`), duplicate (additive, MH 2026-11-08, in place of `connected`, which is no longer sent: that Binance account is already in goodcryptoX, `already` names its record; nothing is kept or journaled; `anyway: true` adds it again with this key, a record of its own), another (a Replace with another account's key), used (the form's key is already under an account); 404: no such account to replace; 503: the key could not be kept. The same requestId again answers the account it added. A wallet's recovery phrase or private key in `apiKey`, `secret` or `label` is refused first of all, before anything is kept or sent (0060): 422 `{rejected: \"apiKey\" | \"secret\" | \"label\", kind: \"recovery-phrase\" | \"private-key\", text}` (additive), never the pasted text, and no way on with `anyway`. The same refusal answers a wallet's secret in `label` on connect (Hyperliquid), rename and the Binance sign-in start.",
+      "description": "POST /api/v1/accounts/binance (0037 §3 d1, d4, d6): add an account in `entity` (optional, defaults to `binance`) or replace the key of an active account in the same registration. `apiKey` is the exchange's API key. `keyId` names the waiting self-generated key from POST …/binance/public-key. `secret` supplies the system-generated key's secret, kept encrypted. Before journaling, Binance reads restrictions and account in two signed reads. Binance.US reads account alone and requires uid and canTrade, with canWithdraw optional. 200 `binanceAdded`. A 422 `{rejected, text, detail?}` names the venue's refusal (`key-refused`, `not-a-key`, `signature`, `secret`, `clock`, `location`, `unreachable`), a key for another account (`another`), or a self-generated key already in use (`used`). An active account adds an independent record with its own key in one step; already names the existing record. Repeating the requestId for an account still active in that registration returns the added account. 400 for an invalid entity, 404 for an unknown or mismatched account to replace, 503 when the key could not be kept. A wallet's recovery phrase or private key in `apiKey`, `secret` or `label` gets 422 `{rejected, kind, text}` with `kind` equal to `recovery-phrase` or `private-key`. This precedes storage and venue I/O even with `anyway: true`, and the reply omits the pasted secret. The same secret refusal applies to the Hyperliquid connect label, account rename and Binance sign-in label.",
       "type": "object", "additionalProperties": false, "required": ["requestId", "apiKey", "label"],
       "oneOf": [{ "required": ["keyId"], "not": { "required": ["secret"] } }, { "required": ["secret"], "not": { "required": ["keyId"] } }],
       "properties": {
+        "entity": { "enum": ["binance", "binance-us"], "default": "binance", "description": "The account's registration; absent means binance. Replace stays within this registration." },
         "requestId": { "type": "string", "minLength": 1, "maxLength": 100 },
         "apiKey": { "type": "string", "pattern": "^[A-Za-z0-9]{1,128}$" },
         "keyId": { "type": "string", "minLength": 1, "maxLength": 100 },
         "secret": { "type": "string", "pattern": "^[A-Za-z0-9]{1,128}$" },
         "label": { "type": "string", "maxLength": 50 },
         "replace": { "type": "string", "minLength": 1, "maxLength": 100 },
-        "keepAlive": { "type": "boolean", "description": "Additive (0037 amendment 5): the form's box Keep my API key alive; absent means on. False journals source.keep-alive off right after the add." },
-        "anyway": { "type": "boolean", "description": "Additive (MH 2026-11-08): the person saw that this account is already in goodcryptoX (422 `duplicate`) and adds it again, as a record of its own. Absent: false." }
+        "keepAlive": { "type": "boolean", "description": "Additive (0037 amendment 5): Keep my API key alive. Absent means on. False journals source.keep-alive off right after the add, on Binance and on Binance.US (MH 2026-12-15)." },
+        "anyway": { "type": "boolean", "description": "Accepted for backward compatibility. Adds create independent records in one step." }
       }
     },
     "bnbFeesState": {
@@ -370,17 +575,29 @@
       "type": "object", "additionalProperties": false, "required": ["on"], "properties": { "on": { "type": "boolean" } }
     },
     "keepAlive": {
-      "description": "POST /api/v1/accounts/{id}/keep-alive (0037 amendment 5): the box Keep my API key alive of a Binance account, a person's or a trading key's. 200 `keepAliveAnswer`; 404 for an account that is not an active Binance account. A row is journaled only for a change.",
+      "description": "POST /api/v1/accounts/{id}/keep-alive (0037 amendment 5): the box Keep my API key alive of a Binance or Binance.US account, a person's or a trading key's. 200 `keepAliveAnswer`; 404 for an account that is not an active Binance or Binance.US account. A row is journaled only for a change.",
       "type": "object", "additionalProperties": false, "required": ["on"],
       "properties": { "on": { "type": "boolean" } }
     },
     "check": {
-      "description": "POST /api/v1/accounts/{id}/check (BINANCE-ACCOUNT-CARD-22081): Check again on a Binance account's card, or retry a Solana wallet balance read; no fields. The key's permissions read now (goodcryptoX reads them by itself once when it starts). 200 `checked`; Solana returns {sourceId, balancesRead}: true only if every scope completed, false retains known balances and times in the balances snapshot; active and removing records are readable without a signer. Older hosts without this reader return 404. 404 for other unsupported accounts; 503 `{error: \"unread\", text}` when Binance did not answer, the last lines kept. Creates no new trading intent; normal reconciliation can record newly learned activity and advance already-authorized work. Added 2026-11-05.",
+      "description": "POST /api/v1/accounts/{id}/check (BINANCE-ACCOUNT-CARD-22081): Check again on a Binance or Coinbase account's card, or retry a Solana wallet balance read; no fields. The key's permissions read now (goodcryptoX reads them by itself once when it starts). 200 `checked`; Solana returns {sourceId, balancesRead}: true only if every scope completed, false retains known balances and times in the balances snapshot; active and removing records are readable without a signer. Older hosts without this reader return 404. 404 for other unsupported accounts; 503 `{error: \"unread\", text}` when the permission read failed, the last lines kept. Coinbase keeps successful facts in its existing source.active record; Binance keeps lines in memory. Creates no new trading intent; normal reconciliation can record newly learned activity and advance already-authorized work. Added 2026-11-05.",
       "type": "object", "additionalProperties": false, "properties": {}
     },
     "checked": {
       "type": "object", "additionalProperties": false, "required": [ "sourceId" ],
-      "properties": { "sourceId": { "type": "string" }, "lines": { "type": "array", "items": { "$ref": "#/$defs/keyLine" } }, "balancesRead": { "type": "boolean", "description": "Solana only: all public balance scopes read successfully in the coalesced round. False retains prior figures/time; see the continuing balances snapshot for scope facts. Absent on the existing Binance answer." } },
+      "properties": { "sourceId": { "type": "string" }, "lines": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/keyLine"
+              },
+              {
+                "$ref": "#/$defs/coinbaseFacts/properties/lines/items"
+              }
+            ]
+          }
+        }, "balancesRead": { "type": "boolean", "description": "Solana only: all public balance scopes read successfully in the coalesced round. False retains prior figures/time; see the continuing balances snapshot for scope facts. Absent on the existing Binance answer." } },
       "anyOf": [
         {
           "required": [
@@ -409,7 +626,7 @@
       "properties": { "state": { "type": "string", "maxLength": 92, "pattern": "^[A-Za-z0-9_-]{43}(?:_[A-Za-z]{2,3}(?:-[A-Za-z]{2,4})?_(?:l[1-9][0-9]{0,4}|4[1-9][0-9]{0,4}\\.[0-9a-f]{8}|6[1-9][0-9]{0,4}\\.f[cd][0-9a-f]{30}))?$" }, "code": { "type": "string", "minLength": 1, "maxLength": 4096 } }
     },
     "already": {
-      "description": "Additive (MH 2026-11-08): an account goodcryptoX already has, named by its record's id and name, in a 422 `duplicate` and in the answer of an add that made a second record of it.",
+      "description": "Additive (MH 2026-11-08): an account goodcryptoX already has, named by its record's id and name, in the successful answer of an add that made a second record of it.",
       "type": "object", "additionalProperties": false, "required": ["sourceId", "label"],
       "properties": { "sourceId": { "type": "string", "minLength": 1 }, "label": { "type": "string" } }
     },
@@ -418,7 +635,7 @@
       "type": "object", "additionalProperties": false, "required": ["sourceId", "lines"],
       "properties": { "sourceId": { "type": "string", "minLength": 1 }, "lines": { "type": "array", "items": { "$ref": "#/$defs/keyLine" } }, "already": { "$ref": "#/$defs/already" } }
     },
-    "rows": { "description": "GET /api/v1/accounts. Solana records are selected by sourceId, with a case-sensitive public address; acknowledged duplicates can repeat that address with independent credentialId/walletKey/removing/inPortfolio facts. With no account connected: `[]` (200, never 404), and the rest of what the panel reads answers empty too: the settings their defaults, the history an empty page (`{rows: []}`), the `orders`, `positions` and `bots` topics an empty snapshot, and `account-state`, `balances` and `leverage/…` are accepted and send nothing until an account exists; market data is served as always.", "type": "array", "items": { "$ref": "#/$defs/row" } },
+    "rows": { "description": "GET /api/v1/accounts. Solana records are selected by sourceId, with a case-sensitive public address; independent records can repeat that address with independent credentialId/walletKey/removing/inPortfolio facts. With no account connected: `[]` (200, never 404), and the rest of what the panel reads answers empty too: the settings their defaults, the history an empty page (`{rows: []}`), the `orders`, `positions` and `bots` topics an empty snapshot, and `account-state`, `balances` and `leverage/…` are accepted and send nothing until an account exists; market data is served as always.", "type": "array", "items": { "$ref": "#/$defs/row" } },
     "solanaCandidateBalancesAsk": {
       "type": "object",
       "additionalProperties": false,
@@ -734,7 +951,7 @@
         },
         "anyway": {
           "type": "boolean",
-          "description": "Acknowledge the shared duplicate warning and create an independent custody record."
+          "description": "Accepted for backward compatibility. Another active trading wallet creates an independent custody record in one step."
         }
       }
     },
@@ -838,7 +1055,7 @@
           }
         }
       },
-      "description": "The selected record and case-sensitive wallet address. A new request for an active address returns the shared 422 duplicate diagnostic with already; anyway creates an independent record. Same request retries remain idempotent; replace repairs/restores the selected record only."
+      "description": "The selected record and case-sensitive wallet address. A new request for an active address saves directly, with an independent record for another trading wallet or tracked address. A trading key can upgrade a tracked record. Same request retries remain idempotent; replace repairs/restores the selected record only."
     },
     "solanaExportAsk": {
       "type": "object",

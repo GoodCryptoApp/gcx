@@ -123,17 +123,20 @@
       "$ref": "order-command.schema.json#/$defs/close"
     },
     "accountState": {
-      "description": "The `account-state` topic, per venue account. unavailable: the venue read failed; the lists say 'unavailable', never 0.",
+      "description": "The `account-state` topic, per venue account. unavailable: the venue read failed; the lists say 'unavailable', never 0. Coinbase state follows balances/orders/fills reads independently of socket health; since and additive at retain the oldest successful time across those reads, absent until all three have succeeded. No as-of line without a successful time.",
       "type": "object",
       "additionalProperties": false,
       "required": [
         "sourceId",
-        "state",
-        "since"
+        "state"
       ],
       "properties": {
         "sourceId": {
           "type": "string"
+        },
+        "venue": {
+          "type": "string",
+          "description": "Optional venue namespace; absent on older frames."
         },
         "state": {
           "enum": [
@@ -143,7 +146,12 @@
           ]
         },
         "since": {
-          "type": "integer"
+          "type": "integer",
+          "description": "Retained successful time in Unix milliseconds; absent before it is known."
+        },
+        "at": {
+          "type": "integer",
+          "description": "Additive Coinbase alias of since, retained for compatibility; absent before a successful time is known and on older frames."
         },
         "listPending": {
           "const": true,
@@ -201,9 +209,6 @@
           ],
           "description": "Optional live key refusal; null explicitly clears it. Absent on older readers."
         },
-        "venue": {
-          "type": "string"
-        },
         "permissionIssues": {
           "type": "array",
           "items": {
@@ -248,7 +253,10 @@
         "order": { "$ref": "order-row.schema.json" },
         "openPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "The market price when the order was created." },
         "trailStartPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Added 2026-10-29 (F5): the market price when this trailing revision started, retained independently of later extremes. Absent before trailing starts and from older runtimes; the panel falls back to openPrice (equal when trailing starts at placement). Open price and the grid exit level/fee base are unchanged." },
-        "feeRates": { "$ref": "#/$defs/detailFeeRates", "description": "Added 2026-10-28 (0040 amendment 6): on a grid order, the account's fee rates as the bot's details serve them (`maker`, `taker` fractions, `at` the read's time or null for the venue's base rates); a trailing exit's Price improvement compares with a limit at the maker rate. Absent on other orders and from older runtimes." },
+        "feeRates": {
+          "$ref": "#/$defs/detailFeeRates",
+          "description": "Added 2026-10-28 (0040 amendment 6): on a grid order, the account's fee rates as the bot's details serve them (`maker`, `taker` fractions, `at` the read's time, optional `complete: false` for incomplete fee coverage). Retains the last account rates after a failed read; otherwise the venue's published base rates with a null `at`; with neither, `feeRates` is left out, never zero. A null at means no account rate has been read. A trailing exit's Price improvement compares with a limit at the maker rate. Absent on other orders and from older runtimes."
+        },
         "platformFee": { "$ref": "order-row.schema.json#/$defs/decimal", "deprecated": true, "description": "Deprecated 2026-10-17 (0004 amendment note): never set by any runtime; the order row's `builderFee` carries the platform fee. To be removed in a later release." },
         "parent": { "description": "0034: derived from the row’s botId or known order parentId. Absent means no known parent order or bot; a position exit has none here.", "type": "object", "additionalProperties": false, "required": ["kind", "id"], "properties": { "kind": { "enum": ["bot", "order"] }, "id": { "type": "string" } } },
         "parentRow": { "$ref": "order-row.schema.json", "description": "0034: optional canonical parent order row. Omitted by older runtimes or when the parent is absent; then the card uses only a held parent row." },
@@ -272,6 +280,7 @@
             "improveOnlyPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Optional on modified facts: the preceding admitted improve-only activation guide, distinct from command Start after trailing begins. Absence remains unknown, never reconstructed from today's row." },
             "improveOnly": { "type": "boolean", "description": "Optional on modified trail facts: the preceding admitted improve-only setting, for its activation label." },
             "slippagePercent": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Configured tolerance on a finalized attempt that rolled back." },
+            "tries": { "type": "integer", "minimum": 2, "description": "Quote facts only (added 2026-12-15): a waiting order's one row for its wait, from the price reaching the level until the order is sent, ends or the price is back, counts its tries here from the second on: every refused quote and every try stopped before sending. The row keeps its id and its time is the last try's; a delta brings it again with the same id. Absent: one try." },
             "marketPrice": { "$ref": "order-row.schema.json#/$defs/decimal" }, "venueOrderId": { "type": "string" }, "childId": { "type": "string" }, "reason": { "type": "string" }
           }
         } },
@@ -603,6 +612,17 @@
             "role": { "enum": ["entry", "avg", "tp", "sl"] }, "level": { "type": "integer" }, "side": { "enum": ["buy", "sell"] },
             "price": { "$ref": "order-row.schema.json#/$defs/decimal" }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "cost": { "$ref": "order-row.schema.json#/$defs/decimal" },
             "status": { "enum": ["below-minimum", "waiting", "live", "filled", "failed", "cancelled"], "description": "An averaging level's: below-minimum, not sent: its size rounds to nothing (since 2026-11-13; a level under the exchange's minimum value is sent, and the exchange answers; a bot launched by an older build keeps 0016 d4, under the minimum value not sent, until its next cycle); waiting for its trigger; sent; filled; failed (Fix failed restores it); cancelled." },
+            "averagingOutcome": {
+              "description": "Completed managed DCA averaging level. The outcome records its time and reference price. A null reference records that a definitive error arrived while its market price was unavailable. Executed is the actual traded quantity and its average price, including a partial execution before a definitive error.",
+              "type": "object", "additionalProperties": false, "required": ["outcome", "at", "price"],
+              "properties": {
+                "outcome": { "enum": ["filled", "partial", "error", "skipped"] }, "at": { "type": "integer", "minimum": 0 },
+                "price": { "anyOf": [{ "$ref": "order-row.schema.json#/$defs/decimal" }, { "type": "null" }] }, "reason": { "type": "string" },
+                "executed": { "type": "object", "additionalProperties": false, "required": ["at", "price", "size"], "properties": {
+                  "at": { "type": "integer", "minimum": 0 }, "price": { "$ref": "order-row.schema.json#/$defs/decimal" }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }
+                } }
+              }
+            },
             "orderId": { "type": "string", "description": "Current averaging order when its row is available. Older runtimes omit it." },
             "orderless": { "const": true, "description": "Added 2026-12-05: an averaging level with no order the cycle's list shows (none made yet, or the bot cancelled it with nothing filled); the list draws the level from this plan. Absent (the default): the level's order is its row, and on older runtimes." }
           }
@@ -651,7 +671,7 @@
         "released": { "type": "integer", "description": "Added 2026-10-09 (ruling 406 b): when the bot, stopped without closing, let go of the iteration's part because a fresh read showed the account flat on the coin (sold outside gcx), ms since the epoch; the activity shows it as one row. Absent before, and for a bot that never did." },
         "held": { "type": "array", "description": "The bot's sends held for the person (RULINGS 96).", "items": {
           "type": "object", "additionalProperties": false, "required": ["orderId", "why", "since"],
-          "properties": { "orderId": { "type": "string" }, "why": { "enum": ["stopped", "disk", "maintenance"], "description": "Added in E11: maintenance, held while the exchange was in maintenance; it goes by itself when the maintenance ends (0013 amendment 3)." }, "since": { "type": "integer" } }
+          "properties": { "orderId": { "type": "string" }, "why": { "enum": ["stopped", "disk", "maintenance", "liquidation"], "description": "Added in E11: maintenance, held while the exchange was in maintenance; it goes by itself when the maintenance ends (0013 amendment 3). Added 2026-12-04: liquidation, held while a liquidation of the bot's coin on its account is being checked; it goes by itself once that liquidation is booked, unless it stops the bot." }, "since": { "type": "integer" } }
         } },
         "pending": {
           "description": "Settings changed while a cycle runs, not yet in force (0016 Amendment 1 B46; the bot's `next`): the details show them with \"applies from the next cycle\". A setting changed back to the value in force waits for nothing and is not listed. Absent when none wait. `clear` added with 0016 Amendment 9: the settings removed from the next cycle (slLossPct or slMaxLossPct, the stop back to its distance, journaled by a build before row 220 part 2: either name removes whichever the bot holds, 0016 amendment 14), absent when none; `settings` may then be empty.",
@@ -680,10 +700,14 @@
       "type": "object", "additionalProperties": false, "required": ["stops", "tpSl", "fills", "fromLevel"],
       "properties": { "stops": { "type": "boolean" }, "tpSl": { "type": "boolean" }, "fills": { "type": "boolean" }, "fromLevel": { "type": "integer", "minimum": 0 } }
     },
-    "modifyFields": { "type": "object", "additionalProperties": false, "minProperties": 1, "description": "Any setting of dca-bot-create.schema.json but the entry condition and the end time (0016 Amendment 1 B46; the TA periods and signals added by 0016 Amendment 7, MH 669: a TA bot's only, 422 on another; startAt and atEnd added by its d9, MH 709 (a), 710 (a): startAt only while the bot waits for its start, 422 otherwise, its start timer moved to the new time; atEnd, what happens when the days end, at once). goodcryptoX's five (closeOnStop, repeatOnTp, repeatOnSl, tpFixedFromEntry, cooldownMs; 0016 d16; a cooldown changed during the cooldown counts from its start), wholePosition (\"Only this bot trades this pair\", 0028 d21.6: on is refused while another bot that is not done trades the pair; off closes the bot's open count item and yellow notice), since 3.2.1 reinvest and a TA bot's signal, taPeriods and taSignals (read only while it waits for its signal; entrySide still waits), postOnly (added 2026-11-14, 0063 ruling (a): read at each averaging send, Retry and Fix failed included; an averaging order made but not sent yet takes it, one resting on the exchange keeps its own), tpCustody and slCustody (added 2026-11-20, 0004 amendment 5 d9: a leg whose place changed is cancelled and placed again where it now rests, the old order proven ended first), profitInCoin (0069 d14: the resting take profit is re-sized at once), the take profit (tpEnabled, tpType, tpPct, tpTrailingDistancePct) and the stop (slEnabled, slPct, slMaxLossPct, slLossPct; row 220, MH 2026-11-26 and 2026-11-27: these settings apply to this cycle and later cycles. Switching off removes the exit; switching it back on places it again. A TP already trailing keeps the best price it reached and takes the new distance; on one the exchange is trailing, a new tpTrailingDistancePct replaces the exchange order, which starts trailing when the exchange places it. A new tpPct saved while the TP trails applies from the next cycle. A loss-mode SL moves alone: its price uses the open position and the averaging orders that can fill before the stop, and those orders stay as they are. A later TP percentage, type or trailing distance replaces the moved break-even price), and the bot's name and note (B65, the limits of the create's; also on a stopped bot) apply at once; every other field at once while no cycle is open (waiting to start, for its signal, in its cooldown, closing, or held before its entry is sent; the details serve the current cycle's chartCycle.open) and from the next cycle while one is: the open cycle keeps its ladder and exits. The answer's applied says which. The runtime validates the exit orders the current cycle would place and the next cycle’s settings for modify and modify-clear (422 with the reason).",
+    "modifyFields": { "type": "object", "additionalProperties": false, "minProperties": 1, "description": "Any setting of dca-bot-create.schema.json but the entry condition and the end time (0016 Amendment 1 B46; the TA periods and signals added by 0016 Amendment 7, MH 669: a TA bot's only, 422 on another; startAt and atEnd added by its d9, MH 709 (a), 710 (a): startAt only while the bot waits for its start, 422 otherwise, its start timer moved to the new time; atEnd, what happens when the days end, at once). goodcryptoX's five (closeOnStop, repeatOnTp, repeatOnSl, tpFixedFromEntry, cooldownMs; 0016 d16; a cooldown changed during the cooldown counts from its start), wholePosition (\"Only this bot trades this pair\", 0028 d21.6: on is refused while another bot that is not done trades the pair; off closes the bot's open count item and yellow notice), since 3.2.1 reinvest and a TA bot's signal, taPeriods and taSignals (read only while it waits for its signal; entrySide still waits), postOnly (added 2026-11-14, 0063 ruling (a): read at each averaging send, Retry and Fix failed included; an averaging order made but not sent yet takes it, one resting on the exchange keeps its own), tpCustody and slCustody (added 2026-11-20, 0004 amendment 5 d9: a leg whose place changed is cancelled and placed again where it now rests, the old order proven ended first), profitInCoin (0069 d14: the resting take profit is re-sized at once), the take profit (tpEnabled, tpType, tpPct, tpTrailingDistancePct) and the stop (slEnabled, slPct, slMaxLossPct, slLossPct; row 220, MH 2026-11-26 and 2026-11-27: these settings apply to this cycle and later cycles. Switching off removes the exit; switching it back on places it again. A TP already trailing keeps the best price it reached and takes the new distance; on one the exchange is trailing, a new tpTrailingDistancePct replaces the exchange order, which starts trailing when the exchange places it. A new tpPct saved while the TP trails applies from the next cycle. A loss-mode SL moves alone: its price uses the open position and the averaging orders that can fill before the stop, and those orders stay as they are. A later TP percentage, type or trailing distance replaces the moved break-even price), and the bot's name and note (B65, the limits of the create's; also on a stopped bot) apply at once; averagingProtection and averagingMinIntervalMs also apply to the current cycle, preserving the previous execution or decision time and holding only unexecuted orders; an implicit protection reset saved with All at once waits with that mode. Every other field at once while no cycle is open (waiting to start, for its signal, in its cooldown, closing, or held before its entry is sent; the details serve the current cycle's chartCycle.open) and from the next cycle while one is: the open cycle keeps its ladder and exits. The answer's applied says which. The runtime validates the exit orders the current cycle would place and the next cycle’s settings for modify and modify-clear (422 with the reason).",
             "properties": { "investment": {"type": "object", "additionalProperties": false, "required": ["unit", "amount"], "properties": {"unit": {"enum": ["quote", "coin", "account"]}, "amount": {"type": "string", "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"}}}, "reinvest": {"type": "boolean"}, "profitInCoin": {"type": "boolean"}, "closeOnStop": { "type": "boolean" }, "repeatOnTp": { "type": "boolean" }, "repeatOnSl": { "type": "boolean" }, "tpFixedFromEntry": { "type": "boolean" }, "wholePosition": { "type": "boolean" },
               "cooldownMs": { "type": "integer", "minimum": 0 },
               "name": { "type": "string", "maxLength": 50 }, "note": { "type": "string", "maxLength": 500 },
+              "averagingOrderType": { "enum": ["limit", "trailing"] },
+              "averagingTrailingDistancePct": { "type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$" },
+              "averagingProtection": { "type": "boolean" },
+              "averagingMinIntervalMs": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
               "entrySide": {"enum": ["buy", "sell", "direct", "inverse"]}, "entryOrderType": {"enum": [ "market", "limit", "trailing", "stop-market" ]}, "entryDistancePct": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "sizingMode": {"enum": ["cost", "size", "coin"]}, "entryAmount": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "avgCount": {"type": "integer", "minimum": 0, "maximum": 100}, "averaging": {"enum": ["one", "all"]}, "postOnly": {"type": "boolean"}, "level1Amount": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "level1PricePct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "sizeCostMultiplier": {"type": "string", "pattern": "^(\\d(\\.\\d*)?|10(\\.0*)?|\\.\\d+)$"}, "avgPriceStepPct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "priceStepMultiplier": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "tpEnabled": {"type": "boolean"}, "tpType": {"enum": ["market", "limit", "trailing"]}, "tpPct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "tpTrailingDistancePct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "slEnabled": {"type": "boolean"}, "slPct": {"type": "string", "pattern": "^((\\d|[1-8]\\d|9[0-8])(\\.\\d*)?|99(\\.0*)?|\\.\\d+)$"}, "slLossPct": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "slMaxLossPct": {"type": "string", "pattern": "^(\\d+(?:\\.\\d*)?|\\.\\d+)$"}, "tpCustody": {"enum": ["venue", "internal"]}, "slCustody": {"enum": ["venue", "internal"]}, "maxCycles": {"type": "integer", "minimum": 1}, "startAt": {"type": "integer", "minimum": 0}, "atEnd": {"enum": ["finish", "exit", "keep"]}, "signal": {"$ref": "dca-bot-create.schema.json#/properties/signal"}, "taPeriods": {"type": "array", "uniqueItems": true, "items": {"enum": ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d", "3d", "1w", "1M"]}}, "taSignals": {"type": "array", "uniqueItems": true, "items": {"enum": ["buy", "sell", "strongBuy", "strongSell"]}},
               "amm": {
                 "type": "object",

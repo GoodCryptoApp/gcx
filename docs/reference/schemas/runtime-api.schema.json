@@ -105,6 +105,14 @@
         "settled": {
           "const": true
         },
+        "nativeAsset": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nativeFee": {
+          "type": "string",
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        },
         "supplemental": {
           "const": true,
           "description": "Add to booked fill fees in order projections. Absent preserves the existing replacement total, including old settled rows."
@@ -126,7 +134,7 @@
           }
         }
       },
-      "description": "Journal reader contract only, no API writer. One authoritative total per account/family/UUID and durable serialized read generation. Repeats and older generations do nothing; late revisions replace totals. Absence retains fill-fee accounting. Production writers wait one release after this reader."
+      "description": "Internal journal fee-only contract, no public API writer. One authoritative total per account/family/venue id and durable serialized revision. Repeats and older revisions do nothing. CFM completion uses the original fill id and retains native asset/amount separately from its valued total; quantity and credits do not change. Absence retains fill-fee accounting."
     },
     "futuresMode": {
       "type": "object",
@@ -656,7 +664,7 @@
                 },
                 "baseSize": {
                   "$ref": "#/$defs/decimal",
-                  "description": "The size sent, in the base coin, floored to its step."
+                  "description": "Native quantity sent, floored to its step: contracts when the contract specification declares sizeUnit=contracts; otherwise the existing base quantity"
                 },
                 "price": {
                   "$ref": "#/$defs/decimal",
@@ -664,7 +672,32 @@
                 },
                 "notional": {
                   "$ref": "#/$defs/decimal",
-                  "description": "baseSize × price, in the quote."
+                  "description": "Order value in the quote currency: quantity × multiplier × price for linear native contracts, using the instrument contract specification; not cash margin"
+                },
+                "execution": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "route",
+                    "exit"
+                  ],
+                  "properties": {
+                    "route": {
+                      "enum": [
+                        "create",
+                        "close-position"
+                      ]
+                    },
+                    "exit": {
+                      "type": "boolean"
+                    },
+                    "warning": {
+                      "enum": [
+                        "current-position",
+                        "opposite-position"
+                      ]
+                    }
+                  }
                 },
                 "funds": {
                   "type": "object",
@@ -866,7 +899,7 @@
             },
             "feeRates": {
               "$ref": "#/$defs/feeRates",
-              "description": "The last read of the account's rates, else the exchange's published base rates (`at` null). Absent on a runtime that reads no rates."
+              "description": "Retains the last account rates after a failed read; otherwise the venue's published base rates with a null `at`; with neither, `feeRates` is left out, never zero. A null at means no account rate has been read. Optional complete: false means incomplete fee coverage. Absent on a runtime that reads no rates."
             },
             "warnings": {
               "type": "array",
@@ -908,9 +941,39 @@
       ]
     },
     "feeRates": {
-      "description": "An account's maker and taker rates for one market, fractions (0.0002 is 0.02%). GET /api/v1/accounts/{id}/fee-rates answers them once the account's read has answered; the exchange's published base rates (`at` null) when it failed.",
+      "description": "An account's maker and taker rates for one market, as fractions (0.0002 is 0.02%). GET /api/v1/accounts/{id}/fee-rates serves the current read or the last verified rates. When neither is available it serves the exchange's published base rates (`at` null), or returns 404 if no rates are available.",
       "type": "object", "additionalProperties": false, "required": ["maker", "taker", "at"],
-      "properties": { "maker": { "$ref": "#/$defs/decimal" }, "taker": { "$ref": "#/$defs/decimal" }, "at": { "oneOf": [{ "type": "integer" }, { "type": "null" }], "description": "When the account's rates were read (ms since the epoch); null: the published base rates." } }
+      "properties": {
+        "complete": { "const": false, "description": "Additional fee components or currency are unknown." },
+        "maker": { "$ref": "#/$defs/decimal" },
+        "taker": { "$ref": "#/$defs/decimal" },
+        "at": { "oneOf": [{ "type": "integer" }, { "type": "null" }], "description": "When the account's rates were verified (ms since the epoch). Null indicates the published base rates." },
+        "spot": {
+          "description": "Binance.US commission by side and liquidity role, including tax. Quote budget is the available discount asset valued in the market's quote currency.",
+          "type": "object", "additionalProperties": false, "required": ["buy", "sell"],
+          "properties": {
+            "buy": { "$ref": "#/$defs/commissionPair" },
+            "sell": { "$ref": "#/$defs/commissionPair" },
+            "discount": {
+              "type": "object", "additionalProperties": false, "required": ["asset", "buy", "sell"],
+              "properties": {
+                "asset": { "type": "string" },
+                "buy": { "$ref": "#/$defs/commissionPair" },
+                "sell": { "$ref": "#/$defs/commissionPair" },
+                "quoteBudget": { "$ref": "#/$defs/decimal" },
+                "spendsOn": { "enum": ["buy", "sell"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "commissionPair": {
+      "type": "object", "additionalProperties": false, "required": ["maker", "taker"],
+      "properties": {
+        "maker": { "$ref": "#/$defs/decimal" },
+        "taker": { "$ref": "#/$defs/decimal" }
+      }
     },
     "dcaPreviewAnswer": {
       "description": "A DCA bot's preview: the price it was made at and one receipt per side the bot can enter on (a manual bot its side; a signal bot both). Every amount is a decimal string, exact (the form rounds for display).",
@@ -2153,14 +2216,14 @@
         },
         "stopCustody": {
           "type": "object",
-          "propertyNames": { "pattern": "^(hyperliquid|binance|bybit|bybit-eu|solana):(spot|futures)$" },
+          "propertyNames": { "pattern": "^(hyperliquid|binance|binance-us|coinbase|bybit|bybit-eu|solana):(spot|futures)$" },
           "additionalProperties": { "enum": ["venue", "internal"] },
           "description": "Added 2026-11-20 (0004 amendment 5 d7): where the person last put a stop or take profit, per exchange and market (\"binance:futures\"): venue, the exchange holds it; internal, goodcryptoX does. Every order form starts from it and writes it; a key never written starts where the exchange's order works like goodcryptoX's (the exchange where it fires on the last price and holds nothing, else goodcryptoX). A write replaces the whole object. Absent reads as {}."
         },
         "stopCustodyPick": {
           "type": "object",
           "writeOnly": true,
-          "propertyNames": { "pattern": "^(hyperliquid|binance|bybit|bybit-eu|solana):(spot|futures)$" },
+          "propertyNames": { "pattern": "^(hyperliquid|binance|binance-us|coinbase|bybit|bybit-eu|solana):(spot|futures)$" },
           "additionalProperties": { "enum": ["venue", "internal"] },
           "description": "Added 2026-11-20 (0004 amendment 5 d7): write only, never served. The keys sent are merged into stopCustody and every other key is kept, so two pages that each pick one exchange and market never erase each other's pick. Checked as stopCustody is."
         },
@@ -2513,7 +2576,7 @@
       ]
     },
     "portfolio": {
-      "description": "Holdings (0007 Amendment 5): for each connected main account and sub-account (not a vault, whose figure is your own share, nor a demo account), `vaults` is its total USDC equity in all vaults, `staked` its delegated + undelegated + pending-withdrawal HYPE; each read independently, reused for 5 minutes, null on failure. GET /api/v1/portfolio (added with P8, 0007 d13; since 757 (d) no venue history is read: the account rows lost `readAt`, `start`, `end` and `error` before the first public release, and every change is computed from `snapshots`). Values are decimal strings; null is not known. `pnl` (added with the PnL block, 0007 Amendment 1 d2; since 0007 Amendment 8, rulings 435 b, 437 and 438 a, the realised P&L; since 0007 Amendment 11, what the accounts made since they were connected to goodcryptoX, from its own record, every exchange alike): in USD, the closed futures trades after their fees and the funding of each counted account from its connection (`accounts[].connected`) (Include in P&L on, not being removed, not a vault), computed by the runtime from the record it keeps of their fills and funding, never from Hyperliquid's P&L series; over the last 24 hours, 7 x 24, 30 x 24 and all time, each summed in decimal over the accounts whose record is ready (0 when it holds no entry), null while none is. `since`: strictly after the moment (`?since=<ms>`, else the runtime's \"since you were last here\": the last moment a panel page was on screen before an absence of 30 minutes or more, on any device, rulings 298 and 304 a), `at` the moment itself; null while there is no moment, and for a `?since=` earlier than the 30 days the runtime holds. `partial`: `ok` the accounts whose figure is current, of the `of` counted; `reading` always 0. `percent`: the realised P&L's time-weighted return over the same windows, from the runtime's own quarter-hour samples of each account's stablecoin balance, chained between deposits and withdrawals; absent while it is rebuilt; null per window when no return is measurable.",
+      "description": "Prefer: gcx-supplements-held serves the held supplement cache without starting venue reads, including recorded points, for delivery after a Dashboard supplementsRev advance. Without this preference the existing read behavior is unchanged. Holdings (0007 Amendment 5): for each connected main account and sub-account (not a vault, whose figure is your own share, nor a demo account), `vaults` is its total USDC equity in all vaults, `staked` its delegated + undelegated + pending-withdrawal HYPE; each read independently, reused for 5 minutes, null on failure. GET /api/v1/portfolio (added with P8, 0007 d13; since 757 (d) no venue history is read: the account rows lost `readAt`, `start`, `end` and `error` before the first public release, and every change is computed from `snapshots`). Values are decimal strings; null is not known. `pnl` (added with the PnL block, 0007 Amendment 1 d2; since 0007 Amendment 8, rulings 435 b, 437 and 438 a, the realised P&L; since 0007 Amendment 11, what the accounts made since they were connected to goodcryptoX, from its own record, every exchange alike): in USD, the closed futures trades after their fees and the funding of each counted account from its connection (`accounts[].connected`) (Include in P&L on, not being removed, not a vault), computed by the runtime from the record it keeps of their fills and funding, never from Hyperliquid's P&L series; over the last 24 hours, 7 x 24, 30 x 24 and all time, each summed in decimal over the accounts whose record is ready (0 when it holds no entry), null while none is. `since`: strictly after the moment (`?since=<ms>`, else the runtime's \"since you were last here\": the last moment a panel page was on screen before an absence of 30 minutes or more, on any device, rulings 298 and 304 a), `at` the moment itself; null while there is no moment, and for a `?since=` earlier than the 30 days the runtime holds. `partial`: `ok` the accounts whose figure is current, of the `of` counted; `reading` always 0. `percent`: the realised P&L's time-weighted return over the same windows, from the runtime's own quarter-hour samples of each account's stablecoin balance, chained between deposits and withdrawals; absent while it is rebuilt; null per window when no return is measurable.",
       "type": "object", "additionalProperties": false, "required": ["accounts", "pnl"],
       "properties": {
         "liveTotal": { "$ref": "portfolio-history.schema.json#/$defs/liveTotal" },
@@ -3680,14 +3743,14 @@
         },
         "stopCustody": {
           "type": "object",
-          "propertyNames": { "pattern": "^(hyperliquid|binance|bybit|bybit-eu|solana):(spot|futures)$" },
+          "propertyNames": { "pattern": "^(hyperliquid|binance|binance-us|coinbase|bybit|bybit-eu|solana):(spot|futures)$" },
           "additionalProperties": { "enum": ["venue", "internal"] },
           "description": "Added 2026-11-20 (0004 amendment 5 d7): where the person last put a stop or take profit, per exchange and market (\"binance:futures\"): venue, the exchange holds it; internal, goodcryptoX does. Every order form starts from it and writes it; a key never written starts where the exchange's order works like goodcryptoX's (the exchange where it fires on the last price and holds nothing, else goodcryptoX). A write replaces the whole object. Absent reads as {}."
         },
         "stopCustodyPick": {
           "type": "object",
           "writeOnly": true,
-          "propertyNames": { "pattern": "^(hyperliquid|binance|bybit|bybit-eu|solana):(spot|futures)$" },
+          "propertyNames": { "pattern": "^(hyperliquid|binance|binance-us|coinbase|bybit|bybit-eu|solana):(spot|futures)$" },
           "additionalProperties": { "enum": ["venue", "internal"] },
           "description": "Added 2026-11-20 (0004 amendment 5 d7): write only, never served. The keys sent are merged into stopCustody and every other key is kept, so two pages that each pick one exchange and market never erase each other's pick. Checked as stopCustody is."
         },

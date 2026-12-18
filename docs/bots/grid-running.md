@@ -42,6 +42,8 @@ With Follow on, review **Up to** or **Down to** as well as the range. Without a 
 
 **Total PnL** is **Realized PnL** plus **Unreal. PnL**. If you have 20 realized and −30 unrealized, the total is −10 before closing fees. Open Realized PnL for trading result, exchange fees and, where they apply, platform fees and funding. With [Profit in](grid-setup.md#profit-in) on the coin, Realized PnL and **Grid profit** read in the quote with the kept coins at their value when they were kept, and one row under Realized PnL, for example **SOL kept**, shows the coins with that value in brackets: "0.0909 SOL (10.00 USDC)". With nothing kept there is no row. The coins are yours: later changes in their value belong to your balance, not to the grid.
 
+On tokens that charge a transfer tax, **Token tax** shows the tax from both buys and sells in the bot's quote currency. It is split out of the fee total and is already included in Realized PnL. Zero tax adds no row. A tax without a known value reads **Unknown**; a partially valued total carries **≈**.
+
 <figure><img src="../pictures/grid/running-3-profitability.webp" alt="Profitability with Realized PnL opened, the arrow at its chevron" width="430"><figcaption></figcaption></figure>
 
 **Trailing exits** shows what completed trailing exits earned compared with Limit exits at their levels, after fees. 4 means four more in the quote currency; a negative figure means trailing earned less. On a grid that keeps its profit in the coin it reads in the coin, with its value in brackets: "0.0045 SOL (0.45 USDC) against limit exits". On Solana, where exits swap at market rather than resting as limit orders, the label reads **against plain exits**.

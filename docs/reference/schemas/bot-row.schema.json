@@ -67,9 +67,10 @@
         "moveWaitFor": { "type": "array", "items": { "type": "string" } }, "moveClose": { "type": "boolean" },
         "reentry": { "type": "boolean" }, "reason": { "type": "string" }, "zeroReceiptOutcome": { "type": "string" },
         "tripProfit": { "type": "string" }, "retry": { "type": "boolean" }, "past": { "type": "boolean" },
-        "waitingLocal": { "type": "boolean" }, "quoteLogRevision": { "type": "integer" },
+        "waitingLocal": { "type": "boolean" }, "fired": { "const": true, "description": "Retained logical trail fire, including across execution replacement; absent when no retained fire is known. Carries no timestamp." }, "firedAt": { "type": "integer", "description": "Recorded execution fire time; absent before firing or from an older runtime." }, "quoteLogRevision": { "type": "integer" },
         "sent": { "type": "boolean" }, "checking": { "type": "boolean" }, "notPlaced": { "type": "boolean" },
         "cancelling": { "type": "boolean" }, "terminalOutcome": { "enum": ["filled", "partial"] },
+        "feeIncomplete": { "const": true, "description": "3.3.1: a send of this order (any of them) has a commission the venue has not valued yet: `fees` is not final. Absent: final." },
         "error": { "type": "object", "properties": {
           "why": { "type": "string" }, "reason": { "type": "string" }, "errorType": { "type": "string" },
           "exchangeWords": { "$ref": "order-row.schema.json#/properties/exchangeWords" },
@@ -287,6 +288,7 @@
           ],
           "description": "The bot's own count of its current cycle (0016 d11), not the exchange's.",
           "properties": {
+            "allocation": { "const": "unresolved" },
             "size": {
               "$ref": "order-row.schema.json#/$defs/decimal"
             },
@@ -316,6 +318,9 @@
             }
           }
         },
+        "profitIncomplete": { "const": true },
+        "tokenTax": { "$ref": "order-row.schema.json#/$defs/signed", "description": "Transfer tax in the bot quote currency, already reflected in net fills and realizedPnl and included in fees/exchangeFees. Display separately by removing this amount from the fee component; never subtract again from realizedPnl. Absent on older rows without a separate tax aggregate." },
+        "tokenTaxIncomplete": { "const": true, "description": "The tax total includes estimated or unpriced costs. A zero known subtotal is unknown, never a proven zero tax." },
         "pnlNotPriced": {"const":true,"description":"Some attributed AMM charges have no known valuation; display zero with Not priced while retaining original amounts"},
         "pnlEstimated": {"const":true,"description":"Some attributed AMM expenses use last valuation or remain unpriced; original costs are retained"},
         "realizedPnl": {
@@ -595,6 +600,8 @@
       ],
       "properties": {
         "pnlEstimated": {"const": true},
+        "tokenTax": { "$ref": "order-row.schema.json#/$defs/signed", "description": "Transfer tax in the bot quote currency, already reflected in net fills and realizedPnl and included in fees/exchangeFees. Display separately by removing this amount from the fee component; never subtract again from realizedPnl. Absent on older rows without a separate tax aggregate." },
+        "tokenTaxIncomplete": { "const": true, "description": "The tax total includes estimated or unpriced costs. A zero known subtotal is unknown, never a proven zero tax." },
         "pnlNotPriced": {"const": true},
         "id": {
           "type": "string"
@@ -852,6 +859,7 @@
           ],
           "description": "Total PnL, realized plus unrealized, a decimal string. null while the grid holds a position the app has no price to value at yet (on perpetuals the mark, on spot the last trade): then `position.unrealized` is null and `position.waiting` true, and a Take profit, Stop loss or Max drawdown on total PnL with Count the open position on cannot fire until a value arrives; the bot says so once by a `grid.valuation` notification (0040 d13 (6)). Described 2026-11-20 (unwatched-alert-1120); the field is unchanged"
         },
+        "profitIncomplete": { "const": true },
         "position": {
           "type": "object",
           "properties": {

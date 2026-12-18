@@ -1638,7 +1638,9 @@
             "binance",
             "bybit",
             "bybit-eu",
-            "solana"
+            "solana",
+            "binance-us",
+            "coinbase"
           ]
         },
         "type": {

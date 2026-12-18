@@ -82,7 +82,7 @@ goodcryptoX began to stop sending new risk: an update or a shutdown (or kill-all
 Trading resumed after kill-all, in a ledger written before 2026-10-05, when kill-all was removed; it changes nothing now.
 
 ## `runtime.marketdata`
-Market data changed state (a feed stale or absent, recovered, a market halted).
+Market data changed state (a feed stale or absent, recovered, a market halted), or the exchange's maintenance hold changed phase (`hold`: rose, verified, ending, lifted). While the hold stands, a feed alert waits and is told when it lifts.
 
 ## `send`
 The bytes of an order, a cancel or the referral line were signed and about to leave (write-ahead), with the nonce they carry.

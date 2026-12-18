@@ -152,6 +152,8 @@ On a narrow chart, the hovered candle header shows Volume and Close together, Ch
 
 A saved layout name accepts 50 characters. Long names in the Load list show an ellipsis; hover to read the full name.
 
+A DCA averaging level canceled by the bot has no planned line. Once its take profit starts trailing, the removed stop loss has no planned line either. If trailing is rearmed, the stop loss returns. A move during the first trailing candle appears as a step at the start, followed by the recorded stops for later candles.
+
 ### Grid bot
 
 Every live trailing order draws its solid path to the current candle, with its dotted Trigger line starting there. The path uses the order's recorded stops. After a grid's trailing exit ends, its level is dotted from placement until trailing started, then its path runs to the fill.

@@ -14,6 +14,12 @@
       "$ref": "#/$defs/fill"
     },
     {
+      "$ref": "#/$defs/fillSide"
+    },
+    {
+      "$ref": "#/$defs/fillFee"
+    },
+    {
       "$ref": "#/$defs/fillCorrected"
     },
     {
@@ -21,6 +27,9 @@
     },
     {
       "$ref": "#/$defs/unknown"
+    },
+    {
+      "$ref": "#/$defs/cancelAcknowledged"
     },
     {
       "$ref": "#/$defs/busyFound"
@@ -49,6 +58,7 @@
     "signedDecimal": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$", "description": "A plain decimal string, negative allowed." },
     "id": { "type": "string", "minLength": 1 },
     "attempt": { "type": "integer", "minimum": 1 },
+    "dcaAveragingReference": { "type": ["object", "null"], "additionalProperties": false, "required": ["price", "ts"], "properties": { "price": { "$ref": "#/$defs/decimal" }, "ts": { "$ref": "#/$defs/time" } }, "description": "Market price observed for this instrument when a managed DCA averaging order receives a terminal decision. Used to reconstruct the next protected level after a skip or empty settlement." },
     "time": { "type": "integer", "minimum": 0 },
     "accepted": {
       "type": "object",
@@ -62,6 +72,16 @@
         "size": { "$ref": "#/$defs/decimal" },
         "recoveryAt": { "$ref": "#/$defs/time", "description": "Durable first order SendEntry.at. Added B1 round 2; older rows retain their existing recovery window. Never reset by status, retry or restart." },
         "at": { "$ref": "#/$defs/time" },
+        "executionPrice": {
+          "$ref": "#/$defs/decimal"
+        },
+        "executionType": {
+          "enum": [
+            "market",
+            "limit"
+          ],
+          "description": "Actual venue configuration; keeps converted Market requests cancellable as resting limits."
+        },
         "placedAt": { "$ref": "#/$defs/time", "description": "The venue's positive placement time when establishing a replacement native trail." },
         "placeQuote": {
           "type": "object",
@@ -99,13 +119,17 @@
       "additionalProperties": false,
       "required": ["type", "orderId", "attempt", "reason", "message", "at"],
       "properties": {
+        "dcaAveragingReference": { "$ref": "#/$defs/dcaAveragingReference" },
         "type": { "const": "rejected" },
         "refusedRestore": { "const": true, "description": "A verified finalized failure of a managed swap whose saved terms were refused. Settles the attempt without rearming." },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
-        "reason": { "enum": ["price-race", "no-liquidity", "already-flat", "terminal", "unclassified", "crossed", "funds"], "description": "The adapter's error class (0003 §2.13): price-race (post-only would have matched), no-liquidity (an Ioc that matched nothing, a market order with no liquidity), already-flat (reduce-only would increase the position), terminal (anything else that will not succeed as sent), unclassified (the adapter's UNKNOWN: pages, the order goes to repair). Added in 3.2.1 (0059 S1): crossed (a post-only gcx added because another order of the account holds the same coin would have matched; the order goes again as an ordinary limit), funds (gcx did not send it: one balance read showed it not covered while another order holds the coin)." },
+        "reason": { "enum": ["price-race", "no-liquidity", "slippage", "already-flat", "terminal", "unclassified", "crossed", "funds"], "description": "Added in 3.3.1: slippage (a finalized swap exceeded its signed price-movement limit). The adapter's error class (0003 §2.13): price-race (post-only would have matched), no-liquidity (an Ioc that matched nothing, a market order with no liquidity), already-flat (reduce-only would increase the position), terminal (anything else that will not succeed as sent), unclassified (the adapter's UNKNOWN: pages, the order goes to repair). Added in 3.2.1 (0059 S1): crossed (a post-only gcx added because another order of the account holds the same coin would have matched; the order goes again as an ordinary limit), funds (gcx did not send it: one balance read showed it not covered while another order holds the coin)." },
         "message": { "type": "string", "description": "The venue's own text, shown to the user." },
         "failedEpisode": { "const": true, "description": "Added in 3.2.1: the supervisor stamps new rejected inputs before journaling. Averaging refusals use one message per episode. Absent on older journaled inputs: retain per-level notifications on replay and do not open an episode. Independent of refusalClass." },
+        "oneMessage": { "const": true, "description": "Added in 3.3.1 (l331), optional: the send path marks a DCA bot's averaging order's refusal seen at the POST's answer or on an ordinary stream route, with nothing executed. Where the refusal stands, the bot's message tells it once and its page only where the bot's message does not; its one case is the refusal's. Absent: every other refusal and every row of an earlier build, folded and told as it ran." },
+        "page": { "type": "string", "description": "Added in 3.3.1 (l331), optional, with oneMessage: the send path's page about this refusal (a sentence of ours), told only where the bot's message does not tell the refusal." },
+        "instruction": { "type": "string", "description": "Added in 3.3.1 (l331), optional, with oneMessage: the builder-fee approval's instruction (a sentence of ours), always told; the bot's message is not sent beside it." },
         "paged": { "const": true, "description": "Added in 3.3.0 (r608), optional: the venue's adapter has already paged this refusal, its one alert about the order (a swap that could not be prepared). The repair the refusal opens stays, without a message or a case of its own. Absent: not paged, as on every input journaled before it." },
         "refusalClass": { "enum": ["below-minimum", "coins-short", "already-flat", "already-past", "other"], "description": "Added in 3.2.1 (refusal-messages-1114), optional: what the refusal says, classified by the venue's adapter from the venue's error code (Hyperliquid, which has no codes, from its words): below-minimum (under the exchange's minimum order value), coins-short (a spot balance short of the order), already-flat (a reduce-only order the venue says would increase the position), already-past (added 2026-11-20, 0004 amendment 5 d3.16: a stop refused because its trigger is already past, only for the codes on that decision's list), other. Absent on events journaled before it: their message is read as it was then." },
         "at": { "$ref": "#/$defs/time" },
@@ -125,6 +149,7 @@
             "cause": { "type": "string" },
             "program": { "type": "string" },
             "code": { "type": "string" },
+            "errorName": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{1,79}$", "description": "Added 2026-12-15 (l331-solana-errors, dispatch 25), optional: the error's name from the app's own closed tables (a program's error table, or the transaction-level errors the decoder reads). Absent when neither names it, and on older rows." },
             "words": { "type": "string", "maxLength": 300 }
           }
         },
@@ -150,10 +175,104 @@
         }
       }
     },
+    "fillFee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "orderId",
+        "attempt",
+        "fillId",
+        "nativeFee",
+        "executionEvidence",
+        "at"
+      ],
+      "description": "Later authoritative commission evidence for the same fill, replacing earlier fee evidence without quantity or credits replay.",
+      "properties": {
+        "type": {
+          "const": "fill-fee"
+        },
+        "orderId": {
+          "$ref": "#/$defs/id"
+        },
+        "attempt": {
+          "$ref": "#/$defs/attempt"
+        },
+        "fillId": {
+          "$ref": "#/$defs/id"
+        },
+        "nativeFee": {
+          "$ref": "#/$defs/signedDecimal"
+        },
+        "feeAsset": {
+          "$ref": "#/$defs/id"
+        },
+        "executionEvidence": {
+          "$ref": "#/$defs/fill/properties/executionEvidence"
+        },
+        "at": {
+          "$ref": "#/$defs/time"
+        }
+      }
+    },
+    "fillSide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "orderId",
+        "attempt",
+        "fillId",
+        "executionSide",
+        "at"
+      ],
+      "description": "Direction completion/conflict evidence for the same immutable fill; no quantity, fees or credits replay.",
+      "properties": {
+        "type": {
+          "const": "fill-side"
+        },
+        "orderId": {
+          "$ref": "#/$defs/id"
+        },
+        "attempt": {
+          "$ref": "#/$defs/attempt"
+        },
+        "fillId": {
+          "$ref": "#/$defs/id"
+        },
+        "executionSide": {
+          "enum": [
+            "buy",
+            "sell"
+          ]
+        },
+        "executionSideConflict": {
+          "enum": [
+            "buy",
+            "sell"
+          ]
+        },
+        "executionEvidence": {
+          "$ref": "#/$defs/fill/properties/executionEvidence"
+        },
+        "at": {
+          "$ref": "#/$defs/time"
+        }
+      }
+    },
     "fill": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "orderId", "attempt", "fillId", "size", "price", "fee", "at"],
+      "required": [
+        "type",
+        "orderId",
+        "attempt",
+        "fillId",
+        "size",
+        "price",
+        "fee",
+        "at"
+      ],
       "description": "One fill. Counted once by fillId, at any time, also after a cancel or after the order closed. Only real fills with the venue's id (Hyperliquid: tid from userFills); the send reply's provisional filled {totalSz, avgPx} has no id and is never a fill.",
       "properties": {
         "type": { "const": "fill" },
@@ -164,6 +283,26 @@
         "price": { "$ref": "#/$defs/decimal" },
         "marketPx": { "$ref": "#/$defs/decimal", "description": "Added 2026-12-07 (0087 Amendment 1): unshifted market swap price before Token-2022 transfer fees, used to anchor bracket and DCA levels without shifting triggers. Absent when no transfer fee applies or on older rows." },
         "outsideSignedTerms": { "const": true, "description": "Finalized native economics contradicted the signed amount bounds. Book the actual fill and retain the attempt in repair." },
+        "executionSide": { "enum": ["buy", "sell"], "description": "Actual venue execution direction. Older fills use the order side." },
+        "executionSideUnknown": { "const": true, "description": "The venue has not established the execution direction." },
+        "executionSideConflict": { "enum": ["buy", "sell"], "description": "Contradictory authoritative generated-order direction." },
+        "instrumentAccounting": { "const": true, "description": "Confines DCA accounting to the order's cycle instrument." },
+        "executionEvidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["size", "sizeInQuote", "commission"],
+          "properties": {
+            "size": { "$ref": "#/$defs/decimal" },
+            "sizeInQuote": { "type": "boolean" },
+            "commission": { "type": "string" },
+            "commissionDetail": {},
+            "commissionUnknown": { "const": true },
+            "commissionConflict": { "const": true },
+            "side": { "type": "string" },
+            "orderSide": { "enum": ["buy", "sell"] },
+            "offLattice": { "const": true }
+          }
+        },
         "slot": { "type": "string", "pattern": "^[0-9]{1,20}$", "description": "Added 2026-11-30 (xswapread): the slot of the venue's sequence the fill landed at, where the venue states one (Solana). A balance read at an earlier slot has not seen it. Absent elsewhere and on older rows." },
         "finalizesReversal": {
           "type": "object",
@@ -180,6 +319,7 @@
           "properties": { "quote": { "$ref": "#/$defs/decimal" }, "outcome": { "enum": ["filled", "partial"] } },
           "description": "A proved swap spent its input and received zero. Quote is the exact quote side. Outcome compares actual input with authorized input."
         },
+        "dcaAveragingReference": { "$ref": "#/$defs/dcaAveragingReference" },
         "fee": { "$ref": "#/$defs/signedDecimal", "description": "In the contract’s settlement currency; negative for a maker rebate. In the base coin when feeIn is base." },
         "feeIn": { "const": "base", "description": "Added in 0016 L6. The fee was charged in the instrument's base coin (a spot buy on a venue that charges the coin received: the account got size minus fee). Absent: the fee is in the contract’s settlement currency." },
         "feeAsset": { "type": "string", "minLength": 1, "description": "Optional native commission asset, preserved beside its valued fee." },
@@ -195,13 +335,20 @@
     "cancelled": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "orderId", "attempt", "reason", "at"],
+      "required": [
+        "type",
+        "orderId",
+        "attempt",
+        "reason",
+        "at"
+      ],
       "description": "The attempt is no longer live. A cancel-by-cloid answer of NOT_FOUND is not this event: it is unknown (resolve by cloid, fills first).",
       "properties": {
+        "dcaAveragingReference": { "$ref": "#/$defs/dcaAveragingReference" },
         "type": { "const": "cancelled" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
-        "reason": { "enum": ["requested", "ioc-remainder", "reduce-only", "margin", "liquidation", "venue", "gone", "funds", "self-trade"], "description": "self-trade (added 2026-11-20, 0004 amendment 5 d12 row h): the exchange's self-trade prevention, where it states it (Hyperliquid selfTradeCanceled, Binance EXPIRED_IN_MATCH); an older journal holds venue for that end. funds (added 2026-11-11, 0040 amendment 8): a resting order the venue removed for money (Hyperliquid insufficientWeiCanceled). gone (added 2026-11-08, ORDER-ENDS O5): the venue answered 'no such order' for an order it had accepted, and its order read, its open orders and the order's own trades all answered without it. requested: our cancel confirmed. ioc-remainder: the unfilled rest of an Ioc, which the venue does not report; the adapter emits it from its classification of 'filled x of y'. reduce-only: the venue removed a resting reduce-only order because the position closed (reduceOnlyCanceled). margin, liquidation: marginCanceled, liquidatedCanceled. venue: any other removal by the venue." },
+        "reason": { "enum": ["requested", "ioc-remainder", "reduce-only", "margin", "liquidation", "venue", "gone", "funds", "self-trade", "expired"], "description": "expired: the venue reports the order's expiry. self-trade (added 2026-11-20, 0004 amendment 5 d12 row h): the exchange's self-trade prevention, where it states it (Hyperliquid selfTradeCanceled, Binance EXPIRED_IN_MATCH); an older journal holds venue for that end. funds (added 2026-11-11, 0040 amendment 8): a resting order the venue removed for money (Hyperliquid insufficientWeiCanceled). gone (added 2026-11-08, ORDER-ENDS O5): the venue answered 'no such order' for an order it had accepted, and its order read, its open orders and the order's own trades all answered without it. requested: our cancel confirmed. ioc-remainder: the unfilled rest of an Ioc, which the venue does not report; the adapter emits it from its classification of 'filled x of y'. reduce-only: the venue removed a resting reduce-only order because the position closed (reduceOnlyCanceled). margin, liquidation: marginCanceled, liquidatedCanceled. venue: any other removal by the venue." },
         "executed": { "$ref": "#/$defs/decimal", "description": "ioc-remainder only: the size the send's reply said executed (Hyperliquid filled.totalSz). Evidence, never a fill: the fills arrive as fill events, and the reducer re-sends the rest only once they account for this size." },
         "atTrigger": { "enum": [true, "unknown"], "description": "Added 2026-11-20 (0004 amendment 5 d12): true, the exchange ended it as it fired; unknown (added the same day, slice S2c), the exchange does not say whether the end came as it fired (Hyperliquid states a trigger only as a status before the end). Absent: before its trigger, or not stated." },
         "message": { "type": "string", "description": "Added 2026-11-23 (0004 amendment 5, finding 3 of the whole-branch verdict): the exchange's own code or words for this end, where it states any (Bybit's rejectReason of a stop refused as it fired). Shown behind the row's sentence, never as the line. Absent: not stated, and every older journal." },
@@ -217,15 +364,31 @@
       "description": "The send (or the cancel) has no known outcome: a timeout, a transport failure, a restart with a journaled send and no answer. Never taken as 'not placed'.",
       "properties": {
         "type": { "const": "unknown" },
+        "dcaRepairRestore": { "const": true, "description": "3.3.1 schema 93 additive opt-in: DCA records levels canceled solely by temporary unknown repair and restores them after clean settlement. Absent: historical cancellation behavior." },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "action": { "enum": ["place", "cancel"] },
         "expiresAfter": { "anyOf": [ { "$ref": "#/$defs/time" }, { "type": "null" } ], "description": "After this time the venue refuses the action (0003 §2.7)." },
         "resigned": { "type": "boolean", "description": "Its cloid was signed again (0013 d1 step 6)." },
         "reason": { "const": "bybit-10002", "description": "Bybit rejected the request timestamp. The placement is being reconciled by orderLinkId." },
+        "cancelAcknowledged": { "const": true, "description": "The venue acknowledged an imported order's cancel. Confirmation is read by venue order id." },
+        "restoreCreateAbsence": { "type": "array", "items": { "$ref": "#/$defs/attempt" }, "description": "Reopen observation of a legacy Spot absence and retire these never-dispatched successors together. Omitted on ordinary unknown placement and cancel events." },
         "proof": { "const": true, "description": "The send path runs the venue's proof for this send (0013 Amendment 1 d14): no repair before two minutes from when it was due. Absent (every journal before it): the order goes to repair at once and is never sent again by itself." },
         "holdUntil": { "$ref": "#/$defs/time", "description": "0013 Amendment 8 (added 2026-11-23): the bound waits until this time at least, for a send turned away as too busy or unanswered at a start, whose proof waits longer. Absent (every journal before it): two minutes from when it was due." },
         "busy": { "const": true, "description": "0013 Amendment 8 ruling 6 (added 2026-11-23): Hyperliquid answered this place too busy. Nothing more is signed or posted for the attempt until its proof of absence passes or the exchange shows the order. Absent (every journal before it): not known." },
+        "at": { "$ref": "#/$defs/time" }
+      }
+    },
+    "cancelAcknowledged": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "orderId", "attempt", "oid", "at"],
+      "description": "The venue accepted this imported order's cancel. Later retries and restart confirm its outcome by venue order id.",
+      "properties": {
+        "type": { "const": "cancel-acknowledged" },
+        "orderId": { "$ref": "#/$defs/id" },
+        "attempt": { "$ref": "#/$defs/attempt" },
+        "oid": { "$ref": "#/$defs/id" },
         "at": { "$ref": "#/$defs/time" }
       }
     },
@@ -252,6 +415,7 @@
       "description": "One resolution read by cloid (0003 §2.8) for an unknown attempt, or, after a restart, for a recorded one without an outcome (no unknown event needed): found on the venue, or not; healthy false for a read that failed.",
       "properties": {
         "type": { "const": "lookup" },
+        "absenceRetry": { "const": true, "description": "3.3.1 additive opt-in for managed averaging absence retries and restart proof capability. Absent: historical first-proof averaging close and lookup proof flag." },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "found": { "type": "boolean" },
@@ -313,8 +477,12 @@
       "required": ["type", "orderId", "attempt", "evidence", "at"],
       "description": "The venue's proof that this send never reached it (0013 Amendment 1 d2, d3), journaled once: the only way an unknown send ends 'never placed'. Whenever it comes, the order still wanted is sent again as a new attempt under a new cloid (at most three times, then repair); a send not flagged for a proof, or one while another send of the order lives, waits in repair (never-placed) for Re-place (0013 Amendment 3 d4).",
       "properties": {
+        "dcaAveragingReference": { "$ref": "#/$defs/dcaAveragingReference" },
         "type": { "const": "not-placed" },
+        "dcaSequence": { "const": true, "description": "Supervisor-confirmed DCA one-at-a-time averaging stop-limit whose limit fits the current venue band. With absenceRetry, its fired passive limit may resend after a sequencing-trigger bounce. Absent on older rows: preserve trigger rearm." },
+        "absenceRetry": { "const": true, "description": "3.3.1 additive opt-in for managed averaging absence retries and restart proof capability. Absent: historical first-proof averaging close and lookup proof flag." },
         "refusedRestore": { "const": true, "description": "A verified absence of a managed swap whose saved terms were refused. Settles the attempt without authorizing another send." },
+        "keepOne": { "const": true, "description": "Added 2026-12-14 (0013 amendment 10): proven by amendment 10's rule, so a send of it that turns up beside another live send of its order keeps exactly one of them, with no repair (point 4). Absent (every proof before it): the one that turned up is kept, every other send cancelled, repair proof-failed, as before." },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "measured": { "type": "boolean", "description": "The proof's wait comes from a recorded measurement of the venue (pin U1). Kept for the audit; it decides nothing (ruling 179 (b), MH 2026-10-05)." },
@@ -370,6 +538,7 @@
         "type": { "const": "filled-end" },
         "zeroReceipt": { "type": "object", "additionalProperties": false, "required": ["fillId", "spentQuote"],
           "properties": { "fillId": { "type": "string" }, "spentQuote": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" } } },
+        "dcaAveragingReference": { "$ref": "#/$defs/dcaAveragingReference" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "executed": { "$ref": "#/$defs/decimal" },
@@ -399,6 +568,7 @@
         "type": { "const": "fills-due" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
+        "executed": { "$ref": "#/$defs/decimal" },
         "recoveryAt": { "$ref": "#/$defs/time", "description": "Durable first order SendEntry.at. Added B1 round 2; older rows retain their existing recovery window. Never reset by status, retry or restart." },
         "at": { "$ref": "#/$defs/time" }
       }
@@ -452,6 +622,10 @@
         },
         "fee": {
           "$ref": "#/$defs/signedDecimal"
+        },
+        "executed": {
+          "$ref": "#/$defs/decimal",
+          "description": "Positive terminal execution total for a limit, never an execution to book. Absent retains accepted-market recovery."
         },
         "at": {
           "$ref": "#/$defs/time"

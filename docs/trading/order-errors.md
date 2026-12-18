@@ -88,6 +88,10 @@ The exchange no longer recognizes the API wallet that sent the order. Press **Re
 
 The exchange has restricted this account's trading on this pair. Check the account's restrictions with the exchange, and send it again once it allows the trade.
 
+## Your exchange account isn't set up for this market <a href="#account-type" id="account-type"></a>
+
+The exchange refused the order because the account lacks the kind of account the market needs: futures not opened or not active, or a unified account the exchange asks for. Set it up on the exchange, then send the order again.
+
 ## It would have traded with your own order <a href="#self-trade" id="self-trade"></a>
 
 The exchange refused or canceled the order under self-trade prevention because it would have matched another resting order of yours on the same account. Cancel or move the opposite resting order, or choose a price that does not cross it, then send it again.

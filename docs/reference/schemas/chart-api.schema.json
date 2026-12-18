@@ -94,6 +94,10 @@
             "$ref": "#/$defs/resolution"
           },
           "description": "Additive (0037 B4): this symbol's venue periods, including Binance 6h. Absent on older runtimes: use chart/config's periods. Stocks may declare only 5m, 1h, 1d, 1w and 1M; no historical availability is inferred."
+        },
+        "priceStep": {
+          "const": false,
+          "description": "Additive (l331-chart-ticks): false where the instrument has no price step, as on a Solana pool, whose priceDecimals only size the display; a count of price steps means nothing there. Absent (the default, and on older runtimes): the venue's tick applies."
         }
       }
     },

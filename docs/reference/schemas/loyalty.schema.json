@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/loyalty.schema.json",
+  "title": "This installation's loyalty program: level, points, the fee's discounts and the month toward USD 1,000",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["trade", "swap", "points", "level", "ready", "month", "received", "ceiling", "applied", "remaining", "overshoot", "enforcement"],
+  "properties": {
+    "trade": { "$ref": "#/$defs/figure" },
+    "swap": { "$ref": "#/$defs/figure" },
+    "volume": { "description": "Lifetime verified eligible USD: trade plus swap, without points weighting; absent on older servers", "$ref": "#/$defs/figure" },
+    "volumes": { "description": "Eligible USD by bucket; optional on older servers", "type": "object", "additionalProperties": false, "required": ["cex", "perpDex", "ammDex"], "properties": { "cex": { "$ref": "#/$defs/figure" }, "perpDex": { "$ref": "#/$defs/figure" }, "ammDex": { "$ref": "#/$defs/figure" } } },
+    "points": { "description": "Lifetime points: cex + perpDex + 10 * ammDex", "$ref": "#/$defs/figure" },
+    "level": { "type": "integer", "minimum": 0, "maximum": 7 },
+    "ready": { "description": "false while our server still resolves or counts this installation's Solana swaps or paid CEX debits, including a replay error", "type": "boolean" },
+    "month": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" },
+    "received": { "$ref": "#/$defs/figure" },
+    "ceiling": { "const": "1000" },
+    "applied": { "$ref": "#/$defs/figure" },
+    "remaining": { "$ref": "#/$defs/figure" },
+    "overshoot": { "$ref": "#/$defs/figure" },
+    "enforcement": { "description": "enforced: our server charges credits at the level and stops them at the month's verified USD 1,000, and the app stops its Hyperliquid and Solana fees by its own count of the month (MH 11 Dec; a fee already signed can settle after); reconciliation: an older server's figures", "enum": ["enforced", "reconciliation"] },
+    "id": { "description": "This installation's goodcryptoX ID, which the wallet's link text names", "type": "string", "pattern": "^[0-9a-f]{16}$" },
+    "code": { "description": "The referral code's discount our server holds, in percent", "$ref": "#/$defs/figure" },
+    "effectiveCode": { "description": "Effective referral or partner discount used by the runtime, in percent; absent on older runtimes, use code", "$ref": "#/$defs/figure" },
+    "nft": {
+      "description": "The linked Ultimate NFT as our server sees it now",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state"],
+      "properties": {
+        "state": { "enum": ["none", "linked", "ended"] },
+        "wallet": { "description": "The linked wallet; to a key, its first 4 and last 4 characters after 0x", "type": "string", "pattern": "^0x([0-9a-f]{40}|[0-9a-f]{4}…[0-9a-f]{4})$" },
+        "since": { "type": "integer" },
+        "age": { "description": "Milliseconds since our server last saw the NFT in the wallet on chain", "type": "integer", "minimum": 0 },
+        "ended": { "enum": ["moved", "replaced", "sold"] },
+        "endedAt": { "description": "When our server ended the link (Unix milliseconds)", "type": "integer" }
+      }
+    },
+    "spent": {
+      "description": "This month's fees toward USD 1,000 that our server verified: credits as it charged them, Solana and Hyperliquid receipts it verified",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["credits", "solana"],
+      "properties": {
+        "credits": { "$ref": "#/$defs/figure" },
+        "solana": { "$ref": "#/$defs/figure" },
+        "hyperliquid": { "description": "Verified Hyperliquid fees; absent on older servers, defaults to zero. Reconcile with local HL fees using the greater total", "$ref": "#/$defs/figure" },
+        "verified": { "description": "The Solana swaps in it executed in the last 15 minutes, by transaction signature", "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    }
+  },
+  "$defs": {
+    "link": {
+      "description": "POST /api/v1/loyalty/link: the wallet that holds the Ultimate NFT, the time the panel made the link text and the wallet's EIP-191 signature of it",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wallet", "issuedAt", "signature"],
+      "properties": {
+        "wallet": { "type": "string", "pattern": "^0x[0-9a-f]{40}$" },
+        "issuedAt": { "type": "integer", "minimum": 1 },
+        "signature": { "type": "string", "pattern": "^0x[0-9a-fA-F]{130}$" }
+      }
+    },
+    "figure": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" }
+  }
+}

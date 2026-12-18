@@ -41,3 +41,14 @@ See [Titan](blockchain-nodes.md#titan) for another way to route swaps when Jupit
 ## Faster Solana charts
 
 See [CoinGecko](blockchain-nodes.md#coingecko) for faster Solana charts and how to get a free key.
+
+
+## Reclaim SOL
+
+Open your Solana wallet on the Dashboard, expand **Hidden**, then choose **Reclaim SOL**. The amount beside it is an estimate of what the wallet could receive before network fees.
+
+Choose empty accounts, extra rent, a supported PumpSwap creator reward, or a coin worth less than $1. Each coin is a single choice covering the entire holding and all its token accounts. The wallet checks a fresh quote for that exact holding when you select it. A frozen coin, a coin in use, or a coin without a usable quote cannot be selected for burning. USDC, USDT and SOL are protected from burns and extra rent. Eligible empty USDC and USDT token accounts can still be closed.
+
+**Review** shows the wallet, accounts, amount to burn, estimated network fees and estimated SOL back. Burned coins are gone permanently. Reclaim SOL charges only network fees. The wallet needs enough SOL for those fees and any temporary account rent.
+
+**Confirm** once. Each transaction settles independently. The results show what landed, failed, changed, or is still checking, and use the actual fees and returned SOL when the receipt proves them. If you close the dialog during a request, reopen **Reclaim SOL** to see its results. Review changed or unsent actions again before confirming.

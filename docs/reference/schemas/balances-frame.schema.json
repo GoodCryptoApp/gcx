@@ -2,360 +2,2416 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/balances-frame.schema.json",
   "title": "Balances frame",
-  "description": "The `balances` topic of decision 0003a (decision 6): one frame per source, derived by src/domain/balances/derive.ts from the last good reads, served by src/runtime/account/topics.ts with `sourceId` and `assets` for the panel. Every figure is a string; `null` means the venue does not state it in this mode, distinct from a row whose `state` is `unavailable`. In unified and portfolio-margin accounts every per-dex money field is null. With an unknown mode every mode-dependent figure is null. No figure is a JSON number.",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["source", "mode", "modeReadAt", "state", "receivedAt", "collateral", "dexes", "spot"],
-  "properties": {
-    "withheld": { "const": "account-limit", "description": "A limited key receives only account-local figures and skips shared wallet and provider status." },
-    "walletWait": {"type": "object", "additionalProperties": false, "required": ["kind", "since", "expiresAt"], "properties": {"kind": {"const": "wallet-public-limit"}, "since": {"type": "integer", "minimum": 0}, "expiresAt": {"type": "integer", "minimum": 0}}},
-    "balanceState": { "enum": ["loading", "unread", "live", "stale"], "description": "Public read summary covering required parts only: the trading wallets and the account's status. Optional parts carry their own state. Raw internal wallet groups are not published; older frames may retain groups." },
-    "accountValue": { "type": "string", "description": "0040 A2 d61: held runtime yardstick for bot sizing, including unrealized PnL. Optional for older peers; absence is unknown, never Available." },
-    "walletValues": { "type": "array", "items": { "$ref": "#/$defs/walletValue" }, "description": "Quote-only venue valuations counted instead of asset detail, never holdings or available collateral. Binance PM/Pro uses the selected pool actualEquity in USD; components remain non-additive details and P/R/O retain incomplete. USD is already dollar value. Absent on older frames defaults to no value-only owners; existing spot/collateral/extra rows still count." },
-    "binanceModes": {
-      "type": "object", "additionalProperties": false,
-      "description": "Confirmed signed mode reads. Missing means unknown. Account mode selects private routes; a failed read retains its last route stale and never sends a setting.",
-      "properties": {
-        "account": { "type":"object", "additionalProperties":false, "required":["value","at","stale"], "properties": {"value":{"enum":["classic","multi-assets","portfolio","portfolio-pro"]},"at":{"type":"integer"},"stale":{"type":"boolean"}} },
-        "portfolio": { "type":"object", "additionalProperties":false, "required":["value","at","stale"], "properties": {"value":{"enum":["portfolio","portfolio-pro"]},"at":{"type":"integer"},"stale":{"type":"boolean"}} },
-        "multiAssets": { "type":"object", "additionalProperties":false, "required":["value","at","stale"], "properties": {"value":{"type":"boolean"},"at":{"type":"integer"},"stale":{"type":"boolean"}} }
-      }
+  "description": "The `balances` topic of decision 0003a (decision 6): one frame per source. Hyperliquid and Binance use the existing derived contract from src/domain/balances/derive.ts, served by src/runtime/account/topics.ts with `sourceId` and `assets` for the panel. Coinbase uses its CoinbaseAccount spot or CFM frame, described by the additive alternative. Every figure is a string; `null` means the venue does not state it in this mode, distinct from a row whose `state` is `unavailable`. In unified and portfolio-margin accounts every per-dex money field is null. With an unknown mode every mode-dependent figure is null. No figure is a JSON number.",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/derived"
     },
-    "bybitModes": {
-      "type": "object", "additionalProperties": false,
-      "description": "Additive (0045 BY5): a Bybit or Bybit EU account's mode line, from its signed account read. Missing means never read; a failed read keeps the last value with stale true, never a default. classic is unifiedMarginStatus 1, unified 3 to 6; the margin mode is the account's (ISOLATED_MARGIN, REGULAR_MARGIN, PORTFOLIO_MARGIN).",
-      "properties": {
-        "account": { "type":"object", "additionalProperties":false, "required":["value","at","stale"], "properties": {"value":{"enum":["classic","unified"]},"at":{"type":"integer"},"stale":{"type":"boolean"}} },
-        "margin": { "type":"object", "additionalProperties":false, "required":["value","at","stale"], "properties": {"value":{"enum":["isolated","cross","portfolio"]},"at":{"type":"integer"},"stale":{"type":"boolean"}} }
-      }
+    {
+      "$ref": "#/$defs/coinbase"
     },
-    "perCoinCollateral": {
-      "type": "object", "additionalProperties": false, "required": ["wallet", "state", "asOf", "coins"],
-      "description": "Additive (0045 amendment 2): the account's per-coin collateral choice, present only where the exchange lets the person select collateral coin by coin on this account and margin mode (today a Bybit or Bybit EU unified account outside isolated margin). Absent: no such choice, or not known yet; never Off. Only the person changes it, in goodcryptoX's panel; keys and agents read it.",
-      "properties": {
-        "wallet": { "type": "string", "description": "The wallet whose coins the choice selects, by the exchange's own name (Unified Trading Account)." },
-        "state": { "enum": ["live", "stale"], "description": "stale: the last read failed; the flags are the last known." },
-        "asOf": { "type": ["integer", "null"] },
-        "coins": { "type": "array", "items": {
-          "type": "object", "additionalProperties": false, "required": ["coin", "accepted", "selected"],
-          "properties": {
-            "coin": { "type": "string", "description": "The coin's code as the exchange writes it, within this account." },
-            "accepted": { "type": ["boolean", "null"], "description": "Whether the exchange accepts the coin as collateral; null: its answer did not say." },
-            "selected": { "type": ["boolean", "null"], "description": "Whether the coin is used as collateral; null: unknown, which does not mean Off." },
-            "fixed": { "const": true, "description": "Always used as collateral; the exchange offers no Off (USDT and USDC on Bybit)." }
-          }
-        } }
-      }
+    {
+      "$ref": "#/$defs/coinbaseCfm"
     },
-    "source": { "type": "string" },
-    "venue": { "type": "string", "description": "Additive (0037 B4): the venue namespace. Absent retains Hyperliquid's existing mode and token-index semantics. Binance, Bybit and Bybit EU (0045 BY4) have no Hyperliquid token index and report independently read wallet totals even though their shared mode is unknown." },
-    "groups": {
-      "type": "object", "description": "Additive (0037 B4): named wallet reads using the venue-neutral Group union from src/domain/balances/groups.ts. Absent on older frames. Empty wallets are hidden; a stale wallet retains its last holdings and time; loading/unread counts zero.",
-      "additionalProperties": { "$ref": "#/$defs/group" }
-    },
-    "extra": {
-      "type": "array", "description": "Additive (0037 B4): amounts in additional wallets, separate from spot and collateral; stale amounts still count. Absent means no additional-wallet amounts.",
-      "items": {
-        "type": "object", "additionalProperties": false, "required": ["coin", "total", "state", "asOf"],
-        "properties": { "coin": { "type": "string" }, "total": { "$ref": "#/$defs/money" }, "state": { "enum": ["live", "stale"] }, "asOf": { "type": "integer" } }
-      }
-    },
-    "sourceId": { "type": "string", "description": "The same as `source`, as the panel reads it (roadmap P3; added, optional)." },
-    "assets": {
+    {
+      "$ref": "#/$defs/coinbaseGateway"
+    }
+  ],
+  "$defs": {
+    "accountProducts": {
       "type": "object",
-      "description": "The panel's free balance per spot token: its total less what is held, as the spot read gave them (roadmap P3; added, optional). Absent while the spot state was never read, so the panel waits rather than show 0. Solana publishes known raw-mint and canonical holding-id aliases; missing rows use readScopes, never an unconditional zero. The raw-mint alias So11111111111111111111111111111111111111112 is DEPRECATED (0080 d3, 2026-12-01): it still adds the wallet's own SOL and wrapped SOL, as before, for one release, and goes with the next; read `solana:mainnet:native` (the wallet's SOL) and `solana:mainnet:TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA:So11111111111111111111111111111111111111112` (wrapped SOL), two coins.",
-      "additionalProperties": { "$ref": "#/$defs/figure" }
-    },
-    "partsLoading": { "const": true, "description": "0013 amendment 9 W2 (added, optional): a part no stream carries has not been read under the account's latest event, and the account has had no whole frame yet, so the frame makes no Total and no bot size. Once it has had one, the reader serves that frame's money with `balanceState` stale instead. Absent: every part is current." },
-    "assetsUnread": { "const": true, "description": "The spot wallet's first read failed, so `assets` is absent and the panel says the figure was not read yet rather than wait (added, optional). Absent on older frames." },
-    "own": {
-      "type": "object",
-      "description": "A vault's only (added, optional): its main account's own equity in it, USDC, from Hyperliquid's `userVaultEquities` (RULINGS 99 (a): a vault you lead counts your own share, never the followers' money). The Dashboard counts this figure for the vault; the vault's other figures are the whole vault's, for trading on it. `total` null with `state` unavailable until a read answered; stale when the read after the last good one failed.",
-      "additionalProperties": false,
-      "required": ["total", "state"],
-      "properties": { "total": { "$ref": "#/$defs/figure" }, "state": { "$ref": "#/$defs/state" } }
-    },
-    "mode": { "enum": ["standard", "unified", "portfolio", "dexAbstraction", "unknown"] },
-    "modeReadAt": { "type": ["integer", "null"] },
-    "state": { "$ref": "#/$defs/state" },
-    "receivedAt": { "type": [ "integer", "null" ], "description": "Oldest accepted receipt time; null before the first successful read." },
-    "collateral": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["token", "coin", "total", "withdrawable", "lockedMargin", "lockedOrders", "state", "asOf", "basis"],
-        "properties": {
-          "token": { "type": ["integer", "null"], "minimum": 0, "description": "Hyperliquid spot token index of the collateral; null for Binance, whose asset has no such index." },
-          "coin": { "type": "string" },
-          "total": { "$ref": "#/$defs/figure" },
-          "held": { "$ref": "#/$defs/money", "description": "Additive (0003a amendment 2, 2026-11-19): the coin held, where it differs from total, which stays the venue's equity with the open positions' unrealised PnL. It changes only when money moves into or out of the coin (a trade, a fee, funding, a transfer, the exchange settling a position's PnL into it), never with an open position's price; the Dashboard's coin rows show it. Absent: total." },
-          "unrealizedPnl": { "type": "string", "description": "Added by C71/MH170: sum of open positions’ unrealised PnL on this collateral’s dexes, from the same snapshot, in collateral units. The Portfolio total includes it in owned equity; this component is detail, never added a second time. Absent on older wire means zero. On a unified or portfolio margin account it is stated too: the spot total carries the open PnL (0003a A2, P3)." },
-          "withdrawable": { "$ref": "#/$defs/figure" },
-          "lockedMargin": { "$ref": "#/$defs/figure" },
-          "lockedOrders": { "$ref": "#/$defs/figure" },
-          "state": { "$ref": "#/$defs/state" },
-          "asOf": { "type": ["integer", "null"], "description": "The oldest component time." },
-          "basis": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["total", "withdrawable", "lockedMargin", "lockedOrders"],
-            "properties": {
-              "total": { "enum": ["total.spotPlusDexes", "total.spot", null] },
-              "withdrawable": { "enum": ["withdrawable.spotFreePlusDexes", null] },
-              "lockedMargin": { "enum": ["lockedMargin.dexMarginUsed", "lockedMargin.positionMargin", null] },
-              "lockedOrders": { "enum": ["lockedOrders.spotHold", null] }
-            }
-          }
-        }
-      }
-    },
-    "dexes": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["dex", "collateralToken", "state", "asOf", "accountValue", "withdrawable", "marginUsed"],
-        "properties": {
-          "dex": { "type": "string" },
-          "collateralToken": { "type": ["integer", "null"] },
-          "state": { "$ref": "#/$defs/state" },
-          "asOf": { "type": ["integer", "null"] },
-          "accountValue": { "$ref": "#/$defs/figure" },
-          "withdrawable": { "$ref": "#/$defs/figure" },
-          "marginUsed": { "$ref": "#/$defs/figure" }
-        }
-      }
-    },
-    "spot": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["token", "coin", "total", "hold", "state", "asOf"],
-        "properties": {
-          "token": { "type": ["integer", "null"] },
-          "coin": { "type": "string" },
-          "total": { "$ref": "#/$defs/figure" },
-          "held": { "$ref": "#/$defs/money", "description": "Additive (0003a amendment 2, 2026-11-19): the coin held, where it differs from total, which stays the venue's equity with the open positions' unrealised PnL. It changes only when money moves into or out of the coin (a trade, a fee, funding, a transfer, the exchange settling a position's PnL into it), never with an open position's price; the Dashboard's coin rows show it. Absent: total." },
-          "hold": { "$ref": "#/$defs/figure" },
-          "walletBalance": { "$ref": "#/$defs/money", "description": "A Bybit unified wallet's coin only, where it differs from total (the equity, with the futures' unrealised profit or loss): the coin's wallet balance, which a bot's share of the coin is taken from. Absent: total." },
-          "state": { "$ref": "#/$defs/state" },
-          "asOf": { "type": [ "integer", "null" ], "description": "Receipt time: spot state carries no venue time; null before the first successful read." }
-        }
-      }
-    },
-    "wrappedSolAta": {
-      "description": "Spendable wrapped SOL in the wallet's associated token account. Null when the account is absent, omitted when its presence is unknown.",
-      "type": ["string", "null"],
-      "pattern": "^[0-9]+(\\.[0-9]+)?$"
-    },
-    "readScopes": {
-      "type": "object",
-      "description": "Solana complete read coverage by native or token-program id. Optional on older frames: coverage unknown. readAt/slot null means never read; readFailed false and failedSince null before a failed attempt. A missing coin proves zero only after a successful complete scope, never when readFailed is true. Retained amounts keep their own readAt.",
-      "additionalProperties": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "readAt",
-          "readFailed",
-          "failedSince",
-          "slot"
-        ],
-        "properties": {
-          "readAt": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "readFailed": {
-            "type": "boolean"
-          },
-          "failedSince": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "slot": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "pattern": "^[0-9]+$"
-          }
-        }
-      }
-    },
-    "readWarning": {
-      "type": "object",
-      "description": "One account read-failure episode after three failed rounds; absent means no persistent warning (including older frames). Each scope clears only on its accepted successful snapshot. Provider refusal never means wallet key revoked.",
       "additionalProperties": false,
       "required": [
-        "since",
-        "scopes"
+        "viewOnly",
+        "aliases",
+        "holdings"
       ],
       "properties": {
-        "since": {
-          "type": "integer"
-        },
-        "scopes": {
+        "viewOnly": {
           "type": "object",
           "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "aliases": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 1
+        },
+        "holdings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          }
+        }
+      },
+      "description": "Signed per-account discovery facts; absent before first successful products read. Never an order send restriction. Holdings are total, including held amounts."
+    },
+    "coinbaseCfm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "venue",
+        "mode",
+        "spot",
+        "collateral",
+        "balanceState",
+        "state",
+        "cfm"
+      ],
+      "properties": {
+        "withheld": {
+          "const": "account-limit",
+          "description": "A limited key receives only account-local figures and skips shared wallet and provider status."
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "venue": {
+          "const": "coinbase"
+        },
+        "mode": {
+          "const": "unknown"
+        },
+        "spot": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "collateral": {
+          "type": "array",
+          "items": {
             "type": "object",
             "additionalProperties": false,
             "required": [
-              "since"
+              "coin",
+              "total",
+              "unrealizedPnl",
+              "withdrawable",
+              "state"
             ],
             "properties": {
-              "since": {
-                "type": "integer"
+              "coin": {
+                "const": "USD"
+              },
+              "total": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              },
+              "unrealizedPnl": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              },
+              "withdrawable": {
+                "type": "null"
+              },
+              "state": {
+                "enum": [
+                  "live",
+                  "stale"
+                ]
+              }
+            }
+          }
+        },
+        "balanceState": {
+          "enum": [
+            "unread",
+            "loading",
+            "live",
+            "stale"
+          ]
+        },
+        "state": {
+          "enum": [
+            "live",
+            "stale"
+          ]
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cfm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "allocation",
+            "positions",
+            "summary",
+            "setting",
+            "window",
+            "sweeps"
+          ],
+          "properties": {
+            "scope": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "identity"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "identity": {
+                  "enum": [
+                    "credential",
+                    "verified-account"
+                  ]
+                }
+              }
+            },
+            "allocation": {
+              "const": "account-aggregate"
+            },
+            "positions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "state": {
+                  "enum": [
+                    "unread",
+                    "loading",
+                    "live",
+                    "stale"
+                  ]
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "value": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "scope",
+                    "positions",
+                    "complete",
+                    "unknown"
+                  ],
+                  "properties": {
+                    "scope": {
+                      "const": "authenticated-pool"
+                    },
+                    "positions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "product",
+                          "size",
+                          "side",
+                          "entry",
+                          "current",
+                          "unrealized",
+                          "dailyRealized"
+                        ],
+                        "properties": {
+                          "product": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "size": {
+                            "type": "string",
+                            "pattern": "^-?\\d+(\\.\\d+)?$"
+                          },
+                          "side": {
+                            "enum": [
+                              "long",
+                              "short"
+                            ]
+                          },
+                          "entry": {
+                            "type": "string",
+                            "pattern": "^-?\\d+(\\.\\d+)?$"
+                          },
+                          "current": {
+                            "type": "string",
+                            "pattern": "^-?\\d+(\\.\\d+)?$"
+                          },
+                          "unrealized": {
+                            "type": "string",
+                            "pattern": "^-?\\d+(\\.\\d+)?$"
+                          },
+                          "dailyRealized": {
+                            "type": "string",
+                            "pattern": "^-?\\d+(\\.\\d+)?$"
+                          },
+                          "expiration": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    },
+                    "complete": {
+                      "type": "boolean"
+                    },
+                    "unknown": {
+                      "type": "array",
+                      "items": {}
+                    }
+                  }
+                }
+              }
+            },
+            "summary": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "state": {
+                  "enum": [
+                    "unread",
+                    "loading",
+                    "live",
+                    "stale"
+                  ]
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "value": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "cfm_usd_balance",
+                    "unrealized_pnl"
+                  ],
+                  "properties": {
+                    "cfm_usd_balance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "unrealized_pnl": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "cbi_usd_balance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "total_usd_balance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "futures_buying_power": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "total_open_orders_hold_amount": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "daily_realized_pnl": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "initial_margin": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "available_margin": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "liquidation_threshold": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "liquidation_buffer_amount": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "total_pending_transfers_amount": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "const": "USD"
+                        }
+                      }
+                    },
+                    "funding_pnl": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value",
+                        "currency"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    },
+                    "liquidation_buffer_percentage": {
+                      "type": "string",
+                      "pattern": "^-?\\d+(\\.\\d+)?$"
+                    },
+                    "intraday_margin_window_measure": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "margin_window_type",
+                        "margin_level"
+                      ],
+                      "properties": {
+                        "margin_window_type": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "margin_level": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "initial_margin": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "maintenance_margin": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "liquidation_buffer": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "liquidation_buffer_percentage": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "total_hold": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "futures_buying_power": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        }
+                      }
+                    },
+                    "overnight_margin_window_measure": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "margin_window_type",
+                        "margin_level"
+                      ],
+                      "properties": {
+                        "margin_window_type": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "margin_level": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "initial_margin": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "maintenance_margin": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "liquidation_buffer": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "liquidation_buffer_percentage": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "total_hold": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "futures_buying_power": {
+                          "type": "string",
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        }
+                      }
+                    }
+                  }
+                },
+                "members": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "Each present summary member has its own observation time and coverage. Omitted retained members stay stale at their last observation; endpoint time covers the current cash read. Absent on older frames.",
+                  "properties": {
+                    "cfm_usd_balance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "unrealized_pnl": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "cbi_usd_balance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "total_usd_balance": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "futures_buying_power": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "total_open_orders_hold_amount": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "daily_realized_pnl": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "initial_margin": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "available_margin": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "liquidation_threshold": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "liquidation_buffer_amount": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "total_pending_transfers_amount": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "funding_pnl": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "liquidation_buffer_percentage": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "intraday_margin_window_measure": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    },
+                    "overnight_margin_window_measure": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "at",
+                        "state"
+                      ],
+                      "properties": {
+                        "at": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "state": {
+                          "enum": [
+                            "live",
+                            "stale"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "setting": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "state": {
+                  "enum": [
+                    "unread",
+                    "loading",
+                    "live",
+                    "stale"
+                  ]
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "window": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "state": {
+                  "enum": [
+                    "unread",
+                    "loading",
+                    "live",
+                    "stale"
+                  ]
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "value": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "margin_window"
+                  ],
+                  "properties": {
+                    "margin_window": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "margin_window_type",
+                        "end_time"
+                      ],
+                      "properties": {
+                        "margin_window_type": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "end_time": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "is_intraday_margin_killswitch_enabled": {
+                      "type": "boolean"
+                    },
+                    "is_intraday_margin_enrollment_killswitch_enabled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            },
+            "sweeps": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "state": {
+                  "enum": [
+                    "unread",
+                    "loading",
+                    "live",
+                    "stale"
+                  ]
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "value": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "requested_amount",
+                      "should_sweep_all",
+                      "status",
+                      "scheduled_time"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "requested_amount": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "value",
+                          "currency"
+                        ],
+                        "properties": {
+                          "value": {
+                            "type": "string",
+                            "pattern": "^-?\\d+(\\.\\d+)?$"
+                          },
+                          "currency": {
+                            "const": "USD"
+                          }
+                        }
+                      },
+                      "should_sweep_all": {
+                        "type": "boolean"
+                      },
+                      "status": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "scheduled_time": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "fundingPayments": {
+              "const": "unavailable",
+              "description": "The documented CFM API supplies aggregate funding, not individual funding payments. No payment or bot allocation is inferred."
+            },
+            "settlementProfit": {
+              "const": "unavailable",
+              "description": "No owned settlement receipt is supplied by the documented CFM API. Flat positions and cash resets are not settlement profit."
+            },
+            "coverage": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fundingPayments",
+                "settlement",
+                "liquidationPrice"
+              ],
+              "properties": {
+                "fundingPayments": {
+                  "const": "unavailable"
+                },
+                "settlement": {
+                  "const": "unavailable"
+                },
+                "liquidationPrice": {
+                  "const": "unavailable"
+                }
+              }
+            },
+            "contracts": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "at",
+                  "state",
+                  "ending",
+                  "product"
+                ],
+                "properties": {
+                  "at": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "state": {
+                    "enum": [
+                      "live",
+                      "stale"
+                    ]
+                  },
+                  "ending": {
+                    "enum": [
+                      "uncertain",
+                      "confirmed"
+                    ]
+                  },
+                  "positionExpiration": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "conflictingExpiry": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "product": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
               }
             }
           }
         }
-      }
+      },
+      "description": "CFM owns cash plus current unrealized once. CBI/total/available figures inside cfm are non-additive facts. Scope is local authenticated access, not a venue-issued portfolio id; unresolved cross-key overlaps are omitted from combined totals with incomplete coverage."
     },
-    "providerNotice": {
+    "derived": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "provider",
-        "saved"
+        "source",
+        "mode",
+        "modeReadAt",
+        "state",
+        "receivedAt",
+        "collateral",
+        "dexes",
+        "spot"
       ],
       "properties": {
-        "provider": {
-          "enum": [
-            "helius",
-            "jupiter"
-          ]
+        "withheld": {
+          "const": "account-limit",
+          "description": "A limited key receives only account-local figures and skips shared wallet and provider status."
         },
-        "saved": {
-          "type": "boolean"
-        }
-      }
-    },
-    "openInbox": {
-      "description": "0067 d14 (additive; absent: false): anyone can send any coin to this account (a Solana wallet), so its coins can be hidden as junk; `coins` then lists every held identity, and one it does not list is not judged yet.",
-      "const": true
-    },
-    "coins": {
-      "description": "0067 d14 (additive; absent on an older runtime's frame: every holding counts as before): what decides whether each holding counts in the Total, by the held identity of `spot[].coin`. An `openInbox` frame lists every held identity; any other lists only the coins with a word. `reason`: scam, lowLiquidity (no real market), frozen or unjudged (not judged yet); `curve` the coin is still on a launchpad's curve; `known` SOL or the venue's quote coin, counted at its price; `verified` absent while never answered, false for an answered unverified coin; `bought` this wallet bought it; `unfrozen` the units not frozen where some are; the sale quote's usable part (`factor`, `covered`, `label`, `proceeds`, `basis`) and its latest answer (`quote` usable or noRoute, `answered` the quantity it answered for); `word` the person's hidden or shown; `read` a read for the holding still waiting or failed this round. Decimal strings throughout. Dust and No price are decided where the Total is made, with the row's own price.",
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["coin"],
-        "properties": {
-          "coin": {"type": "string"},
-          "reason": {"enum": ["scam", "lowLiquidity", "frozen", "unjudged"]},
-          "curve": {"const": true},
-          "known": {"const": true},
-          "verified": {"type": "boolean"},
-          "bought": {"const": true},
-          "unfrozen": {"type": "string"},
-          "factor": {"type": "string"},
-          "covered": {"type": "string"},
-          "label": {"type": "string"},
-          "proceeds": {"type": "string"},
-          "basis": {"type": "string"},
-          "quote": {"enum": ["usable", "noRoute"]},
-          "answered": {"type": "string"},
-          "word": {"enum": ["hidden", "shown"]},
-          "read": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "facts": {"enum": ["waiting", "failed"]},
-              "price": {"enum": ["waiting", "failed"]},
-              "quote": {"enum": ["waiting", "failed"]},
-              "search": {"enum": ["waiting", "failed"]}
+        "walletWait": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "since",
+            "expiresAt"
+          ],
+          "properties": {
+            "kind": {
+              "const": "wallet-public-limit"
+            },
+            "since": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "expiresAt": {
+              "type": "integer",
+              "minimum": 0
             }
           }
-        }
-      }
-    },
-    "tokenDisplay": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "mint",
-          "symbol",
-          "name",
-          "verified"
-        ],
-        "properties": {
-          "mint": {
-            "type": "string"
+        },
+        "balanceState": {
+          "enum": [
+            "loading",
+            "unread",
+            "live",
+            "stale"
+          ],
+          "description": "Public read summary covering required parts only: the trading wallets and the account's status. Optional parts carry their own state. Raw internal wallet groups are not published; older frames may retain groups."
+        },
+        "accountValue": {
+          "type": "string",
+          "description": "0040 A2 d61: held runtime yardstick for bot sizing, including unrealized PnL. Optional for older peers; absence is unknown, never Available."
+        },
+        "walletValues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/walletValue"
           },
-          "symbol": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "icon": {
-            "type": "string"
-          },
-          "verified": {
-            "type": "boolean"
+          "description": "Quote-only venue valuations counted instead of asset detail, never holdings or available collateral. Binance PM/Pro uses the selected pool actualEquity in USD; components remain non-additive details and P/R/O retain incomplete. USD is already dollar value. Absent on older frames defaults to no value-only owners; existing spot/collateral/extra rows still count."
+        },
+        "binanceModes": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Confirmed signed mode reads. Missing means unknown. Account mode selects private routes; a failed read retains its last route stale and never sends a setting.",
+          "properties": {
+            "account": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "at",
+                "stale"
+              ],
+              "properties": {
+                "value": {
+                  "enum": [
+                    "classic",
+                    "multi-assets",
+                    "portfolio",
+                    "portfolio-pro"
+                  ]
+                },
+                "at": {
+                  "type": "integer"
+                },
+                "stale": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "portfolio": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "at",
+                "stale"
+              ],
+              "properties": {
+                "value": {
+                  "enum": [
+                    "portfolio",
+                    "portfolio-pro"
+                  ]
+                },
+                "at": {
+                  "type": "integer"
+                },
+                "stale": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "multiAssets": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "at",
+                "stale"
+              ],
+              "properties": {
+                "value": {
+                  "type": "boolean"
+                },
+                "at": {
+                  "type": "integer"
+                },
+                "stale": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
+        },
+        "bybitModes": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Additive (0045 BY5): a Bybit or Bybit EU account's mode line, from its signed account read. Missing means never read; a failed read keeps the last value with stale true, never a default. classic is unifiedMarginStatus 1, unified 3 to 6; the margin mode is the account's (ISOLATED_MARGIN, REGULAR_MARGIN, PORTFOLIO_MARGIN).",
+          "properties": {
+            "account": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "at",
+                "stale"
+              ],
+              "properties": {
+                "value": {
+                  "enum": [
+                    "classic",
+                    "unified"
+                  ]
+                },
+                "at": {
+                  "type": "integer"
+                },
+                "stale": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "margin": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value",
+                "at",
+                "stale"
+              ],
+              "properties": {
+                "value": {
+                  "enum": [
+                    "isolated",
+                    "cross",
+                    "portfolio"
+                  ]
+                },
+                "at": {
+                  "type": "integer"
+                },
+                "stale": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "perCoinCollateral": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "wallet",
+            "state",
+            "asOf",
+            "coins"
+          ],
+          "description": "Additive (0045 amendment 2): the account's per-coin collateral choice, present only where the exchange lets the person select collateral coin by coin on this account and margin mode (today a Bybit or Bybit EU unified account outside isolated margin). Absent: no such choice, or not known yet; never Off. Only the person changes it, in goodcryptoX's panel; keys and agents read it.",
+          "properties": {
+            "wallet": {
+              "type": "string",
+              "description": "The wallet whose coins the choice selects, by the exchange's own name (Unified Trading Account)."
+            },
+            "state": {
+              "enum": [
+                "live",
+                "stale"
+              ],
+              "description": "stale: the last read failed; the flags are the last known."
+            },
+            "asOf": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "coins": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "coin",
+                  "accepted",
+                  "selected"
+                ],
+                "properties": {
+                  "coin": {
+                    "type": "string",
+                    "description": "The coin's code as the exchange writes it, within this account."
+                  },
+                  "accepted": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Whether the exchange accepts the coin as collateral; null: its answer did not say."
+                  },
+                  "selected": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "description": "Whether the coin is used as collateral; null: unknown, which does not mean Off."
+                  },
+                  "fixed": {
+                    "const": true,
+                    "description": "Always used as collateral; the exchange offers no Off (USDT and USDC on Bybit)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "venue": {
+          "type": "string",
+          "description": "Additive (0037 B4): the venue namespace. Absent retains Hyperliquid's existing mode and token-index semantics. Binance, Bybit and Bybit EU (0045 BY4) have no Hyperliquid token index and report independently read wallet totals even though their shared mode is unknown."
+        },
+        "groups": {
+          "type": "object",
+          "description": "Additive (0037 B4): named wallet reads using the venue-neutral Group union from src/domain/balances/groups.ts. Absent on older frames. Empty wallets are hidden; a stale wallet retains its last holdings and time; loading/unread counts zero.",
+          "additionalProperties": {
+            "$ref": "#/$defs/group"
+          }
+        },
+        "extra": {
+          "type": "array",
+          "description": "Additive (0037 B4): amounts in additional wallets, separate from spot and collateral; stale amounts still count. Absent means no additional-wallet amounts.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "coin",
+              "total",
+              "state",
+              "asOf"
+            ],
+            "properties": {
+              "coin": {
+                "type": "string"
+              },
+              "total": {
+                "$ref": "#/$defs/money"
+              },
+              "state": {
+                "enum": [
+                  "live",
+                  "stale"
+                ]
+              },
+              "asOf": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "sourceId": {
+          "type": "string",
+          "description": "The same as `source`, as the panel reads it (roadmap P3; added, optional)."
+        },
+        "assets": {
+          "type": "object",
+          "description": "The panel's free balance per spot token: its total less what is held, as the spot read gave them (roadmap P3; added, optional). Absent while the spot state was never read, so the panel waits rather than show 0. Solana publishes known raw-mint and canonical holding-id aliases; missing rows use readScopes, never an unconditional zero. The raw-mint alias So11111111111111111111111111111111111111112 is DEPRECATED (0080 d3, 2026-12-01): it still adds the wallet's own SOL and wrapped SOL, as before, for one release, and goes with the next; read `solana:mainnet:native` (the wallet's SOL) and `solana:mainnet:TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA:So11111111111111111111111111111111111111112` (wrapped SOL), two coins.",
+          "additionalProperties": {
+            "$ref": "#/$defs/figure"
+          }
+        },
+        "partsLoading": {
+          "const": true,
+          "description": "0013 amendment 9 W2 (added, optional): a part no stream carries has not been read under the account's latest event, and the account has had no whole frame yet, so the frame makes no Total and no bot size. Once it has had one, the reader serves that frame's money with `balanceState` stale instead. Absent: every part is current."
+        },
+        "assetsUnread": {
+          "const": true,
+          "description": "The spot wallet's first read failed, so `assets` is absent and the panel says the figure was not read yet rather than wait (added, optional). Absent on older frames."
+        },
+        "own": {
+          "type": "object",
+          "description": "A vault's only (added, optional): its main account's own equity in it, USDC, from Hyperliquid's `userVaultEquities` (RULINGS 99 (a): a vault you lead counts your own share, never the followers' money). The Dashboard counts this figure for the vault; the vault's other figures are the whole vault's, for trading on it. `total` null with `state` unavailable until a read answered; stale when the read after the last good one failed.",
+          "additionalProperties": false,
+          "required": [
+            "total",
+            "state"
+          ],
+          "properties": {
+            "total": {
+              "$ref": "#/$defs/figure"
+            },
+            "state": {
+              "$ref": "#/$defs/state"
+            }
+          }
+        },
+        "mode": {
+          "enum": [
+            "standard",
+            "unified",
+            "portfolio",
+            "dexAbstraction",
+            "unknown"
+          ]
+        },
+        "modeReadAt": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/state"
+        },
+        "receivedAt": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Oldest accepted receipt time; null before the first successful read."
+        },
+        "collateral": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "token",
+              "coin",
+              "total",
+              "withdrawable",
+              "lockedMargin",
+              "lockedOrders",
+              "state",
+              "asOf",
+              "basis"
+            ],
+            "properties": {
+              "token": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "Hyperliquid spot token index of the collateral; null for Binance, whose asset has no such index."
+              },
+              "coin": {
+                "type": "string"
+              },
+              "total": {
+                "$ref": "#/$defs/figure"
+              },
+              "held": {
+                "$ref": "#/$defs/money",
+                "description": "Additive (0003a amendment 2, 2026-11-19): the coin held, where it differs from total, which stays the venue's equity with the open positions' unrealised PnL. It changes only when money moves into or out of the coin (a trade, a fee, funding, a transfer, the exchange settling a position's PnL into it), never with an open position's price; the Dashboard's coin rows show it. Absent: total."
+              },
+              "unrealizedPnl": {
+                "type": "string",
+                "description": "Added by C71/MH170: sum of open positions’ unrealised PnL on this collateral’s dexes, from the same snapshot, in collateral units. The Portfolio total includes it in owned equity; this component is detail, never added a second time. Absent on older wire means zero. On a unified or portfolio margin account it is stated too: the spot total carries the open PnL (0003a A2, P3)."
+              },
+              "withdrawable": {
+                "$ref": "#/$defs/figure"
+              },
+              "lockedMargin": {
+                "$ref": "#/$defs/figure"
+              },
+              "lockedOrders": {
+                "$ref": "#/$defs/figure"
+              },
+              "state": {
+                "$ref": "#/$defs/state"
+              },
+              "asOf": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "The oldest component time."
+              },
+              "basis": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "total",
+                  "withdrawable",
+                  "lockedMargin",
+                  "lockedOrders"
+                ],
+                "properties": {
+                  "total": {
+                    "enum": [
+                      "total.spotPlusDexes",
+                      "total.spot",
+                      null
+                    ]
+                  },
+                  "withdrawable": {
+                    "enum": [
+                      "withdrawable.spotFreePlusDexes",
+                      null
+                    ]
+                  },
+                  "lockedMargin": {
+                    "enum": [
+                      "lockedMargin.dexMarginUsed",
+                      "lockedMargin.positionMargin",
+                      null
+                    ]
+                  },
+                  "lockedOrders": {
+                    "enum": [
+                      "lockedOrders.spotHold",
+                      null
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "dexes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "dex",
+              "collateralToken",
+              "state",
+              "asOf",
+              "accountValue",
+              "withdrawable",
+              "marginUsed"
+            ],
+            "properties": {
+              "dex": {
+                "type": "string"
+              },
+              "collateralToken": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "state": {
+                "$ref": "#/$defs/state"
+              },
+              "asOf": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "accountValue": {
+                "$ref": "#/$defs/figure"
+              },
+              "withdrawable": {
+                "$ref": "#/$defs/figure"
+              },
+              "marginUsed": {
+                "$ref": "#/$defs/figure"
+              }
+            }
+          }
+        },
+        "spot": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "token",
+              "coin",
+              "total",
+              "hold",
+              "state",
+              "asOf"
+            ],
+            "properties": {
+              "token": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "coin": {
+                "type": "string"
+              },
+              "total": {
+                "$ref": "#/$defs/figure"
+              },
+              "held": {
+                "$ref": "#/$defs/money",
+                "description": "Additive (0003a amendment 2, 2026-11-19): the coin held, where it differs from total, which stays the venue's equity with the open positions' unrealised PnL. It changes only when money moves into or out of the coin (a trade, a fee, funding, a transfer, the exchange settling a position's PnL into it), never with an open position's price; the Dashboard's coin rows show it. Absent: total."
+              },
+              "hold": {
+                "$ref": "#/$defs/figure"
+              },
+              "walletBalance": {
+                "$ref": "#/$defs/money",
+                "description": "A Bybit unified wallet's coin only, where it differs from total (the equity, with the futures' unrealised profit or loss): the coin's wallet balance, which a bot's share of the coin is taken from. Absent: total."
+              },
+              "state": {
+                "$ref": "#/$defs/state"
+              },
+              "asOf": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Receipt time: spot state carries no venue time; null before the first successful read."
+              }
+            }
+          }
+        },
+        "wrappedSolAta": {
+          "description": "Spendable wrapped SOL in the wallet's associated token account. Null when the account is absent, omitted when its presence is unknown.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
+        "readScopes": {
+          "type": "object",
+          "description": "Solana complete read coverage by native or token-program id. Optional on older frames: coverage unknown. readAt/slot null means never read; readFailed false and failedSince null before a failed attempt. A missing coin proves zero only after a successful complete scope, never when readFailed is true. Retained amounts keep their own readAt.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "readAt",
+              "readFailed",
+              "failedSince",
+              "slot"
+            ],
+            "properties": {
+              "readAt": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "readFailed": {
+                "type": "boolean"
+              },
+              "failedSince": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "slot": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]+$"
+              }
+            }
+          }
+        },
+        "readWarning": {
+          "type": "object",
+          "description": "One account read-failure episode after three failed rounds; absent means no persistent warning (including older frames). Each scope clears only on its accepted successful snapshot. Provider refusal never means wallet key revoked.",
+          "additionalProperties": false,
+          "required": [
+            "since",
+            "scopes"
+          ],
+          "properties": {
+            "since": {
+              "type": "integer"
+            },
+            "scopes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "since"
+                ],
+                "properties": {
+                  "since": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "providerNotice": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "provider",
+            "saved"
+          ],
+          "properties": {
+            "provider": {
+              "enum": [
+                "helius",
+                "jupiter"
+              ]
+            },
+            "saved": {
+              "type": "boolean"
+            }
+          }
+        },
+        "openInbox": {
+          "description": "0067 d14 (additive; absent: false): anyone can send any coin to this account (a Solana wallet), so its coins can be hidden as junk; `coins` then lists every held identity, and one it does not list is not judged yet.",
+          "const": true
+        },
+        "coins": {
+          "description": "0067 d14 (additive; absent on an older runtime's frame: every holding counts as before): what decides whether each holding counts in the Total, by the held identity of `spot[].coin`. An `openInbox` frame lists every held identity; any other lists only the coins with a word. `reason`: scam, lowLiquidity (no real market), frozen or unjudged (not judged yet); `curve` the coin is still on a launchpad's curve; `known` SOL or the venue's quote coin, counted at its price; `verified` absent while never answered, false for an answered unverified coin; `bought` this wallet bought it; `unfrozen` the units not frozen where some are; the sale quote's usable part (`factor`, `covered`, `label`, `proceeds`, `basis`) and its latest answer (`quote` usable or noRoute, `answered` the quantity it answered for); `word` the person's hidden or shown; `read` a read for the holding still waiting or failed this round. Decimal strings throughout. Dust and No price are decided where the Total is made, with the row's own price.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "coin"
+            ],
+            "properties": {
+              "coin": {
+                "type": "string"
+              },
+              "reason": {
+                "enum": [
+                  "scam",
+                  "lowLiquidity",
+                  "frozen",
+                  "unjudged"
+                ]
+              },
+              "curve": {
+                "const": true
+              },
+              "known": {
+                "const": true
+              },
+              "verified": {
+                "type": "boolean"
+              },
+              "bought": {
+                "const": true
+              },
+              "unfrozen": {
+                "type": "string"
+              },
+              "factor": {
+                "type": "string"
+              },
+              "covered": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "proceeds": {
+                "type": "string"
+              },
+              "basis": {
+                "type": "string"
+              },
+              "quote": {
+                "enum": [
+                  "usable",
+                  "noRoute"
+                ]
+              },
+              "answered": {
+                "type": "string"
+              },
+              "word": {
+                "enum": [
+                  "hidden",
+                  "shown"
+                ]
+              },
+              "read": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "facts": {
+                    "enum": [
+                      "waiting",
+                      "failed"
+                    ]
+                  },
+                  "price": {
+                    "enum": [
+                      "waiting",
+                      "failed"
+                    ]
+                  },
+                  "quote": {
+                    "enum": [
+                      "waiting",
+                      "failed"
+                    ]
+                  },
+                  "search": {
+                    "enum": [
+                      "waiting",
+                      "failed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tokenDisplay": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mint",
+              "symbol",
+              "name",
+              "verified"
+            ],
+            "properties": {
+              "mint": {
+                "type": "string"
+              },
+              "symbol": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string"
+              },
+              "verified": {
+                "type": "boolean"
+              }
+            }
+          },
+          "description": "Optional exact-mint display metadata only; absence keeps the short mint and never changes balances or pricing."
         }
       },
-      "description": "Optional exact-mint display metadata only; absence keeps the short mint and never changes balances or pricing."
-    }
-  },
-  "allOf": [
-    {
-      "if": { "type": "object", "properties": { "venue": { "not": { "enum": ["binance", "bybit", "bybit-eu"] } } } },
-      "then": { "type": "object", "properties": { "collateral": { "type": "array", "items": { "type": "object", "properties": { "token": { "type": "integer" } } } } } }
-    },
-    {
-      "if": { "type": "object", "properties": { "mode": { "enum": ["unified", "portfolio"] } } },
-      "then": { "type": "object", "properties": { "dexes": { "type": "array", "items": { "type": "object", "properties": { "accountValue": { "type": "null" }, "withdrawable": { "type": "null" }, "marginUsed": { "type": "null" } } } } } }
-    },
-    {
-      "if": { "type": "object", "properties": { "mode": { "const": "unknown" }, "venue": { "not": { "enum": ["binance", "bybit", "bybit-eu"] } } } },
-      "then": {
-        "type": "object",
-        "properties": {
-          "collateral": { "type": "array", "items": { "type": "object", "properties": { "total": { "type": "null" }, "withdrawable": { "type": "null" }, "lockedMargin": { "type": "null" }, "lockedOrders": { "type": "null" }, "state": { "const": "unavailable" } } } },
-          "dexes": { "type": "array", "items": { "type": "object", "properties": { "accountValue": { "type": "null" }, "withdrawable": { "type": "null" }, "marginUsed": { "type": "null" } } } }
-        }
-      }
-    }
-  ],
-  "$defs": {
-    "valuation": {
-      "type": "object", "additionalProperties": false, "required": ["quoteAsset", "value"],
-      "properties": { "quoteAsset": { "type": "string" }, "value": { "$ref": "#/$defs/money" } }
-    },
-    "walletValue": {
-      "type": "object", "additionalProperties": false, "required": ["wallet", "quoteAsset", "value", "state", "asOf"],
-      "properties": { "wallet": { "type": "string" }, "quoteAsset": { "type": "string" }, "value": { "$ref": "#/$defs/money" }, "state": { "enum": ["live", "stale"] }, "asOf": { "type": "integer" } }
-    },
-    "money": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$", "description": "A plain decimal string; no JSON numbers, exponents or nonnumeric text." },
-    "group": {
-      "oneOf": [
-        { "type": "object", "additionalProperties": false, "required": ["state"], "properties": { "state": { "enum": ["loading", "unread"] } } },
-        { "type": "object", "additionalProperties": false, "required": ["state", "at"], "properties": { "state": { "const": "empty" }, "at": { "type": "integer" } } },
+      "allOf": [
         {
-          "type": "object", "additionalProperties": false, "required": ["state", "holdings", "at"],
-          "properties": {
-            "valuation": { "$ref": "#/$defs/valuation" },
-            "incomplete": { "type": "boolean" },
-            "details": { "type": "array", "items": { "type": "object", "additionalProperties": { "type": "string" } } },
-            "children": { "type": "object", "additionalProperties": { "$ref": "#/$defs/group" } },
-            "state": { "enum": ["held", "stale"] }, "at": { "type": "integer" },
-            "holdings": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["asset", "amount"], "properties": { "asset": { "type": "string" }, "amount": { "$ref": "#/$defs/money" } } } }
+          "if": {
+            "type": "object",
+            "properties": {
+              "venue": {
+                "not": {
+                  "enum": [
+                    "binance",
+                    "bybit",
+                    "bybit-eu"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "collateral": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "enum": [
+                  "unified",
+                  "portfolio"
+                ]
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "dexes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "accountValue": {
+                      "type": "null"
+                    },
+                    "withdrawable": {
+                      "type": "null"
+                    },
+                    "marginUsed": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "const": "unknown"
+              },
+              "venue": {
+                "not": {
+                  "enum": [
+                    "binance",
+                    "bybit",
+                    "bybit-eu"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "collateral": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "null"
+                    },
+                    "withdrawable": {
+                      "type": "null"
+                    },
+                    "lockedMargin": {
+                      "type": "null"
+                    },
+                    "lockedOrders": {
+                      "type": "null"
+                    },
+                    "state": {
+                      "const": "unavailable"
+                    }
+                  }
+                }
+              },
+              "dexes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "accountValue": {
+                      "type": "null"
+                    },
+                    "withdrawable": {
+                      "type": "null"
+                    },
+                    "marginUsed": {
+                      "type": "null"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       ]
     },
-    "state": { "enum": ["live", "stale", "unavailable"] },
-    "figure": { "oneOf": [{ "type": "string", "pattern": "^-?(0|[1-9]\\d*)(\\.\\d*[1-9])?$" }, { "type": "null" }], "description": "A canonical decimal string, or null when the venue does not state it in this mode." }
+    "coinbase": {
+      "description": "Coinbase's existing spot-only wire shape, published unchanged by CoinbaseAccount. Freshness follows the balances read alone. Failed reads retain assets and the last successful at; before any success assetsUnread replaces assets. Optional at is absent on older frames or before a successful read.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "venue",
+        "mode",
+        "spot",
+        "groups",
+        "state"
+      ],
+      "properties": {
+        "accountProducts": { "$ref": "#/$defs/accountProducts" },
+        "withheld": {
+          "const": "account-limit",
+          "description": "A limited key receives only account-local figures and skips shared wallet and provider status."
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "venue": {
+          "const": "coinbase"
+        },
+        "mode": {
+          "const": "standard"
+        },
+        "state": {
+          "enum": [
+            "live",
+            "stale"
+          ]
+        },
+        "at": {
+          "type": "integer"
+        },
+        "assets": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/money"
+          }
+        },
+        "assetsUnread": {
+          "const": true
+        },
+        "groups": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "spot"
+          ],
+          "properties": {
+            "spot": {
+              "$ref": "#/$defs/group"
+            }
+          }
+        },
+        "spot": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "coin",
+              "total",
+              "hold"
+            ],
+            "properties": {
+              "coin": {
+                "type": "string"
+              },
+              "total": {
+                "$ref": "#/$defs/money"
+              },
+              "hold": {
+                "$ref": "#/$defs/money"
+              }
+            }
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "assets"
+          ],
+          "properties": {
+            "assets": {}
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "assetsUnread"
+          ],
+          "properties": {
+            "assetsUnread": {}
+          }
+        }
+      ]
+    },
+    "valuation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quoteAsset",
+        "value"
+      ],
+      "properties": {
+        "quoteAsset": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/money"
+        }
+      }
+    },
+    "walletValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wallet",
+        "quoteAsset",
+        "value",
+        "state",
+        "asOf"
+      ],
+      "properties": {
+        "wallet": {
+          "type": "string"
+        },
+        "quoteAsset": {
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/money"
+        },
+        "state": {
+          "enum": [
+            "live",
+            "stale"
+          ]
+        },
+        "asOf": {
+          "type": "integer"
+        }
+      }
+    },
+    "money": {
+      "type": "string",
+      "pattern": "^-?\\d+(\\.\\d+)?$",
+      "description": "A plain decimal string; no JSON numbers, exponents or nonnumeric text."
+    },
+    "group": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "loading",
+                "unread"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "at"
+          ],
+          "properties": {
+            "state": {
+              "const": "empty"
+            },
+            "at": {
+              "type": "integer"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "holdings",
+            "at"
+          ],
+          "properties": {
+            "valuation": {
+              "$ref": "#/$defs/valuation"
+            },
+            "incomplete": {
+              "type": "boolean"
+            },
+            "details": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            },
+            "children": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/group"
+              }
+            },
+            "state": {
+              "enum": [
+                "held",
+                "stale"
+              ]
+            },
+            "at": {
+              "type": "integer"
+            },
+            "holdings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "asset",
+                  "amount"
+                ],
+                "properties": {
+                  "asset": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "$ref": "#/$defs/money"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "state": {
+      "enum": [
+        "live",
+        "stale",
+        "unavailable"
+      ]
+    },
+    "figure": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^-?(0|[1-9]\\d*)(\\.\\d*[1-9])?$"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A canonical decimal string, or null when the venue does not state it in this mode."
+    },
+    "coinbaseGateway": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "venue",
+        "mode",
+        "collateral",
+        "groups",
+        "balanceState"
+      ],
+      "properties": {
+        "withheld": {
+          "const": "account-limit",
+          "description": "A limited key receives only account-local figures and skips shared wallet and provider status."
+        },
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "venue": {
+          "const": "coinbase"
+        },
+        "mode": {
+          "const": "unknown"
+        },
+        "collateral": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "coin",
+              "total",
+              "withdrawable",
+              "state"
+            ],
+            "properties": {
+              "coin": {
+                "type": "string"
+              },
+              "total": {
+                "$ref": "#/$defs/figure"
+              },
+              "withdrawable": {
+                "$ref": "#/$defs/figure"
+              },
+              "state": {
+                "$ref": "#/$defs/state"
+              }
+            }
+          }
+        },
+        "groups": {
+          "type": "object"
+        },
+        "balanceState": {
+          "enum": [
+            "live",
+            "stale",
+            "unread"
+          ]
+        }
+      }
+    }
   }
 }

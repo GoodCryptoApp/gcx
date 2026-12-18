@@ -55,7 +55,7 @@
         },
         "priceProtection": {
           "type": "string",
-          "description": "Price protection threshold as a decimal percentage string, shared across all three sets. Shipped default: `20` (20%). `0` turns the check off.",
+          "description": "Price protection threshold as a decimal percentage string, shared across all three sets. Shipped default: `10` (10%). `0` turns the check off.",
           "pattern": "^(?:0|[1-9]\\d{0,8})(?:\\.\\d{1,18})?$"
         },
         "titan": {

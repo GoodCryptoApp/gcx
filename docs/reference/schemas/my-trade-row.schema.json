@@ -21,6 +21,7 @@
     "openedAt"
   ],
   "properties": {
+    "profitIncomplete": { "const": true },
     "id": {
       "type": "string",
       "description": "The exits' id: `x1`, ... on a position; the order's id on an order. The `exits.*` routes take it."

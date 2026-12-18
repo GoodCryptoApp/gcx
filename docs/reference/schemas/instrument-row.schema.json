@@ -27,7 +27,50 @@
     "xstockMultiplier": { "type": "string", "pattern": "^(?=.*[1-9])[0-9]{1,20}(?:\\.[0-9]{1,12})?$", "description": "0088 d1: Bybit Spot xStock multiplier on this catalogue revision (price per share = token price / xstockMultiplier)." },
     "marginAsset": { "type": "string", "description": "Native margin currency; not inferred from the market name." },
     "deliveryDate": { "type": "integer", "minimum": 0, "description": "Dated contract settlement time, UTC epoch milliseconds. Omitted for perpetuals." },
+    "markPriceAvailable": {
+      "type": "boolean",
+      "description": "False when this product has no documented mark-price source; absent retains the older header."
+    },
+    "priceTick": {
+      "type": "string",
+      "pattern": "^[0-9]+(?:\\.[0-9]+)?$"
+    },
+    "marginRates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "intraday": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "buy": {
+              "type": "string",
+              "pattern": "^[0-9]+(?:\\.[0-9]+)?$"
+            },
+            "sell": {
+              "type": "string",
+              "pattern": "^[0-9]+(?:\\.[0-9]+)?$"
+            }
+          }
+        },
+        "overnight": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "buy": {
+              "type": "string",
+              "pattern": "^[0-9]+(?:\\.[0-9]+)?$"
+            },
+            "sell": {
+              "type": "string",
+              "pattern": "^[0-9]+(?:\\.[0-9]+)?$"
+            }
+          }
+        }
+      }
+    },
     "contract": { "$ref": "contract.schema.json" },
+    "marketClose": { "const": "close-position", "description": "This product has a native position-close route." },
     "id": { "type": "string", "minLength": 1, "description": "The venue's instrument id, with the dex prefix on HIP-3 (xyz:SPCX)." },
     "kind": { "enum": ["perp", "spot"] },
     "venue": { "type": "string", "minLength": 1 },
@@ -64,6 +107,67 @@
     "lastPrice": { "anyOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }], "description": "Last traded price in quote; Binance fills it while statistics are read, and Hyperliquid rows omit it. Absent/null until known. Used to value 24h volume in the base currency on display." },
     "volume24h": { "anyOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }], "description": "24-hour volume, a quote notional; null until read. Solana stats24h.volumeUnit explicitly names quote tokens or USD for the selected pool; 0 stays served zero, null stays unknown." },
     "change24h": { "type": ["string", "null"], "pattern": "^-?\\d+(\\.\\d+)?$", "description": "24-hour change, percent; Hyperliquid mark-price change versus prevDayPx. Null until read; never an invented zero. Used by the selector column, sorts and Gainers/Losers (MH ruling 373)." },
+    "tradingSession": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "open"
+      ],
+      "properties": {
+        "open": {
+          "type": "boolean"
+        },
+        "opensAt": {
+          "type": "string"
+        },
+        "closesAt": {
+          "type": "string"
+        }
+      },
+      "description": "Reported product session, independent of the signed account margin window. Missing times remain unknown."
+    },
+    "feeDisplay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maker",
+        "taker",
+        "fixedNative",
+        "source"
+      ],
+      "properties": {
+        "maker": {
+          "type": "string",
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        },
+        "taker": {
+          "type": "string",
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        },
+        "source": {
+          "const": "published"
+        },
+        "fixedNative": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "amount",
+            "asset"
+          ],
+          "properties": {
+            "amount": {
+              "type": "string",
+              "pattern": "^-?\\d+(\\.\\d+)?$"
+            },
+            "asset": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      },
+      "description": "Published display/example schedule, including fixed money per native contract; never the amount or currency booked on a fill. Actual venue commission wins."
+    },
     "quoteUsdPrice": {
       "type": [
         "string",
@@ -138,6 +242,41 @@
     }
   },
   "$defs": {
+    "accountProducts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "viewOnly",
+        "aliases",
+        "holdings"
+      ],
+      "properties": {
+        "viewOnly": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "aliases": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 1
+        },
+        "holdings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
+          }
+        }
+      },
+      "description": "Signed per-account discovery facts; absent before first successful products read. Never an order send restriction. Holdings are total, including held amounts."
+    },
     "decimal": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
     "artwork": {
       "type": "object",
@@ -157,6 +296,7 @@
       "additionalProperties": false,
       "required": ["venue", "version", "caps", "rows"],
       "properties": {
+        "accountProducts": { "$ref": "#/$defs/accountProducts" },
         "venue": { "type": "string" },
         "version": { "type": "string", "minLength": 1, "description": "Changes when any row changes." },
         "coinNamesReadAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z)?$", "description": "Added 2026-11-18 (0068 d8, amended): when the list the rows' coinName comes from was read: the list that ships with the app (a date) or the app's own daily read of CoinGecko's coin list (a time)." },
@@ -174,6 +314,9 @@
             "flags": { "type": "array", "uniqueItems": true, "items": { "enum": ["postOnly", "reduceOnly", "improveOnly"] } },
             "maxTimeInForce": { "type": "string", "pattern": "^\\d+$", "description": "The venue's longest time in force, milliseconds." },
             "trailStartImproveOnly": { "type": "boolean" },
+            "marketClose": {
+              "const": "close-position"
+            },
             "builderFee": { "type": "boolean", "description": "Added 2026-10-26 (0037 §10 d1): our fee is taken on each order as the exchange's builder fee (Hyperliquid: true); false where the exchange has none; feeCollection determines credits versus in-swap collection. Optional; when absent it is true." },
             "defaultMarket": { "type": "string", "minLength": 1, "description": "Added 2026-11-07 (FIRST-MARKET): the instrument id the Trade page opens on when nothing is remembered for the venue or the remembered market is no longer listed (goodcryptoX's default_symbol), for example, Hyperliquid `BTC` (the main dex's BTC perpetual), Binance `binance:spot:BTCUSDT`. Optional; when absent, or not in the list, the list's first row. Solana declares canonical mainnet SOL/USDC. A Solana default absent from the resolved rows never chooses an arbitrary first row." },
             "nativeStops": {

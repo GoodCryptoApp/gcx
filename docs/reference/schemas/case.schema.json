@@ -148,10 +148,7 @@
     "crash": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "message"
-      ],
-      "description": "Only on a crash case (d6 T6): the uncaught error as the dying process wrote it (the handler writes the note synchronously and exits with code 1), through the free-text pass, file paths cut to the bundle's own.",
+      "description": "Only on a crash case (d6 T6): the uncaught error as the dying process wrote it (the handler writes the note synchronously and exits with code 1), through the free-text pass, file paths cut to the bundle's own; no message when the run died without one (a power cut, a kill, the system's shutdown). l331 (2026-12-15), what the run that died left, each optional: its uptime, the exit code its shell logged, V8's out-of-memory end, its last log line's time and its last report lines. The case's header `app` is the build that crashed.",
       "properties": {
         "message": {
           "type": "string",
@@ -160,6 +157,47 @@
         "stack": {
           "type": "string",
           "maxLength": 8000
+        },
+        "uptimeSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How long the run that died ran: the note's, else from its start to its last log line."
+        },
+        "exitCode": {
+          "type": "integer",
+          "description": "The exit code the shell logged for it (the Mac helper and the Windows tray: a signal is 128 plus its number on a Mac)."
+        },
+        "outOfMemory": {
+          "const": true,
+          "description": "The shell's log holds V8's out-of-memory line for it."
+        },
+        "beat": {
+          "$ref": "#/$defs/time",
+          "description": "Its last log line's time: the time of death, or its last sign of life before it."
+        },
+        "log": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t",
+              "event"
+            ],
+            "properties": {
+              "t": {
+                "$ref": "#/$defs/time"
+              },
+              "event": {
+                "const": "report"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          },
+          "description": "Its last report lines, oldest first, as a runtime case keeps log lines (Table A4 and the log text redactor): each its time, its kind and its words, nothing else."
         }
       }
     },
@@ -250,6 +288,9 @@
     "occurrences": {
       "type": "object",
       "description": "Local pending occurrence preview: count, compact diagnostic bytes, oldest observation, repair fault and at most 128 redacted occurrences per eligible/local preview list. Never an uploaded case."
+    },
+    "firstRecord": {
+      "$ref": "#/$defs/firstRecord"
     }
   },
   "$defs": {
@@ -363,7 +404,8 @@
                 "bot-stuck",
                 "own-connection",
                 "asked",
-                "request"
+                "request",
+                "first-time-record"
               ],
               "description": "d6 T1-T10: rejected T1, unknown and not-placed T2, exchange-error T3, notify-alert and notify-page T4, journal-only T5, crash T6, refusal T7, unreachable T8, cut T9 (a bound that cut an order: an Ioc partly filled, a remainder), approval-error T10 (an exchange error on a wallet-signed approval through the signed route), bot-stuck (STUCK-BOT-WATCH, 2026-11-11: a bot still Stopping or Launching five minutes after it began; status the phase, pattern the bot's kind and step), own-connection (own-connection-1120, 2026-11-20: requests to two or more unrelated providers got no answer at all inside ten seconds, so the computer's own connection was the cause; about the runtime, opened once an episode, in place of the providers' reports); asked and request are origins of cases not opened by a trigger."
             },
@@ -809,6 +851,11 @@
           "$ref": "#/$defs/accountRef",
           "description": "gcx's account of this line where known (d5.2): the signer's account for a write, the user of an /info read, the subscription's account for a frame. A case takes lines of its subject's account and lines without one."
         },
+        "venue": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "The exchange of a line that is not Hyperliquid's (bybit, bybit-eu, binance, coinbase...), absent on Hyperliquid's (l331, 2026-12-15). Such a line keeps, in body, only the fields its allow-list names (src/domain/cases/redact.ts VENUE_KEEP): the method and parameters of a request, the exchange's code and words and what happened to an order in an answer or a frame; the exchange's own order and trade ids become x:<n> references; a text that is no JSON keeps its words, masked, to 2,000 characters. Its kind is the endpoint, an id in the path masked."
+        },
         "bodyOver": {
           "const": true,
           "description": "The body passed 256 KiB and is kept as shape and bytes (d2.2)."
@@ -858,9 +905,11 @@
                 "label",
                 "nonceHash",
                 "name",
-                "note"
+                "note",
+                "portfolioName",
+                "warning"
               ],
-              "description": "The person's own words: an account's label, a bot's name and note (its create and an edit)."
+              "description": "The person's own words: an account's label, a portfolio's name, a bot's name and note (its create and an edit), and a create's warning that quotes other bots' names (its copies in a launch's warnings, a DCA create's told.warnings[*].text and a Grid request's answer.warnings[*].text, are dropped by path by the sender)."
             },
             "drop": {
               "enum": [
@@ -935,6 +984,10 @@
                 "mint",
                 "missingCosts",
                 "orderFeeValue",
+                "tokenTax",
+                "tokenTaxUnpriced",
+                "includedOrderFees",
+                "orderPlatformFees",
                 "outputAccount",
                 "outputMint",
                 "outputProgram",
@@ -978,12 +1031,32 @@
                 "priceImpact",
                 "titan",
                 "wallet",
+                "marketPx",
+                "outputDecimals",
+                "statuses",
+                "automaticSlippagePercent",
+                "automaticSlippageProgram",
                 "turned",
                 "openingTrips",
                 "owed",
                 "profitCoin",
                 "g/o6/try6",
-                "g/o3/try3/1"
+                "g/o3/try3/1",
+                "keptValue",
+                "g/o2/try3",
+                "g/o3/try4",
+                "g/o7/try7",
+                "grid1/o2/try4",
+                "grid1/o3/try5",
+                "g/o4/try5/1",
+                "coinsFree",
+                "spotFree",
+                "lent",
+                "lentCost",
+                "disposed",
+                "forcedId",
+                "changes",
+                "limitPx"
               ]
             },
             "policy": {
@@ -1196,6 +1269,770 @@
           }
         }
       ]
+    },
+    "firstRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exchange": {
+          "enum": [
+            "hyperliquid",
+            "solana",
+            "jupiter",
+            "binance",
+            "binance-us",
+            "coinbase",
+            "coinbase-international",
+            "coinbase-cfm",
+            "bybit",
+            "bybit-eu",
+            "okx",
+            "okx-eu",
+            "okx-us",
+            "kraken",
+            "coinbase-us",
+            "coinbase-eea",
+            "coinbase-other"
+          ]
+        },
+        "door": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protocol": {
+              "enum": [
+                "rest",
+                "websocket",
+                "rpc",
+                "advanced",
+                "intx",
+                "cfm",
+                "gateway"
+              ]
+            },
+            "product": {
+              "enum": [
+                "spot",
+                "margin",
+                "perpetual",
+                "futures",
+                "swap",
+                "usdm",
+                "coinm",
+                "linear",
+                "inverse",
+                "options",
+                "funding",
+                "earn-flexible",
+                "earn-locked",
+                "margin-cross",
+                "margin-isolated",
+                "portfolio",
+                "portfolio-pro",
+                "yields",
+                "dual",
+                "discount",
+                "eth-staking",
+                "sol-staking",
+                "bfusd",
+                "rwusd",
+                "staking",
+                "cfm",
+                "gateway-perp"
+              ]
+            },
+            "mode": {
+              "enum": [
+                "standard",
+                "unified",
+                "portfolio",
+                "cross",
+                "isolated",
+                "hedged",
+                "one-way",
+                "multi-asset",
+                "dexAbstraction",
+                "classic",
+                "multi-assets",
+                "portfolio-pro",
+                "unified-1",
+                "unified-2",
+                "managed-isolated"
+              ]
+            }
+          },
+          "required": [
+            "protocol",
+            "product",
+            "mode"
+          ]
+        },
+        "environment": {
+          "enum": [
+            "live",
+            "practice",
+            "testnet"
+          ]
+        },
+        "step": {
+          "enum": [
+            "connect",
+            "balance",
+            "place",
+            "cancel",
+            "fill",
+            "close",
+            "position"
+          ]
+        },
+        "shape": {
+          "$ref": "#/$defs/firstRecordShape"
+        },
+        "words": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "$ref": "#/$defs/firstRecordToken"
+                }
+              ]
+            },
+            "side": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "$ref": "#/$defs/firstRecordToken"
+                }
+              ]
+            },
+            "type": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "$ref": "#/$defs/firstRecordToken"
+                }
+              ]
+            },
+            "mode": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "$ref": "#/$defs/firstRecordToken"
+                }
+              ]
+            },
+            "capability": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "$ref": "#/$defs/firstRecordToken"
+                }
+              ]
+            },
+            "code": {
+              "anyOf": [
+                {
+                  "const": ""
+                },
+                {
+                  "$ref": "#/$defs/firstRecordToken"
+                }
+              ]
+            },
+            "valueMode": {
+              "enum": [
+                "linear",
+                "inverse"
+              ]
+            }
+          },
+          "required": []
+        },
+        "figures": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sentSize": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "acceptedSize": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "filledSize": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "remainingSize": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "size": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "price": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "fee": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(?!-0(?:\\.0+)?$)-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "value": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "contractSize": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "positionBefore": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(?!-0(?:\\.0+)?$)-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "positionAfter": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(?!-0(?:\\.0+)?$)-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            },
+            "signedFills": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "maxLength": 128,
+                  "pattern": "^(?!-0(?:\\.0+)?$)-?(0|[1-9][0-9]*)(\\.[0-9]+)?$"
+                },
+                "unit": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "base",
+                        "quote",
+                        "contracts",
+                        "base-per-contract",
+                        "quote-per-contract",
+                        "quote-per-base",
+                        "settlement"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "maxLength": 64,
+                      "pattern": "^(?!.*\\b(?:BALANCES?|AVAILABLE|EQUITY|MARGIN|FUNDS?)[^A-Z0-9]*[0-9]+(?:\\.[0-9]+)?(?!\\w))(?![A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}$)(?![0-9]+$)(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)[A-Z0-9][A-Z0-9._-]{0,63}$"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "value",
+                "unit"
+              ]
+            }
+          },
+          "required": []
+        },
+        "reader": {
+          "enum": [
+            "pass",
+            "refused"
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "maxItems": 7,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "decode",
+                  "size",
+                  "cancel",
+                  "value",
+                  "position",
+                  "accepted",
+                  "filled"
+                ]
+              },
+              "result": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "not-comparable"
+                ]
+              },
+              "reason": {
+                "enum": [
+                  "agrees",
+                  "reader-refused",
+                  "missing-required",
+                  "unknown-enum",
+                  "unsupported-fallback",
+                  "arithmetic-mismatch",
+                  "missing-fact",
+                  "different-units",
+                  "external-change",
+                  "missing-interval",
+                  "incomplete",
+                  "not-applicable",
+                  "equal",
+                  "different",
+                  "invalid-decimal",
+                  "negative-size",
+                  "non-positive-contract",
+                  "zero-price",
+                  "incomparable-units",
+                  "incomplete-interval"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "result",
+              "reason"
+            ]
+          }
+        },
+        "incomplete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "exchange",
+        "door",
+        "environment",
+        "step",
+        "shape",
+        "words",
+        "figures",
+        "reader",
+        "checks",
+        "incomplete"
+      ],
+      "description": "0098: a narrow first-answer or independent-fault projection. The signer proves its source key, not arithmetic or venue truth. Checks never establish proof automatically. Numeric balances and identities are excluded; only order/position figures have numeric paths."
+    },
+    "firstRecordShape": {
+      "oneOf": [
+        {
+          "enum": [
+            "string",
+            "number",
+            "boolean",
+            "null",
+            "",
+            "zero"
+          ]
+        },
+        {
+          "type": "array",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/firstRecordShape"
+          }
+        },
+        {
+          "type": "object",
+          "maxProperties": 1000,
+          "propertyNames": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)(?:[A-Za-z_][A-Za-z0-9_]{0,63}|x:[1-9][0-9]{0,8})$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/firstRecordShape"
+          }
+        }
+      ],
+      "description": "Field names with type/blank/zero leaves. Dynamic identity keys are case-local x:N stand-ins; numeric and address-shaped keys are refused."
+    },
+    "firstRecordToken": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^(?![A-Fa-f0-9]{32,64}$)(?![1-9A-HJ-NP-Za-km-z]{32,64}$)(?:[A-Za-z_][A-Za-z_-]{0,63}|-?[0-9]{1,10})$",
+      "description": "Bounded exchange enum or error-code word, including unknown words that caused reader refusal. Private strings are redacted before projection. Whitespace and address-shaped tokens are refused; all admitted tokens remain untrusted report data."
+    }
+  },
+  "if": {
+    "properties": {
+      "header": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "kind": {
+                "const": "first-time-record"
+              }
+            },
+            "type": "object"
+          }
+        },
+        "type": "object"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "firstRecord"
+    ],
+    "properties": {
+      "firstRecord": true
     }
   }
 }

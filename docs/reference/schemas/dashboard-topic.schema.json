@@ -6,6 +6,7 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "supplementsRev": { "type": "integer", "minimum": 0, "description": "Additive portfolio supplement completion revision, monotonic during this runtime. Advances on warm updates, failures, recovery and cold completion even when holdings are unchanged. After the initial frame, an advance requests GET /api/v1/portfolio with Prefer: gcx-supplements-held to read the completed cache without restarting venue reads. Absent on older runtimes: keep the existing show-read behavior." },
     "pnl": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
       "$ref": "https://gcx.ai/schemas/runtime-api.schema.json#/$defs/portfolio/properties/pnl",
       "description": "0003a Amendment 1 d9 (additive): the same realised PnL shape as GET /api/v1/portfolio, computed from its in-memory record on the existing five-second held pulse; no venue read or new timer. Sent only when the frame changes. Omitted by older runtimes: the panel keeps the read made at show. Previous panels ignore this field."

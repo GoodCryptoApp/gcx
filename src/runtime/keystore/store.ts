@@ -21,6 +21,7 @@ import { withIncidentEpochs } from "../solana-incidents/epoch.js";
  * - The API keys (0037 §3 d3): `keystore.cex.keys.json`, key id → API key, mode 600, outside the sealed file so a locked store
  *   answers them (`apiKey`); written after the key it names, deleted with it.
  */
+import { credential, encodeRecords, fingerprint, jwt, readRecords } from "./coinbase.js";
 import { base58 } from "@scure/base";
 import { candidates, wallet } from "./solana.js";
 import type { SolanaCandidateAsk, SolanaInput, SolanaKeys } from "../accounts.js";
@@ -30,11 +31,15 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { authorizeFresh, attach, decode } from "../../venues/solana/transaction.js";
 import { signAction } from "../../venues/hyperliquid/actions.js";
+import { keyEntityOf } from "../../shared/binance-entity.js";
+import { ed25519Der } from "../../shared/ed25519.js";
 import { writeAtomic } from "../fs/atomic.js";
-import { ACCESS_BYTES, ADDRESSES_FILE, CEX_FILE, CEX_KEYS_FILE, KEYSTORE_FILE, KeystoreError, MOVED_FILE, OLD_MOVED_FILE, decodeCex, decodeEntries, encodeCex, removeKeyFiles, encodeEntries, newSealer, reopen, seal, unseal, type CexEntry, type Entry, type Sealer } from "./format.js";
-import { SignerRefused, type Address, type CexSignIntent, type SolanaSignIntent, type SignIntent, type Signer } from "./signer.js";
+import { ACCESS_BYTES, ADDRESSES_FILE, COINBASE_FILE, CEX_FILE, CEX_KEYS_FILE, KEYSTORE_FILE, KeystoreError, MOVED_FILE, OLD_MOVED_FILE, decodeCex, decodeEntries, encodeCex, removeKeyFiles, encodeEntries, newSealer, reopen, seal, unseal, type CexEntry, type Entry, type Sealer } from "./format.js";
+import { SignerRefused, type CoinbaseGatewayAuthority, type CoinbaseCredential, type CoinbaseSignIntent, type Address, type CexSignIntent, type SolanaSignIntent, type SignIntent, type Signer } from "./signer.js";
 import { PATIENT_TOOL_MS, type UnlockSource } from "./sources.js";
 import { agentAddress, localWallet, newAgentKey } from "./wallet.js";
+
+type Generations = Record<"agents" | "cex" | "apiKeys" | "coinbase", number>;
 
 export interface ImportedAgent { sourceId: string; address: Address }
 
@@ -68,7 +73,7 @@ function apiKeysFrom(v: unknown): Record<string, string> {
 export const percent = (b64: string): string => encodeURIComponent(b64);
 
 /** A sealed file written atomically and read back before it replaces anything (the first file's recipe). */
-async function sealed(path: string, sealer: Sealer, plaintext: Buffer): Promise<void> {
+async function writeSealed(path: string, sealer: Sealer, plaintext: Buffer): Promise<void> {
   try {
     await writeAtomic(path, seal(sealer, plaintext), (written) => {
       const back = reopen(sealer, written);
@@ -110,6 +115,12 @@ export class KeyStore {
   /** The access keys' values by key id (MH 3.1.1 item 25). */
   #access = new Map<string, Buffer>();
   /** The second file's keys (0008 amendment 4), read at unlock. */
+  #coinbaseDisk: Buffer | null = null;
+  #coinbasePlain: Buffer | null = null;
+  #coinbaseRecordsKept: ReturnType<typeof readRecords> = null;
+  coinbaseStatus(): "locked" | "unreadable" | "newer" | "ready" { return this.locked ? "locked" : this.#coinbaseUnreadable !== null ? this.#coinbasePlain !== null && this.#coinbaseRecordsKept === null ? "newer" : "unreadable" : "ready"; }
+  #coinbaseUnreadable: string | null = null;
+  get coinbaseUnreadable(): string | null { return this.#coinbaseUnreadable; }
   #cex = new Map<string, CexEntry>();
   #cexUnreadable: string | null = null;
   /** What seals the second file's writes: the first file's derived key and salt; null when the second file could not be read. */
@@ -117,8 +128,9 @@ export class KeyStore {
   /** Null means the side file could not be read at open; no exchange-key write or export may discard it. */
   #apiKeys: Record<string, string> | null;
   #queue: Promise<unknown> = Promise.resolve();
-  #generation = 0;
-  #exportedGeneration: number | null = null;
+  #generation: Generations = { agents: 0, cex: 0, apiKeys: 0, coinbase: 0 };
+  /** The export's initial checkpoint; each subsequently captured part advances only its own checkpoint. */
+  #exportedGeneration: Partial<Generations> = {};
   #addressesStale = false;
 
   private constructor(dir: string, addresses: Record<string, Address>, moved: boolean, apiKeys: Record<string, string> | null = {}) {
@@ -129,6 +141,25 @@ export class KeyStore {
   }
 
   get locked(): boolean { return this.#sealer === null; }
+  #gatewayGeneration = 0;
+  #gatewayKeyGenerations = new Map<string, number>();
+  #gatewayInvalidations = new Set<{ keyId: string; f: () => void }>();
+  #invalidateGateway(keyId?: string): void {
+    if (keyId === undefined) this.#gatewayGeneration++;
+    else this.#gatewayKeyGenerations.set(keyId, (this.#gatewayKeyGenerations.get(keyId) ?? 0) + 1);
+    for (const listener of this.#gatewayInvalidations) if (keyId === undefined || keyId === listener.keyId) listener.f();
+  }
+  gatewayAuthority(keyId: string, account: string): CoinbaseGatewayAuthority {
+    if (!keyId || !/^[A-Za-z0-9:_-]+$/.test(account)) throw new KeystoreError("damaged", "The Coinbase account binding is invalid");
+    return { keyId, account, generation: () => this.#gatewayGeneration + (this.#gatewayKeyGenerations.get(keyId) ?? 0),
+      available: () => !this.locked && !this.#moved && !this.#marking && this.coinbaseStatus() === "ready" && this.#coinbaseRecordsKept?.has(keyId) === true,
+      onInvalidate: f => { const listener = { keyId, f }; this.#gatewayInvalidations.add(listener); return () => { this.#gatewayInvalidations.delete(listener); }; },
+      sign: intent => {
+        const bound = { ...intent };
+        if (bound.transport !== "gateway-auth" || bound.keyId !== keyId || bound.account !== account) return Promise.reject(new KeystoreError("damaged", "The Coinbase account binding is invalid"));
+        return Promise.resolve().then(() => this.#signCoinbase(bound));
+      } };
+  }
   get moved(): boolean { return this.#moved; }
   /** An exchange key file could not be read: what to report once; null when both read or were absent. */
   get cexUnreadable(): string | null {
@@ -146,10 +177,11 @@ export class KeyStore {
       store.#sealer = await newSealer(secret);
       if (cex.size > 0) {
         const second = await newSealer(secret);
-        try { await sealed(join(dir, CEX_FILE), second, encodeCex(cex)); } finally { second.key.fill(0); }
+        try { await writeSealed(join(dir, CEX_FILE), second, encodeCex(cex)); } finally { second.key.fill(0); }
         store.#cex = cex;
         store.#cexSealer = store.#sealer;
       } else await store.#readCex(secret);
+      await store.#readCoinbase(secret);
     } finally { secret.fill(0); }
     await store.#write(entries, access);
     store.#entries = entries;
@@ -178,6 +210,7 @@ export class KeyStore {
       try { ({ entries: this.#entries, access: this.#access } = decodeEntries(opened.plaintext)); } finally { opened.plaintext.fill(0); }
       this.#sealer = opened.sealer;
       await this.#readCex(secret);
+      await this.#readCoinbase(secret);
     } finally { secret.fill(0); }
     // Repairs a side file a crash left behind a rename; on the save chain so it never shares a temp file with a save.
     const repair = this.#queue.then(() => this.#writeAddresses());
@@ -206,6 +239,101 @@ export class KeyStore {
     } finally { plaintext?.fill(0); }
   }
 
+  /** Independent of both older files. ENOENT alone means empty; opaque newer records remain carry-only. */
+  async #readCoinbase(secret: Buffer): Promise<void> {
+    this.#invalidateGateway();
+    this.#coinbasePlain?.fill(0); this.#coinbasePlain = null; this.#coinbaseDisk = null; this.#coinbaseRecordsKept = null; this.#coinbaseUnreadable = null;
+    try {
+      let file: Buffer;
+      try { file = await readFile(join(this.#dir, COINBASE_FILE)); }
+      catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") { this.#coinbaseRecordsKept = new Map(); this.#coinbasePlain = encodeRecords(this.#coinbaseRecordsKept); return; } throw e; }
+      this.#coinbaseDisk = file;
+      const opened = await unseal(file, secret);
+      try {
+        const records = readRecords(opened.plaintext);
+        this.#coinbasePlain = opened.plaintext; this.#coinbaseRecordsKept = records;
+        if (records === null) this.#coinbaseUnreadable = "The Coinbase key file needs a newer goodcryptoX. Update before changing its keys";
+      } catch (e) { opened.plaintext.fill(0); throw e; }
+      finally { opened.sealer.key.fill(0); }
+    } catch {
+      this.#coinbaseUnreadable = "The Coinbase key file could not be read. Restore a readable copy before changing or moving it";
+    }
+  }
+  /** A file changed/removed since unlock is not overwritten, exported from an old cache or deleted by Move. */
+  async #checkCoinbaseFile(): Promise<void> {
+    try {
+      let file: Buffer | null;
+      try { file = await readFile(join(this.#dir, COINBASE_FILE)); }
+      catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; file = null; }
+      if (file === null ? this.#coinbaseDisk !== null : this.#coinbaseDisk === null || !file.equals(this.#coinbaseDisk)) throw new Error();
+    } catch {
+      this.#coinbaseUnreadable = "The Coinbase key file changed or could not be read. Reopen a readable copy before changing or moving it";
+      throw new KeystoreError("coinbase-unreadable", this.#coinbaseUnreadable);
+    }
+  }
+  #coinbaseRecords() {
+    this.#unlocked();
+    if (this.#coinbaseUnreadable !== null || this.#coinbasePlain === null) throw new KeystoreError(this.#coinbasePlain !== null && this.#coinbaseRecordsKept === null ? "coinbase-newer" : "coinbase-unreadable", this.#coinbaseUnreadable ?? "The Coinbase key file could not be read");
+    const records = this.#coinbaseRecordsKept;
+    if (records === null) throw new KeystoreError("coinbase-unreadable", "The Coinbase key file needs a newer goodcryptoX");
+    return records;
+  }
+  coinbaseKeys(): Array<{ id: string; fingerprint: string }> {
+    return [...this.#coinbaseRecords()].map(([id, c]) => ({ id, fingerprint: fingerprint(c) }));
+  }
+  async putCoinbase(id: string, input: CoinbaseCredential): Promise<void> {
+    const c = credential(input);
+    await this.#mutateCoinbase(id, records => {
+      if (records.has(id)) throw new KeystoreError("exists", "This Coinbase key is already kept");
+      records.set(id, { version: 1, ...c });
+    });
+  }
+  removeCoinbase(id: string): Promise<void> { return this.#mutateCoinbase(id, records => { records.delete(id); }); }
+  #mutateCoinbase(keyId: string, change: (records: NonNullable<ReturnType<typeof readRecords>>) => void): Promise<void> {
+    return this.#chain(async () => {
+      if (this.#moved) throw new SignerRefused("moved", "This folder has moved");
+      await this.#checkCoinbaseFile();
+      const records = new Map(this.#coinbaseRecords()); change(records);
+      const plain = encodeRecords(records);
+      const sealer = this.#sealer;
+      if (sealer === null) throw new SignerRefused("locked", "The key store is locked");
+      try { await writeSealed(join(this.#dir, COINBASE_FILE), sealer, Buffer.from(plain)); }
+      catch (e) { plain.fill(0); throw e; }
+      this.#generation.coinbase++;
+      this.#invalidateGateway(keyId);
+      this.#coinbasePlain?.fill(0); this.#coinbasePlain = plain; this.#coinbaseRecordsKept = records;
+      this.#coinbaseDisk = await readFile(join(this.#dir, COINBASE_FILE));
+    });
+  }
+  signCoinbase(intent: CoinbaseSignIntent): Promise<Uint8Array> {
+    const checked = { ...intent };
+    if (checked.transport === "gateway-auth" || checked.transport === "gateway-request") return Promise.reject(new KeystoreError("damaged", "The Coinbase request needs its bound authority"));
+    return Promise.resolve().then(() => this.#signCoinbase(checked));
+  }
+  #signCoinbase(intent: CoinbaseSignIntent): Uint8Array {
+    if (this.#moved || this.#marking) throw new SignerRefused("moved", "This folder has moved");
+    const c = this.#coinbaseRecords().get(intent.keyId);
+    if (!c) throw new KeystoreError("unknown-source", "The Coinbase key is missing. Replace it on the account");
+    return jwt(c, intent);
+  }
+  /** Re-seal exact plaintext, including newer record bytes. A damaged/unopened file never exports empty. */
+  exportCoinbase(passphrase: Buffer): Promise<Buffer | null> {
+    return this.#chain(async () => {
+      this.#unlocked();
+      await this.#checkCoinbaseFile();
+      if (this.#coinbasePlain === null) throw new KeystoreError("coinbase-unreadable", this.#coinbaseUnreadable ?? "The Coinbase key file could not be read");
+      this.#exportedGeneration.coinbase = this.#generation.coinbase;
+      if (this.#coinbasePlain.equals(encodeRecords(new Map()))) return null;
+      const sealer = await newSealer(passphrase);
+      try {
+        const file = seal(sealer, this.#coinbasePlain), back = reopen(sealer, file);
+        try { if (!back.equals(this.#coinbasePlain)) throw new KeystoreError("damaged", "The Coinbase export did not read back"); }
+        finally { back.fill(0); }
+        return file;
+      } finally { sealer.key.fill(0); }
+    });
+  }
+
   /**
    * The signer of the master `sourceId`'s agent, for one trading address (0003b d2, d4): `vault` null for the master
    * itself, else the sub-account or vault it signs for. Required, so no caller can leave it out; the call sites build
@@ -227,9 +355,16 @@ export class KeyStore {
 
   async #sign(sourceId: string, intent: SignIntent, vault: Address | null): Promise<Uint8Array> {
     if (this.#moved || this.#marking) throw new SignerRefused("moved", "this data folder was exported; it signs nothing until the user acts");
-    // A key venue's request is never signed with an API wallet's key; this build signs none (0037 §10 d1).
-    if (intent.venue === "solana") throw new KeystoreError("unknown-source", "Use this wallet’s Solana signer");
-    if (intent.venue !== undefined && intent.venue !== "hyperliquid") throw new KeystoreError("unknown-source", "this version of goodcryptoX signs no Binance request");
+    // Each venue's scheme is its own case, never "not the other one" (CLAUDE.md "An exchange is never a special case"): Hyperliquid's
+    // action by the API wallet; Coinbase's request by its own ES256 key; a key venue's request (Binance, Bybit) is never signed
+    // with an API wallet's key (0037 §10 d1), `signKey` signs it. A venue added to `SignIntent` fails the typecheck here.
+    switch (intent.venue) {
+      case undefined: case "hyperliquid": break;
+      case "coinbase": return this.signCoinbase(intent);
+      case "solana": throw new KeystoreError("unknown-source", "Use this wallet’s Solana signer");
+      case "binance": case "binance-us": case "bybit": case "bybit-eu": throw new KeystoreError("unknown-source", "this version of goodcryptoX signs no Binance request");
+      default: { const unknown: never = intent; throw new KeystoreError("unknown-source", `no signing scheme for ${String((unknown as { venue?: unknown }).venue)}`); }
+    }
     const entry = this.#entry(sourceId);
     const signed = await signAction(localWallet(entry.key, this.#address(sourceId)), intent.action, intent.nonce, intent.expiresAfter, intent.isTestnet, vault);
     return Buffer.from(JSON.stringify(signed), "utf8");
@@ -249,8 +384,23 @@ export class KeyStore {
     this.#unlocked();
     const e = this.#cex.get(intent.keyId);
     if (e === undefined) throw new KeystoreError("unknown-source", `no key ${intent.keyId}`);
-    if (intent.venue !== "binance") {
-      if (intent.request.entity !== intent.venue || !intent.keyId.startsWith(`${intent.venue}:`) ||
+    // 0037 amendment 7 d3: the signer is chosen by the intent's scheme, and a key signs only for its own registration.
+    if (keyEntityOf(intent.keyId) !== intent.venue) throw new KeystoreError("unknown-source", "the key does not belong to this registration or account");
+    switch (intent.venue) {
+    case "binance": case "binance-us": {
+      // Binance.US signs for its own accounts only (Fable F8); global's bare-uid accounts keep their journaled shape.
+      if (intent.venue === "binance-us" && !(intent.request?.account === "connect:binance-us" || /^binance-us:[1-9][0-9]*$/.test(intent.request?.account ?? "")))
+        throw new KeystoreError("unknown-source", "the key does not belong to this registration or account");
+      if (intent.venue === "binance" && intent.request && intent.request.account !== "connect:binance" && /^[a-z][a-z-]*:/.test(intent.request.account))
+        throw new KeystoreError("unknown-source", "the key does not belong to this registration or account");
+      let signature: string;
+      if (e.kind === "hmac") signature = createHmac("sha256", e.key).update(intent.query, "utf8").digest("hex");
+      else if (e.kind === "rsa") signature = percent(signWith("sha256", Buffer.from(intent.query, "utf8"), createPrivateKey({ key: e.key, format: "der", type: "pkcs8" })).toString("base64"));
+      else throw new KeystoreError("unknown-source", `key ${intent.keyId} is of a kind this build does not sign with`);
+      return Buffer.from(`${intent.query}&signature=${signature}`, "utf8");
+    }
+    case "bybit": case "bybit-eu": {
+      if (intent.request.entity !== intent.venue ||
           !(intent.request.account === `connect:${intent.venue}` || new RegExp(`^${intent.venue}:[1-9][0-9]*$`).test(intent.request.account)) ||
           !Number.isSafeInteger(intent.timestamp) || intent.timestamp < 0 || !Number.isSafeInteger(intent.recvWindow) || intent.recvWindow <= 0)
         throw new KeystoreError("unknown-source", "the key does not belong to this registration or account");
@@ -262,11 +412,11 @@ export class KeyStore {
       if (e.kind === "rsa") return Buffer.from(signWith("sha256", Buffer.from(preimage), createPrivateKey({ key: e.key, format: "der", type: "pkcs8" })).toString("base64"));
       throw new KeystoreError("unknown-source", "this key kind cannot sign for Bybit");
     }
-    let signature: string;
-    if (e.kind === "hmac") signature = createHmac("sha256", e.key).update(intent.query, "utf8").digest("hex");
-    else if (e.kind === "rsa") signature = percent(signWith("sha256", Buffer.from(intent.query, "utf8"), createPrivateKey({ key: e.key, format: "der", type: "pkcs8" })).toString("base64"));
-    else throw new KeystoreError("unknown-source", `key ${intent.keyId} is of a kind this build does not sign with`);
-    return Buffer.from(`${intent.query}&signature=${signature}`, "utf8");
+    default: {
+      const unknown: never = intent; // every key venue's scheme is a case above; a later venue fails the typecheck here
+      throw new KeystoreError("unknown-source", `this venue has no signing scheme in this version of goodcryptoX (${String((unknown as { venue?: unknown }).venue)})`);
+    }
+    }
   }
 
   /** A pasted RSA key stays sealed like one made here; only its public half may leave. */
@@ -321,10 +471,9 @@ export class KeyStore {
   async putWalletKey(keyId: string, wallet: Buffer): Promise<void> {
     this.#unlocked();
     if (wallet.length !== 64) throw new KeystoreError("damaged", "a wallet key must contain 64 bytes");
-    const key = Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), wallet.subarray(0, 32)]);
+    const key = ed25519Der(wallet);
+    if (key === null) throw new KeystoreError("damaged", "the wallet key's public half does not match its seed");
     try {
-      const publicKey = createPublicKey(createPrivateKey({ key, format: "der", type: "pkcs8" })).export({ format: "der", type: "spki" });
-      if (!publicKey.subarray(-32).equals(wallet.subarray(32))) throw new KeystoreError("damaged", "the wallet key's public half does not match its seed");
       await this.#mutateCex((cex) => {
         if (cex.has(keyId)) throw new KeystoreError("exists", `key ${keyId} exists`);
         cex.set(keyId, { kind: "ed25519", key });
@@ -503,38 +652,55 @@ export class KeyStore {
   }
 
   /** The contents re-encrypted under the export passphrase, read back before they are given (0024 d8.1: `gcx export`'s key store part). Marks nothing. */
-  async exportSealed(exportPassphrase: Buffer): Promise<Buffer> {
-    await this.#queue;
-    const plaintext = encodeEntries(this.#unlocked(), this.#access);
-    this.#exportedGeneration = this.#generation;
-    try {
-      const sealer = await newSealer(exportPassphrase);
-      const sealed = seal(sealer, plaintext);
-      const back = reopen(sealer, sealed);
-      const same = back.equals(plaintext);
-      back.fill(0);
-      if (!same) throw new KeystoreError("damaged", "the export did not read back");
-      return sealed;
-    } finally {
-      plaintext.fill(0);
-    }
+  exportSealed(exportPassphrase: Buffer): Promise<Buffer> {
+    return this.#chain(async () => {
+      const plaintext = encodeEntries(this.#unlocked(), this.#access);
+      this.#exportedGeneration = { ...this.#generation };
+      try {
+        const sealer = await newSealer(exportPassphrase);
+        const sealed = seal(sealer, plaintext);
+        const back = reopen(sealer, sealed);
+        const same = back.equals(plaintext);
+        back.fill(0);
+        if (!same) throw new KeystoreError("damaged", "the export did not read back");
+        return sealed;
+      } finally {
+        plaintext.fill(0);
+      }
+    });
   }
 
   /** The second file's keys re-encrypted under the export passphrase, read back (0037 §10 d4); null when it holds none. Marks nothing. */
-  async exportCex(exportPassphrase: Buffer): Promise<Buffer | null> {
-    this.#unlocked();
-    if (this.cexUnreadable !== null) throw new KeystoreError("cex-unreadable", "Cannot read the exchange key file. Restore a readable copy to export");
-    if (this.#cex.size === 0) return null;
-    const plaintext = encodeCex(this.#cex);
-    try {
-      return seal(await newSealer(exportPassphrase), plaintext);
-    } finally {
-      plaintext.fill(0);
-    }
+  exportCex(exportPassphrase: Buffer): Promise<Buffer | null> {
+    return this.#chain(async () => {
+      this.#unlocked();
+      if (this.cexUnreadable !== null) throw new KeystoreError("cex-unreadable", "Cannot read the exchange key file. Restore a readable copy to export");
+      this.#exportedGeneration.cex = this.#generation.cex;
+      if (this.#cex.size === 0) return null;
+      const plaintext = encodeCex(this.#cex);
+      try {
+        return seal(await newSealer(exportPassphrase), plaintext);
+      } finally {
+        plaintext.fill(0);
+      }
+    });
+  }
+
+  /** The plain API-key part is captured on the same write chain, including when absent. */
+  exportApiKeys(): Promise<Buffer | null> {
+    return this.#chain(async () => {
+      this.#readableApiKeys();
+      const bytes = await readFile(join(this.#dir, CEX_KEYS_FILE)).catch((e: unknown) => {
+        if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+        throw new KeystoreError("cex-unreadable", "Cannot read the exchange key file. Restore a readable copy to export");
+      });
+      this.#exportedGeneration.apiKeys = this.#generation.apiKeys;
+      return bytes;
+    });
   }
 
   /**
-   * The export is done (0024 d8.1 step 5): stop signing at the call; on the write chain verify the exported generation,
+   * The export is done (0024 d8.1 step 5): stop signing at the call, then on the write chain verify each captured part,
    * make the folder's one marker (`note` as its text) durable, then delete the key files and zero the keys in
    * memory (amendment 3 d1): the keys then exist only in the export file. A failed marker write leaves the folder
    * unmarked on disk with its keys: the runtime exits, and its next start runs as before. A cut after the marker leaves a
@@ -542,37 +708,54 @@ export class KeyStore {
    */
   markMoved(note: string): Promise<void> {
     this.#marking = true;
-    const run = this.#queue.then(async () => {
-      if (this.#exportedGeneration !== null && this.#generation !== this.#exportedGeneration) throw new KeystoreError("damaged", "The keys changed during export; export this folder again");
+    this.#invalidateGateway();
+    return this.#chain(async () => {
+      await this.#checkCoinbaseFile();
+      if (this.cexUnreadable !== null) throw new KeystoreError("cex-unreadable", "Restore a readable exchange key file before moving");
+      if (this.#coinbasePlain === null && (this.#coinbaseUnreadable !== null || await exists(join(this.#dir, COINBASE_FILE)))) throw new KeystoreError("coinbase-unreadable", "Open a readable Coinbase key file before moving");
+      // Compare each captured part, never a checkpoint advanced by a later part or credential write.
+      if ((Object.keys(this.#exportedGeneration) as Array<keyof Generations>).some(part => this.#generation[part] !== this.#exportedGeneration[part])) throw new KeystoreError("damaged", "The keys changed during export; export this folder again");
       this.#moved = true;
       await writeAtomic(join(this.#dir, MOVED_FILE), Buffer.from(note, "utf8"));
-      // Marker and deletion share the write chain: no key write can land between them.
+      // The marker and deletion share the write chain; no key write can land between them.
       removeKeyFiles(this.#dir);
       for (const e of this.#entries.values()) { e.key.fill(0); e.pending?.fill(0); }
       for (const v of this.#access.values()) v.fill(0);
       for (const e of this.#cex.values()) e.key.fill(0);
+      this.#coinbasePlain?.fill(0); this.#coinbasePlain = null; this.#coinbaseRecordsKept = null;
       this.#entries = new Map();
       this.#access = new Map();
       this.#cex = new Map();
       this.#apiKeys = {};
     });
-    this.#queue = run.catch(() => undefined);
-    return run;
   }
 
   /**
    * A new store in `dir` from `exportSealed`'s bytes: every key as it came, no hold (amendment 3 d2). A pending renewal key is
    * kept: it may be the one the venue lists now, and the new machine switches to it once a venue read lists it (`readAgents`).
    */
-  static async importFrom(dir: string, sealed: Buffer, exportPassphrase: Buffer, source: UnlockSource, sealedCex?: Buffer): Promise<{ store: KeyStore; agents: ImportedAgent[] }> {
-    if (await exists(join(dir, KEYSTORE_FILE)) || await exists(join(dir, CEX_FILE))) throw new KeystoreError("exists", "this folder already has a key store");
-    const { plaintext } = await unseal(sealed, exportPassphrase);
+  static async importFrom(dir: string, sealed: Buffer, exportPassphrase: Buffer, source: UnlockSource, sealedCex?: Buffer, sealedCoinbase?: Buffer): Promise<{ store: KeyStore; agents: ImportedAgent[] }> {
+    if (await exists(join(dir, KEYSTORE_FILE)) || await exists(join(dir, CEX_FILE)) || await exists(join(dir, COINBASE_FILE))) throw new KeystoreError("exists", "this folder already has a key store");
+    const { plaintext, sealer } = await unseal(sealed, exportPassphrase);
     let decoded: { entries: Map<string, Entry>; access: Map<string, Buffer> };
-    try { decoded = decodeEntries(plaintext); } finally { plaintext.fill(0); }
+    try { decoded = decodeEntries(plaintext); } finally { plaintext.fill(0); sealer.key.fill(0); }
     const { entries, access } = decoded;
     let cex = new Map<string, CexEntry>();
-    if (sealedCex !== undefined) { const c = (await unseal(sealedCex, exportPassphrase)).plaintext; try { cex = decodeCex(c); } finally { c.fill(0); } }
+    if (sealedCex !== undefined) { const opened = await unseal(sealedCex, exportPassphrase); try { cex = decodeCex(opened.plaintext); } finally { opened.plaintext.fill(0); opened.sealer.key.fill(0); } }
+    let coinbase: Buffer | undefined;
+    if (sealedCoinbase !== undefined) {
+      const opened = await unseal(sealedCoinbase, exportPassphrase);
+      try { readRecords(opened.plaintext); coinbase = opened.plaintext; }
+      catch (e) { opened.plaintext.fill(0); throw e; }
+      finally { opened.sealer.key.fill(0); }
+    }
     const store = await KeyStore.create(dir, source, entries, cex, access);
+    if (coinbase !== undefined) {
+      const sealer = store.#sealer;
+      if (sealer === null) throw new SignerRefused("locked", "The key store is locked");
+      try { await writeSealed(join(dir, COINBASE_FILE), sealer, Buffer.from(coinbase)); store.#coinbaseDisk = await readFile(join(dir, COINBASE_FILE)); store.#coinbasePlain?.fill(0); store.#coinbasePlain = Buffer.from(coinbase); store.#coinbaseRecordsKept = readRecords(coinbase); if (store.#coinbaseRecordsKept === null) store.#coinbaseUnreadable = "The Coinbase key file needs a newer goodcryptoX"; }
+      finally { coinbase.fill(0); }
+    }
     const agents = [...entries].map(([sourceId, e]): ImportedAgent => ({ sourceId, address: agentAddress(e.key) }));
     return { store, agents };
   }
@@ -597,7 +780,10 @@ export class KeyStore {
 
   /** One write at a time, in call order, on the store's one chain (the first file, the second, the side files). */
   #chain<T>(f: () => Promise<T>): Promise<T> {
-    const run = this.#queue.then(f);
+    const run = this.#queue.then(() => {
+      if (this.#moved) throw new SignerRefused("moved", "this data folder was exported; its key store changes nothing more");
+      return f();
+    });
     this.#queue = run.catch(() => undefined);
     return run;
   }
@@ -615,18 +801,17 @@ export class KeyStore {
       if (sealer === null) throw new KeystoreError("damaged", `the second key file (${CEX_FILE}) could not be read, so it is not written over`);
       const next = new Map(this.#cex);
       change(next);
-      await sealed(join(this.#dir, CEX_FILE), sealer, encodeCex(next));
+      await writeSealed(join(this.#dir, CEX_FILE), sealer, encodeCex(next));
+      this.#generation.cex++;
       this.#cex = next;
-      // An exchange key written after an export is a change the export lacks (markMoved's guard).
-      this.#generation++;
     });
   }
 
   async #writeApiKeys(next: Record<string, string>): Promise<void> {
     this.#readableApiKeys();
     await writeAtomic(join(this.#dir, CEX_KEYS_FILE), Buffer.from(`${JSON.stringify(next, null, 2)}\n`, "utf8"));
+    this.#generation.apiKeys++;
     this.#apiKeys = next;
-    this.#generation++;
   }
 
   #readableApiKeys(): Record<string, string> {
@@ -657,7 +842,7 @@ export class KeyStore {
         back.fill(0);
         if (!same) throw new KeystoreError("damaged", "the new key store file did not read back; the previous one is kept");
       });
-      this.#generation++;
+      this.#generation.agents++;
     } finally {
       plaintext.fill(0);
     }

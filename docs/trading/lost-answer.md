@@ -18,15 +18,16 @@ filled. goodcryptoX cannot tell which until the exchange says so, so it checks, 
 
 - **No fresh order while the answer is unknown.** A stop-loss or a Close is no exception: two reduce-only
   sells can both fill when another position shares the coin (two bots, or a bot and your own trade).
-- **It checks the order, open orders and recent fills.** Finding the order settles it; one "not found" answer does not.
-  Failed checks prove nothing. Checking continues after a restart.
-- **Hyperliquid checks:** start about 11 seconds after the send. Only after the request has expired for 90 seconds,
-  with two clean "not found" answers and no fill, is the order treated as never placed. Failed reads retry after 5, then
-  15 seconds, then at the usual slower pace.
-- **Binance crypto and Bybit:** goodcryptoX checks at 4, 6 and 9 seconds. If the checks work and show no order or fill,
-  it sends the order again with the same id. If the first one is still there, the exchange refuses the copy and goodcryptoX
-  picks up the original. A fill the exchange shows later can still double the order; goodcryptoX warns you that it is
-  over-filled.
+- **It checks the order, open orders, order history and recent fills.** Finding the order settles it; one "not found" answer does not.
+  Failed checks prove nothing. Checking continues after a restart. On Coinbase, an order that is never found stays in repair.
+- **Hyperliquid checks:** start about 11 seconds after the send. Only after the request has expired for 90 seconds (three
+  minutes after a "duplicate nonce" answer or for a send found pending at a start), with two clean "not found" answers and
+  no fill, is the order treated as never placed. Failed reads retry after 5, then 15 seconds, then at the usual slower pace.
+- **Binance crypto and Bybit:** goodcryptoX keeps checking. If two clean checks, both at least a minute after the request
+  expired and at least five seconds apart, and your open orders, order history and fills all show nothing, it sends the
+  order again with the same id. While the exchange still holds that id (Binance: while the first order is open), it refuses
+  the copy and goodcryptoX picks up the original. If the first order shows up later after all, goodcryptoX keeps one order
+  and cancels the other, and counts the fills of each once.
 - **Found: it carries on from what the exchange holds.** A resting order is kept; a filled one is counted. For a
   market order that filled in part, the rest of a stop-loss, take-profit or Close is sent from the size the exchange
   says executed, never from the fills goodcryptoX happens to have seen so far.
@@ -36,15 +37,17 @@ filled. goodcryptoX cannot tell which until the exchange says so, so it checks, 
   one's repair (below) is the one message.
 - **Hyperliquid can receive the same request again safely.** Every Hyperliquid order is signed with a number
   (its nonce) that Hyperliquid accepts only once from the key that signs goodcryptoX's orders. goodcryptoX may send the same order again
-  under the same number within the two minutes, and Hyperliquid then executes at most one of them. If it answers
+  under the same number while it is valid, and Hyperliquid then executes at most one of them. If it answers
   "duplicate nonce", goodcryptoX knows one of them arrived and checks at once.
 - **Proven not placed: sent again by itself.** Once goodcryptoX proves the first never arrived, however long after it was due,
-  it sends it again by itself, sized from what is still needed: with a new id on Hyperliquid, the same id on Binance crypto,
-  three times at once, then again after a wait that grows (3, 6, 12, 24 and 48 seconds, then every minute) until the order is placed
-  or ends. It never stops to wait for you. A stop's order (an averaging order of a bot on Solana, a stop-loss) is sent again only while
-  its price still holds; when the price has moved back, it waits for its price again. An order an earlier version left in repair this way
-  is sent again at the first start of this one. The proof itself is never shortened: nothing is sent again while the answer is
-  unknown. If the order was already in repair as unknown, the repair clears; no second message.
+  it sends it again by itself, sized from what is still needed: with a new id on Hyperliquid, the same id on Binance crypto
+  and Bybit. Each new send follows its own proof. An order on an exchange's orderbook goes again up to three times, then waits
+  in repair; a swap keeps going after a wait that grows (3, 6, 12, 24 and 48 seconds, then every minute) until it is placed or
+  ends. A stop's order (an averaging order of a bot on Solana, a stop-loss) is sent again only while its price still holds; when
+  the price has moved back, it waits for its price again. An order an earlier version left in repair this way is sent again at
+  the first start of this one, if it is still needed and the exchange's records still reach back to it. The proof itself is
+  never shortened: nothing is sent again while the answer is unknown. If the order was already in repair as unknown, the
+  repair clears; no second message.
 
 ## The one case that needs you
 

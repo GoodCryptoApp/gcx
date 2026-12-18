@@ -69,7 +69,12 @@
     },
     "open": {
       "type": "object",
-      "allOf": [{ "$ref": "#/$defs/base" }, { "$ref": "#/$defs/oneTime" }, { "$ref": "#/$defs/tpLevelSource" }],
+      "allOf": [
+        { "$ref": "#/$defs/base" },
+        { "$ref": "#/$defs/oneTime" },
+        { "$ref": "#/$defs/tpLevelSource" },
+        { "$ref": "#/$defs/slLevelSource" }
+      ],
       "required": ["side", "size", "sizeUnit"],
       "dependentRequired": { "ammExpectedInput": ["ammExpected"], "ammExpectedMinimum": ["ammExpected"] },
       "properties": {
@@ -77,6 +82,7 @@
         "note": { "type": "string", "maxLength": 500, "description": "Added 2026-11-19 (0007 amendment 13 d3): why this order, in a sentence or two; shown on its card and on its take-profits and stop-loss; at most 500 characters. Absent: none." },
         "ammFallbackConsent": { "const": true, "description": "`ammFallbackConsent` is still accepted and has no effect: in Jito mode Fallback routing does not apply." },
         "ammTopUpOnly": { "const": true, "description": "Added 2026-11-27 (row 287): a Solana market swap sent now that the preview said must buy SOL first (`solanaGas.code: \"top-up-first\"`) buys only the SOL and is never the swap: the answer is `amm.solFirst` with the purchase, or, when no SOL is bought now, 422 `amm.solReady`: no SOL was bought and no swap was placed (the wallet may have SOL by then, or automatic purchases may be off with no coin to buy SOL with); refresh the preview before deciding whether to swap. A limit, a stop, a delayed swap or an order on another exchange with it is refused `amm.solReady`. Absent: the ordinary order." },
+        "ammTopUpCoin": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Added 2026-12-16 (order 160): beside `ammTopUpOnly`, the Solana mint the preview showed as paying for the SOL top-up (`solanaGas.topUp.coin`). Binds the initial top-up decision, preparation, replanning, and recovery to that mint; if it cannot pay while the wallet is short of SOL, the press is refused (`amm.error.sol`) instead of switching to another coin. Absent: today's rule." },
         "ammSimulationConsent": { "oneOf": [{ "const": true }, { "type": "string", "pattern": "^[a-f0-9]{64}$" }, { "type": "string", "pattern": "^\\[", "maxLength": 4096, "description": "Added in 0042 amendment 6: the consent of an amm.takesMore answer, echoed as it came: a JSON list of {rule, account, figure, amount, coin}. It agrees to each rule at no larger a figure; a later run that takes more asks again." }], "description": "Echo the diagnostic handle returned with amm.simulationWarning to acknowledge only that diagnostic. A legacy true is accepted but does not acknowledge an unidentified diagnostic." },
         "ammExpected": { "type": "string", "pattern": "^(?=[0-9.]*[1-9])\\d+(\\.\\d+)?$", "description": "Added in 0044 amendment 4: on a Solana market swap sent now, the Expected out shown (preview_order's amm.output.amount, in the output coin, at most its decimals). The swap built at the press is compared by its rate with the quote shown; more than 1% worse, nothing is placed and the answer is 422 {rejected: \"amm.priceChanged\", text, ammExpected, ammExpectedInput} with the build's figures: place again with them, or without them to send anyway under Max slippage. Absent: nothing is compared. A positive decimal; otherwise 422 amm.invalidExpected." },
         "ammStep": { "enum": ["buySol", "swap"], "description": "Added in row 288 (2026-11-27): on a Solana market swap sent now, which of the form's two buttons this is. buySol buys only the SOL for network fees and never places the swap: 422 {rejected: \"amm.solFirst\", text, topUp} with the purchase's order id, 422 amm.solReady (\"You have enough SOL for network fees\") when the wallet can pay already, or 422 amm.error.sol when nothing can be bought; sent again with the same requestId (a lost answer, a restart between) it is answered with the same purchase, and with another body 409; on any other order it is refused 422 amm.error.sol. swap places the swap and never buys the SOL, before or while it is sent: on a wallet that would buy it first, 422 amm.solRequired and nothing is bought or placed; a wallet short of SOL when it is sent gets the network's own refusal. Absent: as before, a market swap on a wallet short of SOL buys only the SOL (amm.solFirst)." },
@@ -374,6 +380,20 @@
           ]
         },
         "else": { "required": ["caps"], "properties": { "caps": { "type": "object", "properties": { "takeProfitDistance": true }, "required": ["takeProfitDistance"] } } }
+      }
+    },
+    "slLevelSource": {
+      "type": "object",
+      "if": { "required": ["bracket"], "properties": { "bracket": { "type": "object", "required": ["sl"], "properties": { "sl": { "$ref": "#/$defs/slByCap" } } } } },
+      "then": {
+        "if": { "properties": { "bracket": { "type": "object", "properties": { "sl": { "type": "object", "properties": { "mode": { "const": "price" } } } } } } },
+        "then": {
+          "anyOf": [
+            { "required": ["caps"], "properties": { "caps": { "type": "object", "properties": { "stopLoss": true }, "required": ["stopLoss"] } } },
+            { "required": ["turned"], "properties": { "turned": { "type": "object", "properties": { "stopLoss": true }, "required": ["stopLoss"] } } }
+          ]
+        },
+        "else": { "required": ["caps"], "properties": { "caps": { "type": "object", "properties": { "stopLossDistance": true }, "required": ["stopLossDistance"] } } }
       }
     },
     "slByCap": {

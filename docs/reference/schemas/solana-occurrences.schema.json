@@ -163,10 +163,19 @@
             "Compute Budget",
             "Associated Token Account",
             "Memo",
-            "other"
+            "other",
+            "Raydium LaunchLab",
+            "SolFi",
+            "Obric V2",
+            "Sanctum Infinity",
+            "Stabble Stable",
+            "Stabble Weighted",
+            "Saber",
+            "Saros AMM"
           ]
         },
         "code": {
+          "description": "For titan-route-refused only, numeric 331ROCCE carries the first closed check reason, fallback outcome, occurrence cause index and endpoint index (src/shared/titan-checks.ts). Existing numeric-code grammar is unchanged; older rows can omit code.",
           "anyOf": [
             {
               "type": "string",
@@ -185,6 +194,91 @@
                 "INSUFFICIENT_LIQUIDITY",
                 "timeout",
                 "no-response",
+                "balance-keys-unresolved",
+                "token-index-unresolved",
+                "unknown-token-program",
+                "ownership-changed",
+                "duplicate-token-balance",
+                "unsupported-outside-swap-instruction",
+                "unreadable-attested-route-instruction",
+                "invalid-jupiter-fee-role",
+                "unbound-jupiter-shared-route",
+                "unbound-jupiter-route",
+                "outside-route-ownership",
+                "unbound-jupiter-shared-token-account",
+                "outside-swap-signer-unavailable",
+                "outside-shared-settlement-unavailable",
+                "unavailable-successful-transaction",
+                "outside-swap-signer-or-route-unavailable",
+                "outside-swap-assets-unavailable",
+                "outside-swap-settlement-unavailable",
+                "outside-instruction-root-missing",
+                "unexplained-outside-instruction",
+                "unsupported-outside-instruction",
+                "unknown-transfer-program",
+                "transfer-mint-program-mismatch",
+                "outside-transfer-fee-exceeds-payment",
+                "unexplained-outside-movement",
+                "unexplained-native-cashflow",
+                "outside-details-unavailable",
+                "unreadable-route-invocation",
+                "truncated-route-event",
+                "unreadable-route-settlement",
+                "titan-swap-kind",
+                "ComputationalBudgetExceeded",
+                "GenericError",
+                "InvalidArgument",
+                "InvalidInstructionData",
+                "InvalidAccountData",
+                "AccountDataTooSmall",
+                "InsufficientFunds",
+                "IncorrectProgramId",
+                "MissingRequiredSignature",
+                "AccountAlreadyInitialized",
+                "UninitializedAccount",
+                "UnbalancedInstruction",
+                "ModifiedProgramId",
+                "ExternalAccountLamportSpend",
+                "ExternalAccountDataModified",
+                "ReadonlyLamportChange",
+                "ReadonlyDataModified",
+                "DuplicateAccountIndex",
+                "ExecutableModified",
+                "RentEpochModified",
+                "NotEnoughAccountKeys",
+                "AccountDataSizeChanged",
+                "AccountNotExecutable",
+                "AccountBorrowFailed",
+                "AccountBorrowOutstanding",
+                "DuplicateAccountOutOfSync",
+                "InvalidError",
+                "ExecutableDataModified",
+                "ExecutableLamportChange",
+                "ExecutableAccountNotRentExempt",
+                "UnsupportedProgramId",
+                "CallDepth",
+                "MissingAccount",
+                "ReentrancyNotAllowed",
+                "MaxSeedLengthExceeded",
+                "InvalidSeeds",
+                "InvalidRealloc",
+                "PrivilegeEscalation",
+                "ProgramEnvironmentSetupFailure",
+                "ProgramFailedToComplete",
+                "ProgramFailedToCompile",
+                "Immutable",
+                "IncorrectAuthority",
+                "BorshIoError",
+                "AccountNotRentExempt",
+                "InvalidAccountOwner",
+                "ArithmeticOverflow",
+                "UnsupportedSysvar",
+                "IllegalOwner",
+                "MaxAccountsDataAllocationsExceeded",
+                "MaxAccountsExceeded",
+                "MaxInstructionTraceLengthExceeded",
+                "BuiltinProgramsMustConsumeComputeUnits",
+                "BailOut",
                 "balance-keys-unresolved",
                 "token-index-unresolved",
                 "unknown-token-program",
@@ -251,7 +345,10 @@
             "local-route-refused",
             "route-minimum-refused",
             "anonymous-refusal",
-            "invalid-params"
+            "invalid-params",
+            "compute-units",
+            "funds-unproved",
+            "auth-unproved"
           ]
         },
         "stage": {
@@ -315,56 +412,23 @@
               ]
             },
             "program": {
-              "enum": [
-                "dPro1D5wiqnGMH8vMDG23jh35btTHoWdyqXjqkqxe8n",
-                "goonuddtQRrWqqn5nFyczVKaie28f3kDkHWkHtURSLE",
-                "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq",
-                "jupZ4m2GqUCJ5iueMfzQf8khFfH31d4XAQt3RzCT9Vd",
-                "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
-                "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
-                "HADRoNbLovyqhCsocfYQYB7QdfCAAinN9HTePvBCVDQ8",
-                "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
-                "ojh19ojaKduoJZuaJADhcVGp4xt1TcdAvZmpVsCorch",
-                "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8",
-                "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
-                "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
-                "BiSoNHVpsVZW2F7rx2eQ59yQwKxzU5NvBcmKshCSUypi",
-                "TessVdML9pBGgG9yGks7o4HewRaXVAMuoVj4x83GLQH",
-                "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
-                "JUP4Fb2cqiRUcaTHdrPC8h2gNsA2ETXiPDD33WcGuJB",
-                "61DFfeTKM7trxYcPQCM78bJ794ddZprZpAwAnLiwTpYH",
-                "6m2CDdhRgxpH4WjvdzxAYbGxwdGUz5MziiL5jek2kBma",
-                "proVF4pMXVaYqmy4NjniPh4pqKNfMmsihgd4wdkCX3u",
-                "T1TANpTeScyeqVzzgNViGDNrkQ6qHz9KrSBS4aNXvGT",
-                "11111111111111111111111111111111",
-                "ComputeBudget111111111111111111111111111111",
-                "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
-                "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
-                "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
-                "CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C",
-                "Eo7WjKq67rjJQSZxS6z3YkapzY3eMj6Xy8X5EQVn5UaB",
-                "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG",
-                "dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN",
-                "PhoeNiXZ8ByJGLkxNfZRnkUfjvmuYqLR89jjFHGqdXY",
-                "srmqPvymJeFKQ4zGQed1GFppgkRHL9kaELCbyksJtPX",
-                "opnb2LAfJYbRMAHHvqjCwQxanZn7ReEHp1k81EohpZb",
-                "EewxydAPCCVuNEyrVN68PuSYdQ7wKn27V9Gjeoi8dy3S",
-                "2wT8Yq49kHgDzXuPxZSaeLaH1qbmGXtEyPy64bL7aD3c",
-                "MNFSTqtC93rEfYHB6hF82sKdZpUDFWkViLByLd1k1Ms",
-                "REALQqNEomY6cQGZJUGwywTBD2UmDT32rZcNnfxQ5N2",
-                "pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ",
-                "DEXYosS6oEGvk8uCDayvwEZz4qEyDJRf9nFgYCaqPMTm",
-                "Archer8kgiavM61GyusMzaaS2ft5sALtNsD1HxkUPMhy",
-                "DRVSpZ2YUYYKgZP8XtLhAGtT1zYSCKzeHfb4DgRnrgqD",
-                "FLUXubRmkEi2q6K3Y9kBPg9248ggaZVsoSFhtJHSrm1X",
-                "3TK9D8aoBFYjYZtKCjciPrVrRStsnvo7KmpcJqDavpaU",
-                "ZERor4xhbUycZ6gb9ntrhqscUcZmAbQDjEAtCf4hbZY",
-                "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
-              ]
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
+              "description": "Executing program ID only; runtime additionally decodes base58 and requires exactly 32 bytes."
+            },
+            "evidence": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["program", "kind"],
+              "properties": {
+                "program": { "type": "string", "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$" },
+                "kind": { "enum": ["executable", "invoked"] }
+              },
+              "description": "Decoder program evidence. Runtime requires this address to equal signature.program and requires evidence for unlisted programs."
             },
             "code": {
               "type": "string",
-              "pattern": "^(?:0|-?[1-9]\\d{0,9}|[0-9a-f]{16}|INSUFFICIENT_LIQUIDITY)$"
+              "pattern": "^(?:0|-?[1-9]\\d{0,9}|[0-9a-f]{16}|INSUFFICIENT_LIQUIDITY|GenericError|InvalidArgument|InvalidInstructionData|InvalidAccountData|AccountDataTooSmall|InsufficientFunds|IncorrectProgramId|MissingRequiredSignature|AccountAlreadyInitialized|UninitializedAccount|UnbalancedInstruction|ModifiedProgramId|ExternalAccountLamportSpend|ExternalAccountDataModified|ReadonlyLamportChange|ReadonlyDataModified|DuplicateAccountIndex|ExecutableModified|RentEpochModified|NotEnoughAccountKeys|AccountDataSizeChanged|AccountNotExecutable|AccountBorrowFailed|AccountBorrowOutstanding|DuplicateAccountOutOfSync|InvalidError|ExecutableDataModified|ExecutableLamportChange|ExecutableAccountNotRentExempt|UnsupportedProgramId|CallDepth|MissingAccount|ReentrancyNotAllowed|MaxSeedLengthExceeded|InvalidSeeds|InvalidRealloc|ComputationalBudgetExceeded|PrivilegeEscalation|ProgramEnvironmentSetupFailure|ProgramFailedToComplete|ProgramFailedToCompile|Immutable|IncorrectAuthority|BorshIoError|AccountNotRentExempt|InvalidAccountOwner|ArithmeticOverflow|UnsupportedSysvar|IllegalOwner|MaxAccountsDataAllocationsExceeded|MaxAccountsExceeded|MaxInstructionTraceLengthExceeded|BuiltinProgramsMustConsumeComputeUnits|BailOut|balance-keys-unresolved|token-index-unresolved|unknown-token-program|ownership-changed|duplicate-token-balance|unsupported-outside-swap-instruction|unreadable-attested-route-instruction|invalid-jupiter-fee-role|unbound-jupiter-shared-route|unbound-jupiter-route|outside-route-ownership|unbound-jupiter-shared-token-account|outside-swap-signer-unavailable|outside-shared-settlement-unavailable|unavailable-successful-transaction|outside-swap-signer-or-route-unavailable|outside-swap-assets-unavailable|outside-swap-settlement-unavailable|outside-instruction-root-missing|unexplained-outside-instruction|unsupported-outside-instruction|unknown-transfer-program|transfer-mint-program-mismatch|outside-transfer-fee-exceeds-payment|unexplained-outside-movement|unexplained-native-cashflow|outside-details-unavailable|unreadable-route-invocation|truncated-route-event|unreadable-route-settlement|titan-swap-kind)$"
             }
           },
           "if": {
@@ -388,10 +452,125 @@
           },
           "allOf": [
             {
-              "if": { "properties": { "code": { "const": "INSUFFICIENT_LIQUIDITY" } } },
+              "if": {
+                "properties": {
+                  "code": {
+                    "const": "INSUFFICIENT_LIQUIDITY"
+                  }
+                }
+              },
               "then": {
                 "properties": {
-                  "source": { "enum": ["solana:jupiter-order", "solana:jupiter-build", "solana:jupiter-ultra", "solana:jupiterz"] }
+                  "source": {
+                    "enum": [
+                      "solana:jupiter-order",
+                      "solana:jupiter-build",
+                      "solana:jupiter-ultra",
+                      "solana:jupiterz"
+                    ]
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "GenericError",
+                      "InvalidArgument",
+                      "InvalidInstructionData",
+                      "InvalidAccountData",
+                      "AccountDataTooSmall",
+                      "InsufficientFunds",
+                      "IncorrectProgramId",
+                      "MissingRequiredSignature",
+                      "AccountAlreadyInitialized",
+                      "UninitializedAccount",
+                      "UnbalancedInstruction",
+                      "ModifiedProgramId",
+                      "ExternalAccountLamportSpend",
+                      "ExternalAccountDataModified",
+                      "ReadonlyLamportChange",
+                      "ReadonlyDataModified",
+                      "DuplicateAccountIndex",
+                      "ExecutableModified",
+                      "RentEpochModified",
+                      "NotEnoughAccountKeys",
+                      "AccountDataSizeChanged",
+                      "AccountNotExecutable",
+                      "AccountBorrowFailed",
+                      "AccountBorrowOutstanding",
+                      "DuplicateAccountOutOfSync",
+                      "InvalidError",
+                      "ExecutableDataModified",
+                      "ExecutableLamportChange",
+                      "ExecutableAccountNotRentExempt",
+                      "UnsupportedProgramId",
+                      "CallDepth",
+                      "MissingAccount",
+                      "ReentrancyNotAllowed",
+                      "MaxSeedLengthExceeded",
+                      "InvalidSeeds",
+                      "InvalidRealloc",
+                      "ComputationalBudgetExceeded",
+                      "PrivilegeEscalation",
+                      "ProgramEnvironmentSetupFailure",
+                      "ProgramFailedToComplete",
+                      "ProgramFailedToCompile",
+                      "Immutable",
+                      "IncorrectAuthority",
+                      "BorshIoError",
+                      "AccountNotRentExempt",
+                      "InvalidAccountOwner",
+                      "ArithmeticOverflow",
+                      "UnsupportedSysvar",
+                      "IllegalOwner",
+                      "MaxAccountsDataAllocationsExceeded",
+                      "MaxAccountsExceeded",
+                      "MaxInstructionTraceLengthExceeded",
+                      "BuiltinProgramsMustConsumeComputeUnits",
+                      "BailOut",
+                      "balance-keys-unresolved",
+                      "token-index-unresolved",
+                      "unknown-token-program",
+                      "ownership-changed",
+                      "duplicate-token-balance",
+                      "unsupported-outside-swap-instruction",
+                      "unreadable-attested-route-instruction",
+                      "invalid-jupiter-fee-role",
+                      "unbound-jupiter-shared-route",
+                      "unbound-jupiter-route",
+                      "outside-route-ownership",
+                      "unbound-jupiter-shared-token-account",
+                      "outside-swap-signer-unavailable",
+                      "outside-shared-settlement-unavailable",
+                      "unavailable-successful-transaction",
+                      "outside-swap-signer-or-route-unavailable",
+                      "outside-swap-assets-unavailable",
+                      "outside-swap-settlement-unavailable",
+                      "outside-instruction-root-missing",
+                      "unexplained-outside-instruction",
+                      "unsupported-outside-instruction",
+                      "unknown-transfer-program",
+                      "transfer-mint-program-mismatch",
+                      "outside-transfer-fee-exceeds-payment",
+                      "unexplained-outside-movement",
+                      "unexplained-native-cashflow",
+                      "outside-details-unavailable",
+                      "unreadable-route-invocation",
+                      "truncated-route-event",
+                      "unreadable-route-settlement",
+                      "titan-swap-kind"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "source": {
+                    "const": "solana:program"
+                  }
                 }
               }
             }
@@ -441,12 +620,82 @@
               "FluxBeam",
               "Kipseli",
               "ZeroFi",
-              "TesseraV"
+              "TesseraV",
+              "Raydium LaunchLab",
+              "SolFi",
+              "Obric V2",
+              "Sanctum Infinity",
+              "Stabble Stable",
+              "Stabble Weighted",
+              "Saber",
+              "Saros AMM"
             ]
           }
         },
         "setup": {
           "$ref": "#/$defs/setup"
+        },
+        "instruction": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]{1,79}$",
+          "not": {
+            "pattern": "[1-9A-HJ-NP-Za-km-z]{32}"
+          }
+        },
+        "method": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]{2,39}$",
+          "not": {
+            "pattern": "[1-9A-HJ-NP-Za-km-z]{32}"
+          }
+        },
+        "node": {
+          "enum": [
+            "own",
+            "configured",
+            "public"
+          ]
+        }
+      },
+      "dependentSchemas": {
+        "instruction": {
+          "properties": {
+            "cls": {
+              "const": "UNKNOWN"
+            }
+          }
+        },
+        "name": {
+          "properties": {
+            "cls": {
+              "const": "UNKNOWN"
+            }
+          }
+        },
+        "method": {
+          "properties": {
+            "endpoint": {
+              "const": "rpc"
+            },
+            "cls": {
+              "const": "UNKNOWN"
+            }
+          }
+        },
+        "node": {
+          "properties": {
+            "endpoint": {
+              "const": "rpc"
+            },
+            "cls": {
+              "const": "UNKNOWN"
+            }
+          }
         }
       },
       "dependentRequired": {

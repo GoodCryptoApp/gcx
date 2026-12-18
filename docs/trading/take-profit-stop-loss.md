@@ -13,7 +13,7 @@ Click the icon inside the **Take Profit** or **Stop Loss** price field and choos
 
 The order card shows the exchange's logo when the exchange holds the order. Open its details and look for **Rests on** to see where the order is now. If the stop uses a price other than the last trade, **Fires on** shows which one. To move a resting stop, cancel it and place it again. An agent can move it with `changes.custody`.
 
-A stop with a trigger timeout rests in goodcryptoX. If a setting keeps the stop with goodcryptoX, the exchange's choice in the menu is greyed out and says why, such as "Bybit can't wait before firing". See which stops can rest on [Hyperliquid](../venues/hyperliquid.md#stops-on-hyperliquid), [Binance](../venues/binance.md#stops-on-binance), [Bybit and Bybit EU](../venues/bybit.md#stops-on-bybit) or [Solana](../venues/solana.md).
+A stop with a trigger timeout rests in goodcryptoX. If a setting keeps the stop with goodcryptoX, the exchange's choice in the menu is greyed out and says why, such as "Bybit can't wait before firing". See which stops can rest on [Hyperliquid](../venues/hyperliquid.md#stops-on-hyperliquid), [Binance](../venues/binance.md#stops-on-binance), [Bybit and Bybit EU](../venues/bybit.md#stops-on-bybit) or [Solana](../venues/solana.md). On [Coinbase](../venues/coinbase.md#stops-on-coinbase), stops rest in goodcryptoX across Spot, US and European futures, and Global Derivatives. See also [Binance.US](../venues/binance-us.md) for its spot stops.
 
 A stop on the exchange fires on the price that exchange uses for its stops, the last trade or the mark price, as its page says. goodcryptoX tells you if the last trade passes a Stop Market resting on the exchange and it hasn't fired. For a stop on the mark price, it does so only where the exchange's page says it does.
 
@@ -43,7 +43,7 @@ On spot, a take-profit can leave your profit in the coin instead of the quote: [
 
 ## Spot stop-loss with a Limit take-profit
 
-When a spot limit take-profit holds the coins and your stop-loss rests in goodcryptoX, the form says **May cause sell price slippage**. goodcryptoX cancels the take-profit before selling. The price can move in the meantime, so the stop-loss may fill lower than expected. If the cancellation fails, the stop-loss may still be waiting.
+When a spot limit take-profit holds the coins and your stop-loss rests in goodcryptoX, goodcryptoX cancels the take-profit before selling. The price can move in the meantime, so the stop-loss may fill lower than expected. If the cancellation fails, the stop-loss may still be waiting. A Market take-profit holds no coins, so there is nothing to cancel and the stop-loss sells in one step.
 
 ## Trailing Stop Loss
 

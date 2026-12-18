@@ -19,12 +19,15 @@
 - [Roadmap](https://goodcrypto.app/roadmap?utm_source=docs&utm_medium=sidebar&utm_campaign=roadmap-3-0)
 
 - [Supported exchanges](exchanges.md)
-  - [Connect Hyperliquid](venues/hyperliquid.md)
   - [Connect Binance](venues/binance.md)
+  - [Connect Binance.US](venues/binance-us.md)
   - [Connect Bybit](venues/bybit.md)
+  - [Connect Coinbase](venues/coinbase.md)
+  - [Connect Hyperliquid](venues/hyperliquid.md)
   - [Connect Solana](venues/solana.md)
   - [Trading credits](credits.md)
 - [Referral program](referral-program.md)
+- [Loyalty program](loyalty-program.md)
 
 - [Manual trading](trading/manual-trading.md)
   - [Market and Limit orders](trading/market-and-limit.md)

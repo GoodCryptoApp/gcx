@@ -61,7 +61,7 @@ An order placed through the API with its own values keeps them, a Limit too.
 
 ### When a bot's swap would fail
 
-While checking a level, a bot waits for a quote that meets its price. If a swap cannot be prepared for sending, goodcryptoX can retry temporary failures. If the retries run out or the failure requires you to act, check the bot's failed orders for the reason. A swap that never reached the network appears as never placed. Your own swaps can show a simulation warning with **Send anyway**.
+While checking a level, a bot waits for a quote that meets its price. If a swap cannot be prepared for sending, goodcryptoX can retry temporary failures. If the retries run out or the failure requires you to act, check the bot's failed orders for the reason. A swap that never reached the network appears as never placed. A bot's swap your wallet cannot pay for is not retried. When preparing the swap fails, for whatever reason, and your wallet, read on the chain at its latest known state, holds less of the coin the swap spends than it needs, the order joins the bot's failed orders with an alert, and the bot goes on to its next order; an order waiting for its price ends this way once a route quotes it at that price. **Fix failed** or **Retry** sends it again. If your wallet holds enough, the swap is tried again. If its balance cannot be read, the swap is tried again too, unless the router has already said the wallet is short: then the order fails at once, and **Retry** sends it again. Your own swaps can show a simulation warning with **Send anyway**.
 
 ## A swap in Orders and History
 
@@ -131,3 +131,7 @@ The coin read (`coin` for agents) serves the price, 24-hour change, liquidity, m
 
 
 If the chain confirms a swap but has yet to provide either token amount, its order says **Checking with Solana**. A confirmed swap that spent its input and received zero shows both actual amounts. The spend counts toward P&L and an API key's allowance. If the swap was a bot order, review its repair item before the bot can use that order to continue.
+
+## Token tax in order details
+
+A settled Token-2022 swap shows **Token tax** beside its fees: the exact token amount followed by its recorded quote value in brackets. Both buy output tax and sell input tax appear here, including on bot orders. An unpriced tax keeps its token amount without a quote value; zero tax adds no row. DCA and Grid Profitability split the accumulated tax out of Fees. Net realized PnL already reflects the withheld tokens, so the tax is never taken out twice.

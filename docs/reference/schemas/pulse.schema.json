@@ -196,7 +196,9 @@
           "hyperliquid",
           "binance",
           "bybit",
-          "bybit-eu"
+          "bybit-eu",
+          "coinbase",
+          "binance-us"
         ]
       },
       "additionalProperties": {

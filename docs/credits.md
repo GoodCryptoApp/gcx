@@ -1,10 +1,10 @@
 # Trading credits
 
-Credits are how you pay goodcryptoX's fee on exchanges that cannot collect goodcryptoX's fee from each trade, Binance and Bybit. The fee is the same 0.03% of each trade goodcryptoX places for you, as on Hyperliquid; there it is taken from each trade, here it is paid with credits you buy upfront and spend as you trade. Your first 10,000 USD of CEX volume costs nothing.
+Credits are how you pay goodcryptoX's fee on exchanges that cannot collect goodcryptoX's fee from each trade, Binance, Binance.US, Bybit and Coinbase. The fee is the same 0.03% of each trade goodcryptoX places for you, as on Hyperliquid; there it is taken from each trade, here it is paid with credits you buy upfront and spend as you trade. Your first 10,000 USD of CEX volume costs nothing.
 
 ## How credits work
 
-Credits are a balance in US dollars, one for your whole goodcryptoX, covering every account on those exchanges. Each filled trade goodcryptoX places there, buys and sells, takes 0.03% of its value from the balance, less your [referral code](referral-program.md)'s discount. Trades you place outside goodcryptoX cost nothing.
+Credits are a balance in US dollars, one for your whole goodcryptoX, covering every account on those exchanges. Each filled trade goodcryptoX places there, buys and sells, takes 0.03% of its value from the balance, less your [loyalty level and Ultimate NFT](loyalty-program.md) discounts and your [referral code](referral-program.md)'s discount, applied sequentially. Fees paid with credits stop once goodcryptoX's server has verified the 1,000 USD monthly fee cap across all exchanges; see [Monthly fee cap](loyalty-program.md#usd-1000-a-month). Trades you place outside goodcryptoX cost nothing.
 
 What credits buy is CEX volume: 30 USD of credits buy 100,000 USD of volume at 0.03%. With a 10% referral code the fee is 0.027%, and the same 30 USD buy about 111,111 USD.
 
@@ -23,7 +23,7 @@ You can add credits any time; the free volume is used first.
 | Row | What it shows |
 |---|---|
 | **CEX volume left** | What you can still trade on centralized exchanges: the starter volume plus what your credits buy at your fee, including “0 USD”. Under the name, **Credits**, and under the figure your balance, such as “10.00 USD”; a debt is signed and red. |
-| **100 USD of credits buys …** | What 100 USD of credits buys in CEX volume at your fee, such as “100 USD of credits buys 333,333 USD of CEX volume”. With a [referral code](referral-program.md) joined, your fee is smaller, so the volume is higher, and a small grey note in brackets follows the line: “(10% referral discount applied)” for a friend’s code, “(50% partner discount applied)” for a partner’s. With no code, or a code that takes nothing off, there is no note. A small line under it, always there, says “Pay with $GOOD on Solana: credits cost 10% less, and the $GOOD is burned 🔥”. |
+| **100 USD of credits buys …** | What 100 USD of credits buys in CEX volume at your fee, such as “100 USD of credits buys 333,333 USD of CEX volume”. Your [loyalty level and Ultimate NFT](loyalty-program.md) discounts also lower the fee and increase the volume; the 1,000 USD monthly fee cap can make further trading free for the rest of the UTC month once verified. With a [referral code](referral-program.md) joined, your fee is smaller, so the volume is higher, and a small grey note in brackets follows the line: “(10% referral discount applied)” for a friend’s code, “(50% partner discount applied)” for a partner’s. With no code, or a code that takes nothing off, there is no note. A small line under it, always there, says “Pay with $GOOD on Solana: credits cost 10% less, and the $GOOD is burned 🔥”. |
 
 **Payments** and **Fees** follow on the same page. Both figures of the first row are in USD, regardless of your base currency.
 
@@ -146,7 +146,7 @@ Hyperliquid collects goodcryptoX's fee from each trade, as its builder fee. Bina
 
 ### How much trading do credits buy?
 
-Your balance divided by the fee: 30 USD of credits buy 100,000 USD of volume at 0.03%, and more with a referral code's discount. The first 10,000 USD of CEX volume costs nothing.
+Your balance divided by the fee: 30 USD of credits buy 100,000 USD of volume at 0.03%, and more with loyalty, Ultimate NFT and referral discounts applied sequentially. Once goodcryptoX's server has verified the 1,000 USD monthly fee cap across all exchanges, no more credits are charged for the rest of that UTC month ([details](loyalty-program.md#usd-1000-a-month)). The first 10,000 USD of CEX volume costs nothing.
 
 ### What happens when my credits run out?
 

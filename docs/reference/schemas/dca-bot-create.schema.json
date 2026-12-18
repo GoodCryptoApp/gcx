@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": [ "entryCondition", "entrySide", "entryOrderType", "sizingMode", "entryAmount", "avgCount", "averaging", "level1Amount", "level1PricePct", "sizeCostMultiplier", "avgPriceStepPct", "priceStepMultiplier", "tpEnabled", "tpType", "tpPct", "tpFixedFromEntry", "slEnabled", "slPct", "repeatOnTp", "repeatOnSl", "cooldownMs", "closeOnStop", "wholePosition" ],
   "properties": {
-    "investment": {"type": "object", "additionalProperties": false, "required": ["unit", "amount"], "description": "A3 d100: absent means quote. Quote and coin (the settled coin of a coin-margined contract, decision 0045 amendment 3 d8) are form metadata. Account on buying spot uses the pair quote coin TOTAL balance in native units (including exchange holds), less an existing same-coin SOL top-up purchase; never the USD value of unrelated coins. Unread balances wait; a read wallet without the coin is zero; retained stale quote is used. Each spot cycle reads that balance from the exchange as it starts; a failed read uses the last one, marked stale. A selling spot cycle uses the base coin instead (0040 A11 ruling 1): 50 of 2 ETH sells 1 ETH across the ladder. Account on perps is a percent of held account value targeting the cycle's Approx. margin, what the account needs for the cycle to reach its stop (without a stop, to fill its last averaging order), fees included, taken at the size the share yields (0064); the whole ladder on buying spot. A running bot takes a new size from its next cycle. Exact resolved sizing is journaled; replay never re-reads.", "properties": {"unit": {"enum": ["quote", "coin", "account"]}, "amount": {"type": "string", "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"}}},
+    "investment": {"type": "object", "additionalProperties": false, "required": ["unit", "amount"], "description": "A3 d100: absent means quote. Quote and coin (settled coin on coin-margined markets) record the form unit. Account sizes a buy ladder from total native quote balance, holds included, less any same-coin SOL top-up. A sell ladder uses total base instead. Each spot cycle reads again, retaining a failed read's last balance as stale. With no read it waits. A read wallet missing the coin has zero. On perps the account share targets Approx. margin for the stop, or the last level without a stop, fees included. A size change starts next cycle. Replay uses the journaled size.", "properties": {"unit": {"enum": ["quote", "coin", "account"]}, "amount": {"type": "string", "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$"}}},
     "reinvest": { "type": "boolean", "default": false, "description": "A2 d70: grow each new cycle by all realized profit, fees and funding included; ignored with account investment" },
     "profitInCoin": { "type": "boolean", "default": false, "description": "Profit in the base coin instead of the quote, spot only (422 on any other market): the take profit sells just enough to give back what the cycle spent, fees included, and the coins left over are your profit (a selling cycle buys back with everything the sale brought in). Absent or false: profit in the quote" },
     "contract": { "$ref": "contract.schema.json" },
@@ -21,8 +21,12 @@
     "sizingMode": { "enum": ["cost", "size", "coin"], "description": "cost: amounts in the quote currency; size: in the base coin (contracts on a coin-margined contract); coin: in the settled coin on a coin-margined (DIV) contract, each order's contracts worked out at its own price and rounded down (decision 0045 amendment 3 d7); on any other contract coin is the same as size.", "default": "cost" },
     "entryAmount": { "$ref": "#/$defs/decimal", "description": "Required, above 0; no default." },
     "avgCount": { "type": "integer", "minimum": 0, "maximum": 100, "description": "Averaging orders; 100 is Hyperliquid's cap (max_levels_hard).", "default": 11 },
-    "averaging": { "enum": ["one", "all"], "description": "one: every level a stop-limit triggered at the previous level, one resting at a time (goodcryptoX); all: every level a resting limit at once.", "default": "one" },
-    "postOnly": { "type": "boolean", "description": "Averaging limits post-only; a level the market runs through fails with the averaging-error notification (RULINGS 132); Fix failed restores it.", "default": false },
+    "averaging": { "enum": ["one", "all"], "description": "one: one level at a time, each as averagingOrderType says (limit by default); the next is placed after the previous one ends and, with the protection on, after its interval. all: On an Orderbook pair each All at once level rests as a limit order as soon as the exchange accepts it at that distance, and a level too far from the price waits until it is in range. On a direct Solana pair each level is a price trigger that swaps when the price reaches it, never an order resting on the Orderbook.", "default": "one" },
+    "averagingOrderType": { "enum": ["limit", "trailing"], "default": "limit", "description": "One-at-a-time averaging. A trail activates at its level and places on a rebound." },
+    "averagingTrailingDistancePct": { "$ref": "#/$defs/decimal", "description": "Positive percent rebound from the best price since activation." },
+    "averagingProtection": { "type": "boolean", "default": false, "description": "Wait after completion, a definitive error or a skip. The next gap uses the execution price or the market at the decision." },
+    "averagingMinIntervalMs": { "type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "Minimum interval in ms before the next level. Default 1800000 (30 minutes) with protection." },
+    "postOnly": { "type": "boolean", "description": "Averaging limits post-only. A post-only level that would fill at once is skipped on the scheduled path. A run of failed levels sends one notification; Retry or Fix failed ends that run, so a later failure notifies again.", "default": false },
     "level1Amount": { "$ref": "#/$defs/decimal", "description": "Level 1's amount, sent as given. The panel form's Auto sends entryAmount × sizeCostMultiplier (MH 630; goodcryptoX's DEX Auto sent the entry's own amount); its Manual row starts there and follows until typed." },
     "level1PricePct": { "$ref": "#/$defs/pct99", "description": "Entry to averaging level 1; no multiplier. 0.01 to 99 (§2 row 13). The panel form's Auto sends avgPriceStepPct (C B2, MH 630); its Manual row starts there and follows until typed (MH 628 (a))." },
     "sizeCostMultiplier": { "$ref": "#/$defs/mult10", "description": "From level 2, each amount is the previous one times this. 0.01 to 10 (§2 row 14).", "default": "2" },
@@ -123,6 +127,14 @@
     }
   },
   "allOf": [
+    {
+      "if": { "required": ["averagingOrderType"], "properties": { "averagingOrderType": { "const": "trailing" } } },
+      "then": { "required": ["averagingTrailingDistancePct"] }
+    },
+    {
+      "if": { "required": ["averaging"], "properties": { "averaging": { "const": "all" } } },
+      "then": { "properties": { "averagingProtection": { "const": false }, "averagingOrderType": { "const": "limit" } } }
+    },
     {
       "if": {
         "required": [

@@ -2,9 +2,819 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/solana-tools-api.schema.json",
   "title": "Solana wallet tools",
-  "description": "Set or check the API keys for your Solana providers. Saved keys stay private.",
-  "$ref": "#/$defs/providerSave",
+  "description": "Reclaim SOL and manage Solana provider keys. Saved keys stay private.",
+  "oneOf": [{"$ref": "#/$defs/providerSave"}, {"$ref": "#/$defs/cleanupRequest"}],
   "$defs": {
+    "cleanupRefusal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code"],
+      "properties": {
+        "code": { "enum": ["read-failed", "overlap", "partial-unavailable", "too-large", "over-line", "no-price", "review-again"] }
+      }
+    },
+    "cleanupRequest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceId",
+            "action"
+          ],
+          "properties": {
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "action": {
+              "const": "scan"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceId",
+            "action",
+            "requestId",
+            "selection"
+          ],
+          "properties": {
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "action": {
+              "const": "review"
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "selection": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "atoms": {
+                    "type": "string",
+                    "pattern": "^[0-9]+$"
+                  },
+                  "close": {
+                    "type": "boolean"
+                  },
+                  "action": {
+                    "enum": [
+                      "burnClose",
+                      "excess"
+                    ]
+                  }
+                }
+              }
+            },
+            "checked": {
+              "const": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceId",
+            "action",
+            "requestId",
+            "token"
+          ],
+          "properties": {
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "action": {
+              "const": "confirm"
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "token": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sendAnyway": {
+              "type": "boolean",
+              "description": "Legacy field. Has no effect."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceId",
+            "action",
+            "requestId"
+          ],
+          "properties": {
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "action": {
+              "const": "status"
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceId",
+            "action",
+            "requestId",
+            "token"
+          ],
+          "properties": {
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "action": {
+              "const": "confirmStatus",
+              "description": "Follow this exact confirmation. An absent response retires its review token before returning."
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "token": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceId",
+            "action",
+            "requestId"
+          ],
+          "properties": {
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "action": {
+              "const": "reviewStatus",
+              "description": "Read the progress or result of a previously started review by request ID."
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceId",
+            "action",
+            "requestId"
+          ],
+          "properties": {
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "action": {
+              "const": "seen"
+            },
+            "requestId": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceId",
+            "action",
+            "mint"
+          ],
+          "properties": {
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "action": {
+              "const": "checkBurn"
+            },
+            "mint": {
+              "type": "string",
+              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+            }
+          }
+        }
+      ]
+    },
+    "account": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "address",
+        "owner",
+        "mint",
+        "program",
+        "decimals",
+        "atoms",
+        "withheldAtoms",
+        "rentLamports",
+        "eligible"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "program": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "atoms": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "withheldAtoms": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "rentLamports": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "eligible": {
+          "type": "boolean"
+        },
+        "uses": {
+          "type": "array",
+          "description": "Generic blockers. Inventory does not include source or bot identifiers.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1
+        },
+        "isNative": {
+          "type": "boolean"
+        },
+        "closeAuthority": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "space": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "mintExtensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "nonFungible": { "const": true },
+        "burnable": {
+          "type": "boolean"
+        },
+        "excessLamports": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "decoder",
+        "entitlement",
+        "owner",
+        "recipient",
+        "mint",
+        "atoms",
+        "decimals"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decoder": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entitlement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recipient": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "atoms": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "recipientAccount": {
+          "type": "string",
+          "description": "Optional exact token recipient; absent on older claim decoders."
+        },
+        "setupLamports": {
+          "type": "string",
+          "pattern": "^[0-9]+$",
+          "description": "Optional reviewed recipient-account rent; absent defaults to 0."
+        }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageId",
+        "id",
+        "kind",
+        "address",
+        "mint",
+        "program",
+        "decimals",
+        "atoms",
+        "rentLamports",
+        "recipient"
+      ],
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "burn",
+            "close",
+            "claim",
+            "burnClose",
+            "excess"
+          ]
+        },
+        "address": {
+          "type": "string"
+        },
+        "mint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "program": {
+          "type": "string"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "atoms": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "beforeAtoms": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "rentLamports": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "recipient": {
+          "type": "string",
+          "minLength": 1
+        },
+        "claim": {
+          "$ref": "#/$defs/claim"
+        },
+        "networkLamports": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "withheldAtoms": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "excessLamports": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId",
+        "token",
+        "wallet",
+        "at",
+        "actions",
+        "networkLamports"
+      ],
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gas": {
+          "$ref": "#/$defs/outcome/properties/gas"
+        },
+        "token": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        },
+        "networkLamports": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "accountCreationLamports": {
+          "type": "string",
+          "pattern": "^[0-9]+$",
+          "description": "Optional recipient setup rent, separate from networkLamports; absent defaults to 0."
+        }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageId",
+        "kind",
+        "id",
+        "status"
+      ],
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "burn",
+            "close",
+            "claim",
+            "burnClose",
+            "excess"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "checking",
+            "landed",
+            "failed",
+            "changed",
+            "expired"
+          ]
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "receipt": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "networkLamports"
+          ],
+          "properties": {
+            "networkLamports": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "rentLamports": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "payout": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "atoms",
+                "mint",
+                "decimals",
+                "native"
+              ],
+              "properties": {
+                "atoms": {
+                  "type": "string",
+                  "pattern": "^[0-9]+$"
+                },
+                "mint": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "decimals": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "native": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "results"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "results",
+            "changed",
+            "sol-required"
+          ]
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/result"
+          }
+        },
+        "gas": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceId",
+            "coin"
+          ],
+          "properties": {
+            "sourceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "coin": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wallet",
+        "at",
+        "accounts",
+        "claims",
+        "unsupported"
+      ],
+      "properties": {
+        "wallet": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "accounts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/account"
+          }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/claim"
+          }
+        },
+        "unsupported": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "requests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "review",
+              "outcome"
+            ],
+            "properties": {
+              "review": {
+                "$ref": "#/$defs/readReview"
+              },
+              "outcome": {
+                "$ref": "#/$defs/outcome"
+              },
+              "unseen": {
+                "const": true
+              }
+            }
+          }
+        },
+        "rewardReadFailed": {
+          "type": "boolean",
+          "description": "True when the reward lookup failed; inventory and recorded outcomes remain usable. Absent means the lookup succeeded. Claims require a fresh successful read."
+        },
+        "burnCandidates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "cleanupResponse": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/snapshot"
+        },
+        {
+          "$ref": "#/$defs/review"
+        },
+        {
+          "$ref": "#/$defs/outcome"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "evidence"
+          ],
+          "properties": {
+            "evidence": {
+              "enum": [
+                "under",
+                "over",
+                "none"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "seen"
+          ],
+          "properties": {
+            "seen": {
+              "const": true
+            }
+          }
+        }
+      ]
+    },
+    "readReview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requestId",
+        "wallet",
+        "at",
+        "actions",
+        "networkLamports"
+      ],
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wallet": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/action"
+          }
+        },
+        "networkLamports": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "accountCreationLamports": {
+          "type": "string",
+          "pattern": "^[0-9]+$",
+          "description": "Optional recipient setup rent, separate from networkLamports; absent defaults to 0."
+        }
+      }
+    },
+    "cleanupRead": {
+      "$ref": "#/$defs/snapshot"
+    }
+  ,
     "incidentCursor": {"oneOf": [{"type": "string", "maxLength": 192, "pattern": "^[A-Za-z0-9_-]+$"}, {"type": "null"}]},
     "incidentAction": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["kind", "target"], "properties": {"kind": {"const": "add"}, "target": {"enum": ["helius", "alchemy", "jupiter", "titan", "coingecko", "jupiter-second", "titan-second"]}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "target", "what"], "properties": {"kind": {"const": "fix"}, "target": {"enum": ["helius", "alchemy", "jupiter", "coingecko"]}, "what": {"enum": ["key"]}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "target", "what"], "properties": {"kind": {"const": "fix"}, "target": {"enum": ["titan"]}, "what": {"enum": ["key", "plan", "turn-on"]}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "target", "what"], "properties": {"kind": {"const": "fix"}, "target": {"enum": ["custom-rpc"]}, "what": {"enum": ["address"]}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "target"], "properties": {"kind": {"const": "upgrade"}, "target": {"enum": ["jupiter", "titan", "coingecko"]}}}, {"type": "object", "additionalProperties": false, "required": ["kind", "target"], "properties": {"kind": {"const": "wait"}, "target": {"enum": ["helius", "alchemy", "custom-rpc", "jupiter", "titan", "coingecko", "geckoterminal"]}}}]},
     "nextStep": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["cause", "action"], "properties": {"cause": {"enum": ["p-busy", "p-silent", "p-limit", "p-reserve", "p-paced", "p-unknown", "o1", "o2", "o3", "v2-key", "v2-address", "setup-prices", "setup-orders", "order-wait", "wallet-public-limit", "chart-public-limit", "chart-keyed-limit", "rpc-trade-limit"]}, "action": {"$ref": "#/$defs/incidentAction"}, "provider": {"enum": ["jupiter", "helius", "alchemy", "custom-rpc", "public-rpc", "geckoterminal", "coingecko", "titan"]}}}, {"type": "null"}]},

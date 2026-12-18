@@ -2,7 +2,7 @@
 
 Your own program reads and trades on the exchanges you connect through goodcryptoX's API, which its OpenAPI document describes. A program uses the same keys, permissions and limits as an AI agent ([Keys and limits](README.md#keys-and-limits)).
 
-`POST /api/v1/accounts/{id}/check` (MCP `check_api_key`) reads a Binance, Bybit or Bybit EU account's API key permissions again, as **Check again** does on its card.
+`POST /api/v1/accounts/{id}/check` (MCP `check_api_key`) reads a Binance, Binance.US, Coinbase, Bybit or Bybit EU account's API key permissions again, as **Check again** does on its card. Binance.US supports spot orders and the DCA and Grid bots through the API and MCP. Use `venue: "binance-us"` and instrument IDs of the form `binance-us:spot:<SYMBOL>`.
 
 Each figure comes in its trade's own currency: prices and values in the market's quote, a PnL in the asset its row names, credits and `GET /api/v1/portfolio` in USD, a key's limits in the currency they were set in. `GET /api/v1/rates` answers your base currency and its rate per 1 USD, to show a figure as goodcryptoX does.
 
@@ -41,6 +41,7 @@ The OpenAPI document is at `$GCX_URL/api/v1/openapi.json`. A program requests th
 
 </details>
 
+Coinbase account read state and retained timestamps: see [Coinbase read state](../reference/runtime/api.md#coinbase-read-state).
 
 Demo accounts and the Bybit developer view, including read-only-key Send examples and recovery, are for people signed in to the panel. Access keys and MCP cannot use `demoBybitView` or `demo=1`.
 
@@ -94,7 +95,7 @@ With the account's leverage not read yet, a perpetual's order is sent and the ex
 
 An order sized in the quote currency (`"sizeUnit": "quote"`, or `"coin"` on a coin-margined contract) stays that amount: its coins are worked out again at each send, at the price it is sent at (a limit at its price, after every change of price; a stop when it triggers), and the order's row shows the amount as `cost` and `sizeUnit` beside `size`, the coins it is sized at now. A value at or above the exchange's minimum is rounded up one size step where rounding down would fall under the minimum, so `size` on the row can be worth up to one step more than the value sent. A size above zero that would send nothing (under one size step, after that rounding) is placed as one step of the coin, and the answer then says so: `{"id": "o1", "size": "0.001", "sizeUnit": "base"}`; zero is refused. To change it, `POST /api/v1/orders/{id}/modify` (MCP `modify_order`) takes `changes.sizeUnit` with `size`: `{"size": "150", "sizeUnit": "quote"}` makes it 150, `{"price": "2900"}` keeps the amount at the new price, and `size` alone is coins.
 
-A Solana market swap can carry the quote you were shown, `ammExpected` and `ammExpectedInput` (the preview's `amm.output.amount` and `amm.input.amount`). If the swap built when it arrives gives a rate more than 1% worse, nothing is placed: the answer is 422 `amm.priceChanged` with the new `ammExpected` and `ammExpectedInput`. Place it again with a new `requestId`: with those figures to accept them (MCP `place_order` takes the same fields), or without them to send it anyway under Max slippage. When the wallet must buy SOL first (the preview says `solanaGas.code: "top-up-first"`), placing a market swap buys only the SOL and places nothing else: the answer is 422 `{rejected: "amm.solFirst", text, topUp}`, where `topUp` is the id of the SOL top-up order. After the purchase fills, get a fresh preview before placing the swap with a new `requestId`. If the purchase was refused or the answer was 422 `amm.error.sol`, read the result and refresh the preview before deciding whether to try a new purchase. To buy only the SOL, add `ammTopUpOnly: true` (the panel's Buy SOL): the answer is the same `amm.solFirst`. When no SOL is bought now, the answer is 422 `{rejected: "amm.solReady", text: ""}`: no SOL was bought and no swap was placed. The wallet may have SOL by then, or automatic purchases may be off with no coin to buy SOL with. Refresh the preview before deciding whether to swap. A limit, a stop, a delayed swap or an order on another exchange with it is refused the same way.
+A Solana market swap can carry the quote you were shown, `ammExpected` and `ammExpectedInput` (the preview's `amm.output.amount` and `amm.input.amount`). If the swap built when it arrives gives a rate more than 1% worse, nothing is placed: the answer is 422 `amm.priceChanged` with the new `ammExpected` and `ammExpectedInput`. Place it again with a new `requestId`: with those figures to accept them (MCP `place_order` takes the same fields), or without them to send it anyway under Max slippage. When the wallet must buy SOL first (the preview says `solanaGas.code: "top-up-first"`), placing a market swap buys only the SOL and places nothing else: the answer is 422 `{rejected: "amm.solFirst", text, topUp}`, where `topUp` is the id of the SOL top-up order. After the purchase fills, get a fresh preview before placing the swap with a new `requestId`. If the purchase was refused or the answer was 422 `amm.error.sol`, read the result and refresh the preview before deciding whether to try a new purchase. To buy only the SOL, add `ammTopUpOnly: true` (the panel's Buy SOL): the answer is the same `amm.solFirst`. You may also pass `ammTopUpCoin` (the preview's `solanaGas.topUp.coin` mint) to bind the top-up to that payment coin; if it cannot pay while the wallet is short of SOL, the press is refused (`amm.error.sol`) instead of switching to another coin. When no SOL is bought now, the answer is 422 `{rejected: "amm.solReady", text: ""}`: no SOL was bought and no swap was placed. The wallet may have SOL by then, or automatic purchases may be off with no coin to buy SOL with. Refresh the preview before deciding whether to swap. A limit, a stop, a delayed swap or an order on another exchange with it is refused the same way.
 
 An order under the exchange's minimum order value is sent as you send it (the preview warns with `trade.msgMinNotional`); the exchange's answer is the answer. Bots do the same: a DCA bot's entry and averaging orders and a Grid's levels under the minimum are sent, and one the exchange refuses is the bot's failed order (a DCA level `failed`, a Grid's `failed` count), sent again by Retry or Fix failed. A bot preview's receipt row marks such an order `under`; `sent` false is only an order too small to send at all. A Grid row with `sendAll` places every level; one without it (launched by an earlier version) holds the levels under the minimum.
 
@@ -118,7 +119,7 @@ Get a ticket with `GET /api/v1/requests/ticket` (MCP `press_ticket`). Send it as
 
 A Close can carry the position you saw, `expect: {side, size, episode}`, with `episode` the position row's own `episode`. A position that is flat, on the other side or opened again since is then not closed (422 `close.changed`), nor is one whose row or whose `expect` names no episode, and at most `size` is closed. A Close sent with a `ticket` must carry `expect`; without a ticket and without `expect` it closes the whole position, as before.
 
-`POST /api/v1/margin` adds (a positive `amount`) or removes (a negative one) isolated margin on a position on Hyperliquid, Binance and Bybit, in its margin coin (MCP `change_margin`). Send `target` in place of `amount` to name the margin you want: goodcryptoX reads the position's margin for that write and moves the difference, so it ends at `target` even if the margin moved since you last read it (target 150, read 118: 32 is added). Already at `target`, it answers accepted and sends nothing; a margin it cannot read is refused with `trade.msgPositionNotReady` and nothing is sent. Bybit EU supports spot only. A Trade key does it on the accounts and markets its limits name, as it sets leverage: a key with no limits, or one for another account or market, gets 422 `key.*` and nothing is sent.
+`POST /api/v1/margin` adds (a positive `amount`) or removes (a negative one) isolated margin on a position on Hyperliquid, Binance and Bybit, in its margin coin (MCP `change_margin`). Send `target` in place of `amount` to name the margin you want: goodcryptoX reads the position's margin for that write and moves the difference, so it ends at `target` even if the margin moved since you last read it (target 150, read 118: 32 is added). Already at `target`, it answers accepted and sends nothing; a margin it cannot read is refused with `trade.msgPositionNotReady` and nothing is sent. Binance.US and Bybit EU support spot only. Coinbase leverage and margin are read-only across all three families. A Trade key does it on the accounts and markets its limits name, as it sets leverage: a key with no limits, or one for another account or market, gets 422 `key.*` and nothing is sent.
 
 A position row can carry `marginFloor`, the advisory minimum total in `pnlAsset`. A recognized refusal to reduce margin below the position's requirement replies with `marginCause: "position-margin"` and includes `marginFloor` and `coin` when the minimum is available. Both the API and MCP return the exchange's answer.
 
@@ -153,7 +154,7 @@ Some routes change something only you decide: a key that calls them gets 403 wit
 
 A coin's **Collateral** switch is only yours too: `POST /api/v1/accounts/{id}/collateral` answers a key 403 and has no MCP tool. A program reads the setting in the `balances` topic (`perCoinCollateral`: the wallet, and for each coin `accepted`, `selected` and `fixed`; null is unknown, never Off), or reads one coin from the exchange now with `GET /api/v1/accounts/{id}/collateral?coin=BTC` (MCP `collateral`, `{coin, accepted, selected}`; 503 when the read failed or took over ten seconds). Confirmed futures position modes are read with `GET /api/v1/accounts/{id}/position-mode` (MCP `position_mode`, optional `refresh=true`), and local positive TradFi/stock agreement receipts with `GET /api/v1/accounts/{id}/agreements` (MCP `account_agreements`); changing modes or accepting agreements stays person-only.
 
-Account removal is person-only: `POST /api/v1/accounts/{sourceId}/remove` serves Binance, Bybit and Bybit EU too; no account-removal MCP tool is exposed.
+Account add and removal are person-only. The add routes `POST /api/v1/accounts/binance` and `POST /api/v1/accounts/binance/public-key` take an optional `entity` field with `"binance"` as default and `"binance-us"` for Binance.US. `POST /api/v1/accounts/{sourceId}/remove` serves Binance, Binance.US, Coinbase, Bybit and Bybit EU too. `POST /api/v1/accounts/coinbase` adds or replaces a verified Coinbase portfolio; secret entry stays with the person. Only the API exposes account removal.
 
 Settings › Alerts sets the alerts every new DCA bot starts with. `settings` reads `notifyBotDefaults` (Stops, TP/SL, fills and starting level); it governs DCA only. Grid keeps its separate defaults. Both bots’ own settings, inventory, profit and permitted commands remain available through `bot`, `create_bot`, `preview_bot` and `bot_command` and the corresponding `/api/v1/bots` routes.
 
@@ -267,6 +268,65 @@ A grid row's `total` is null while the grid holds a position the app has no pric
 
 A bot still stopping or launching five minutes after it began, not waiting for anything you set, carries an item with cause `stuck-stopping`, `stuck-launching` or `stuck-entry` (a DCA's entry not filled); `GET /api/v1/bots/{id}` and the Dashboard's attention rows serve it, and it leaves when the bot leaves that state.
 
+## DCA trailing averaging orders and pump-and-dump protection
+
+Use `averaging: "one"` with `averagingOrderType: "trailing"` and `averagingTrailingDistancePct` to activate at each averaging level and follow the price until it rebounds by that distance. For a buy, a low of 90 and distance 1% trigger at 90.90. `averagingProtection` enables pump-and-dump protection: `averagingMinIntervalMs` (default 1800000) is the minimum wait between levels. A pending order, including a partial fill, keeps the slot until it ends. A completed execution starts the next wait and supplies its price; a definitive error or deliberate skip starts it from the decision-time market price. Read `planned[].averagingOutcome` in bot details for the outcome of each level.
+
+For creation, send this body to `POST /api/v1/bots` or MCP `create_bot`, replacing the account and market with the IDs you read. `preview_bot` takes the same body without `requestId`; `propose_bot` wraps it as its command. All amounts stay decimal strings:
+
+```json
+{
+  "requestId": "new-bot-request-id",
+  "sourceId": "YOUR-ACCOUNT-ID",
+  "instrumentId": "ETH",
+  "settings": {
+    "entryCondition": "manual",
+    "entrySide": "buy",
+    "entryOrderType": "market",
+    "sizingMode": "cost",
+    "entryAmount": "100",
+    "avgCount": 2,
+    "averaging": "one",
+    "averagingOrderType": "trailing",
+    "averagingTrailingDistancePct": "1",
+    "averagingProtection": true,
+    "averagingMinIntervalMs": 1800000,
+    "level1Amount": "100",
+    "level1PricePct": "2",
+    "sizeCostMultiplier": "1",
+    "avgPriceStepPct": "2",
+    "priceStepMultiplier": "1",
+    "tpEnabled": true,
+    "tpType": "limit",
+    "tpPct": "3",
+    "tpFixedFromEntry": false,
+    "slEnabled": true,
+    "slPct": "10",
+    "repeatOnTp": false,
+    "repeatOnSl": false,
+    "cooldownMs": 0,
+    "closeOnStop": true,
+    "wholePosition": false
+  }
+}
+```
+
+To modify a bot this key created, send `POST /api/v1/bots/BOT-ID/command` (MCP `bot_command`):
+
+```json
+{"requestId":"new-unique-request-id","kind":"modify","fields":{"averagingProtection":true,"averagingMinIntervalMs":1800000,"averagingOrderType":"trailing","averagingTrailingDistancePct":"1"}}
+```
+
+`averagingProtection` and `averagingMinIntervalMs` apply immediately. With a cycle open, `averagingOrderType` and `averagingTrailingDistancePct` apply from the next cycle. All-at-once averaging uses limit orders and no protection.
+
+## Loyalty program
+
+`GET /api/v1/loyalty` (MCP `loyalty`) reads the [Loyalty program](../loyalty-program.md). `points` count eligible `cex` and `perpDex` USD at 1× and `ammDex` at 10×. `volume` and `volumes: {cex, perpDex, ammDex}` are unweighted USD decimal strings; older servers may omit them. `ready` is false while earlier paid trades or swaps are being counted. `level` is 0–7. `code` is the server referral discount; `effectiveCode` is the referral or partner discount used for pricing (fallback to `code` on older runtimes).
+
+`nft.state` is `none`, `linked` or `ended`; an ended link includes `ended` (`moved`, `replaced`, `sold`) and `endedAt`. A key sees the wallet shortened. `id` is this installation's goodcryptoX ID. `spent` separates verified monthly `credits`, `solana` and optional `hyperliquid` fees (absent Hyperliquid means zero). With `enforcement: "enforced"`, credits stop at the month's verified USD 1,000, and Hyperliquid/Solana fees stop by this installation's own count; a fee already signed can settle after. A 404 means the program is unavailable.
+
+`POST /api/v1/loyalty/link` is person-only: `{wallet, issuedAt, signature}` proves the wallet with an EIP-191 signature. For old-app custody, the original depositor wallet can self-claim; the server resolves its claim before linking. A 409 means a newer link superseded this request or the NFT moved between installations within 48 hours (`retryAt`). `GET /api/v1/credits` (`credits`) serves the effective `rate` after referral or partner, loyalty level and Ultimate NFT discounts. CEX Volume left and its `low`/`out` flags use that rate.
+
 ## Paying credits with $GOOD
 
 Use `POST /api/v1/credits/pay/holdings` for the public coins held by a payer across the requested networks, or `POST /api/v1/credits/pay/balance` with `chain`, `payer`, `token` and `decimals` to check the selected Solana or Tron coin. `balance: null` means the amount is unknown. The person confirms approval and payment in their wallet. [Payment and balance endpoints](../reference/runtime/api.md#endpoints)
@@ -296,6 +356,8 @@ For a person or an all-account key, `GET /api/v1/credits` and MCP `credits` retu
 ## Trading volume
 
 Use `GET /api/v1/trading-volume?before=YYYY-MM-DD` with read permission, or ask the MCP tool `trading_volume`. It shows how much you traded in USD, how many trades filled, what you paid in fees, and your closed P&L, by account, market and who placed the order, since you connected each account to goodcryptoX. See the [response schema](../reference/schemas/trading-volume.schema.json).
+
+For Coinbase, an adjustment warning means goodcryptoX does not apply the adjustment automatically. A warning about trades not shown means those trades are missing from its records.
 
 `totals` covers all the trades we kept. `days` shows the latest 31 UTC days that have trades, newest first. To get the next page, pass `next` as `before`; that day is excluded from the next page. Amounts are decimal strings in USD. Funding, transfers and orders that have not filled do not count. Spot closed P&L does not enter these totals. Exchange fees and goodcryptoX fees are separate; a rebate is negative.
 
@@ -359,6 +421,19 @@ The profit percent weights your own money by the time it was in the account. Mon
 
 Read position figures through the `positions` topic (`snapshot` in MCP). `GET /api/v1/accounts/YOUR-ACCOUNT-ID/fee-rates?instrumentId=ETH` (MCP `fee_rates`) reads the account's maker and taker fee rates on a market, and `GET /api/v1/notes` (MCP `notes`) your notes on orders and positions. `GET /api/v1/funding?sourceId=YOUR-ACCOUNT-ID&instrumentId=ETH` (both required) and the read-only MCP `funding` tool return signed payments and each bot's share. Optional `id` identifies the venue receipt; `asset` is the venue-stated coin of the legacy `usdc` amount. Never assume that amount is USDC. Binance hedge-mode receipts stay with the account because the venue supplies no side. Compatibility: older rows omit `id` and `asset`; all existing fields retain their meaning.
 
+## Coinbase market families
+
+Use `coinbase:spot:*`, `coinbase:cfm:*` (US and European futures) and `coinbase:gateway-perp:*` (Global Derivatives perpetuals) with the same Manual, DCA and Grid tools. Stops and trailing stops are held only in goodcryptoX across all three families; it must stay running and authorized. Read `instruments` with `sourceId`: `accountProducts` gives confirmed view-only status, aliases, portfolio currency and holdings. Linear `MULT` sizing is contracts × multiplier in the underlying coin; inverse contracts use their face value. `feeDisplay.fixedNative` is a per-contract amount in its named asset, in addition to fractional maker/taker fees. `fee_rates` may return `complete: false`; actual fill fees remain authoritative. Coinbase trades pay goodcryptoX's fee through credits.
+
+## Native futures
+
+Coinbase Global Derivatives perpetuals use the same order, DCA and Grid tools. Read `instruments` with `sourceId`; sizes are contracts and `contract` gives the multiplier and settlement coin. `snapshot` retains native fees and incomplete funding coverage. Refresh reads existing orders without placing another copy. Leverage and margin settings are read-only.
+
+Use the existing Manual order, DCA and Grid tools for Coinbase futures. `instruments` returns the native contract specification, underlying coin and multiplier, dated expiry, margin rates by side and window, reported session and `feeDisplay`. Its `fixedNative` field is money per contract in the stated asset; maker and taker rates are fractions. This is a display schedule. Use the exchange's actual fee for a fill.
+
+Read `balances` and `positions` with `snapshot`. US and European futures facts retain their scope, allocation, margin window and end time, amounts, read states and observation times for individual values. `fundingPayments: unavailable` and `settlementProfit: unavailable` mean the sources do not provide those records. Account funding PnL is not a bot payment. Dated positions report funding as not applicable. Unknown or stale data does not prove a flat position or a zero balance.
+
+An exact-size opposing Manual order that executes at market uses `close-position`. Partial opposing orders and ordinary limits keep ordinary admission. Explicit bot/API limit exits retain exit admission without a reduce-only guarantee. `execution.warning` identifies a close of the current position or an unguarded exit. A close requests an explicit native size; it can fill fewer contracts or close a reversed position. Preserve the requested side separately from `executionSides`, and retain unknown direction, `profitIncomplete` and allocation facts. A check warns; the action stays offered. Use the existing tools and connection flow.
 ## Recorded wallet results
 
 The existing `GET /api/v1/portfolio` and MCP `portfolio` read include active supported wallets, even while their signer is locked. A wallet's **Include in portfolio** choice governs holdings and realised results together. Separate account records count separately. A key's account limits apply before aggregating assets, period bases, exclusions and PnL; demo data is excluded.
@@ -427,6 +502,7 @@ Read retained provider incidents with `GET /api/v1/solana/providers/incidents` o
 | Swap and settings | existing preview/place/modify/cancel routes → `preview_order`, `place_order`, `modify_order`, `cancel_order`; settings/dex reads → `settings`, `dex_settings` | amm, ammState, solanaGas, settings and explicit warning consents; refusal JSON is retained in the MCP error response |
 | Order results | `GET /history`, `/orders/:id`, `POST /orders/:id/refresh` → `history`, `order`, `refresh_order` | checked, signature, native costs, feeWaived, payer/provider, requestedBroadcast and feeReceipt; Refresh requests no new trade |
 | Recorded costs | `GET /trading-volume` → `trading_volume` | nativeCosts components keep amount, mint/program, payer, recorded quoteValue/USD and missing-valuation coverage; older missing evidence stays unknown |
+| Loyalty program | `GET /loyalty` → `loyalty`; person-only `POST /loyalty/link` | Level, weighted points, unweighted volume, effectiveCode, NFT state and monthly fees; see [Loyalty program](#loyalty-program) |
 | Credits/referrals/reports | `GET /credits`, `/referral`, `/referral/codes`, `/referral/earnings`, `/referral/destination`, `/referral/payout`, `/partner/figures`, `/cases`, `/cases/:id` → `credits`, `referral`, `referral_codes`, `referral_earnings`, `referral_destination`, `referral_payout`, `partner_figures`, `cases`, `case` | Solana fee exemption, `solanaFee` (the percent a Solana swap pays under this installation's code), native fee receipts and earnings independent of USD payout, unresolved attribution; solana-reports pending count/oldest time. Sending remains person-only |
 
 ### Solana fee receipts and payer facts

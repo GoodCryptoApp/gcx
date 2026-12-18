@@ -173,3 +173,7 @@ Point at an order's status for its reason, then open the details for fills and a
 A dot beside a price marks your resting orders at that price. Point at it for their count and combined remaining size, in the book's selected unit. A partially filled Limit order keeps its dot for the part still resting. Stops waiting for a trigger do not have a dot because they are not resting in the book.
 
 When prices are grouped, one dot can represent several orders in that price group. Orders beyond the displayed depth have no visible row, so the absence of a dot does not prove you have no order there. Check Open orders for the full list.
+
+## Closing a position
+
+Choose **Close** on a position, or **Close position** on a bot, and confirm. Once the position is flat, the confirmation message includes the booked realized PnL of this close and its currency, such as **Position closed · +12.40 USDT**. Earlier partial closes are excluded. If this close’s complete result is unavailable, the message says **Position closed**.

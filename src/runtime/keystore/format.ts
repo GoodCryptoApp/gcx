@@ -25,11 +25,14 @@
  * streams (0037 §3 d3). A build before B0 opens neither.
  */
 import { argon2, createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { rmSync } from "node:fs";
+import { createReadStream, createWriteStream, rmSync } from "node:fs";
+import { open, rm } from "node:fs/promises";
+import { pipeline } from "node:stream/promises";
 import { join } from "node:path";
 
 export const KEYSTORE_FILE = "keystore.enc";
 /** The second file (0008 amendment 4): a key venue's private keys. */
+export const COINBASE_FILE = "keystore.coinbase.enc";
 export const CEX_FILE = "keystore.cex.enc";
 /** Each key venue key's API key by its id in the key store, plain JSON, private, mode 600 (0037 §3 d3). */
 export const CEX_KEYS_FILE = "keystore.cex.keys.json";
@@ -48,10 +51,10 @@ export const OLD_MOVED_FILE = "keystore.moved";
  * key. Needs no unlock source, so the next start finishes what a cut export left (`resumeMoved`). Called only on a marked folder.
  */
 export function removeKeyFiles(dir: string): void {
-  for (const f of [KEYSTORE_FILE, ADDRESSES_FILE, CEX_FILE, CEX_KEYS_FILE]) rmSync(join(dir, f), { force: true });
+  for (const f of [KEYSTORE_FILE, ADDRESSES_FILE, CEX_FILE, CEX_KEYS_FILE, COINBASE_FILE]) rmSync(join(dir, f), { force: true });
 }
 
-export type KeystoreErrorCode = "unavailable" | "bad-secret" | "damaged" | "cex-unreadable" | "invalid-key" | "exists" | "unknown-source" | "no-rotation";
+export type KeystoreErrorCode = "unavailable" | "bad-secret" | "damaged" | "cex-unreadable" | "invalid-key" | "coinbase-unreadable" | "coinbase-newer" | "exists" | "unknown-source" | "no-rotation";
 /** Messages name the failure, never a secret, a key, or a tool's output. */
 export class KeystoreError extends Error {
   constructor(readonly code: KeystoreErrorCode, message: string) {
@@ -208,4 +211,28 @@ export function decodeCex(b: Buffer): Map<string, CexEntry> {
     at += 3 + len;
   }
   return out;
+}
+
+/** Disk-backed format-1 import. The private destination is never admitted before GCM final authenticates it. */
+export async function unsealToFile(file: string, secret: Buffer, destination: string): Promise<void> {
+  const input = await open(file, "r");
+  let key: Buffer | undefined;
+  try {
+    const size = (await input.stat()).size, envelope = Buffer.alloc(HEADER + TAG);
+    if (size < envelope.length) throw new KeystoreError("damaged", "not a key store file");
+    await input.read(envelope, 0, HEADER, 0);
+    await input.read(envelope, HEADER, TAG, size - TAG);
+    const { kdf, salt } = parse(envelope);
+    key = await derive(secret, salt, kdf);
+    const decipher = createDecipheriv("aes-256-gcm", key, envelope.subarray(28, 40)).setAAD(envelope.subarray(0, HEADER));
+    decipher.setAuthTag(envelope.subarray(HEADER));
+    try {
+      await pipeline(createReadStream(file, { fd: input.fd, autoClose: false, start: HEADER, end: size - TAG - 1 }), decipher,
+        createWriteStream(destination, { flags: "wx", mode: 0o600 }));
+    } catch (error) {
+      await rm(destination, { force: true });
+      if (error instanceof Error && error.message.includes("authenticate")) throw new KeystoreError("bad-secret", "wrong secret, or the file was changed");
+      throw error;
+    }
+  } finally { key?.fill(0); await input.close(); }
 }
