@@ -98,7 +98,7 @@
           "cap": { "type": "integer", "minimum": 0, "description": "rate-address: the allowance at that read (`nRequestsCap`: 10,000 plus 1 per USDC traded)." },
           "credential": { "const": "key", "description": "0052 wallet-refused: any venue API key, keyed by source and episode; absent on existing API-wallet rows. Cleared only when private streams recover." },
           "sourceId": { "type": "string", "minLength": 1, "description": "exit-rest and order (added with 0028 stream 3's judge): the order's account. account-start: the account." },
-          "venue": { "type": "string", "minLength": 1, "description": "account-start (added 2026-11-30): the account's venue id (hyperliquid, binance, bybit, bybit-eu, solana), so a page names the venue before the account's record has arrived." },
+          "venue": { "type": "string", "minLength": 1, "description": "account-start (added 2026-11-30) and maintenance (generalized 2026-12-19): the venue id (hyperliquid, coinbase, binance, binance-us, bybit, bybit-eu, solana). Absent on maintenance rows means hyperliquid." },
           "display": { "$ref": "instrument-display.schema.json" },
           "instrumentId": { "type": "string", "minLength": 1, "description": "exit-rest and order (added with 0028 stream 3's judge): the order's coin." },
           "contract": { "$ref": "contract.schema.json", "description": "exit-rest (added in 3.2.1, 0045 amendment 3): the market's contract facts; absent: left is a coin quantity." },
@@ -149,8 +149,23 @@
     },
     "maintenance": {
       "type": "object", "additionalProperties": false, "required": ["since"],
-      "properties": { "since": { "type": "integer", "description": "When gcx first read Hyperliquid's status naming special statuses, ms since the epoch on this computer's clock." } },
-      "description": "Added in E11 (0003 §2.12): present while Hyperliquid is in maintenance, as gcx's window holds it (0003 Amendment 3): from the first read of the flag until the end check after it clears passes (5 s after, then every 10 s). New orders and bots that add risk answer 503 with the sentence and an order of gcx's that would add risk waits; exits, Close and cancels are taken and wait: nothing is sent to Hyperliquid until it ends (ruling 11). Absent from older runtimes and outside a window."
+      "properties": {
+        "since": { "type": "integer", "description": "When gcx first read the venue's maintenance flag, ms since the epoch on this computer's clock." },
+        "venue": { "type": "string", "minLength": 1, "description": "Optional venue id; absent means hyperliquid." }
+      },
+      "description": "Added in E11 (0003 §2.12): present while Hyperliquid is in maintenance, as gcx's window holds it (0003 Amendment 3): from the first read of the flag until the end check after it clears passes (5 s after, then every 10 s). New orders and bots that add risk answer 503 with the sentence and an order of gcx's that would add risk waits; exits, Close and cancels are taken and wait: nothing is sent to the venue until it ends (ruling 11). Absent from older runtimes and outside a window."
+    },
+    "maintenances": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["venue", "since"],
+        "properties": {
+          "venue": { "type": "string", "minLength": 1, "description": "Venue id (hyperliquid, coinbase, binance, binance-us, bybit, bybit-eu, ...)." },
+          "since": { "type": "integer", "description": "When gcx first detected this venue's maintenance window, ms since the epoch." }
+        }
+      },
+      "description": "Per-venue active maintenance holds across all exchanges, oldest first. Present when any non-Hyperliquid venue is held in maintenance (and carries all active venues including Hyperliquid when multiple venues are in maintenance simultaneously)."
     },
     "diskFull": {
       "const": true,
