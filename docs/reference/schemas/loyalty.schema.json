@@ -52,14 +52,14 @@
   },
   "$defs": {
     "link": {
-      "description": "POST /api/v1/loyalty/link: the wallet that holds the Ultimate NFT, the time the panel made the link text and the wallet's EIP-191 signature of it",
+      "description": "POST /api/v1/loyalty/link: the wallet that holds the Ultimate NFT, the time the panel made the link text and the wallet's EIP-191, EIP-1271 or ERC-6492 signature of it",
       "type": "object",
       "additionalProperties": false,
       "required": ["wallet", "issuedAt", "signature"],
       "properties": {
         "wallet": { "type": "string", "pattern": "^0x[0-9a-f]{40}$" },
         "issuedAt": { "type": "integer", "minimum": 1 },
-        "signature": { "type": "string", "pattern": "^0x[0-9a-fA-F]{130}$" }
+        "signature": { "type": "string", "pattern": "^0x([0-9a-fA-F]{2}){65,2048}$" }
       }
     },
     "figure": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" }
