@@ -34204,6 +34204,101 @@
         }
       }
     },
+    "/api/v1/loyalty/check": {
+      "get": {
+        "operationId": "get_loyalty_check",
+        "summary": "Check on Ethereum mainnet whether a wallet (or its mapped old-app custody wallet) holds an Ultimate NFT before asking it to sign a link; a signed-in person's only",
+        "parameters": [
+          {
+            "name": "wallet",
+            "in": "query",
+            "required": true,
+            "description": "Ethereum wallet address (`0x` + 40 hex characters) to check for an Ultimate NFT (including old-app custody claims) on Ethereum mainnet.",
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{40}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ holds: boolean }`; 400 when `wallet` is invalid, 503 when Ethereum RPCs or our server are unreachable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "holds"
+                  ],
+                  "properties": {
+                    "holds": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request does not match its schema.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the access key is unknown or revoked; with `verify: true`, the panel's session has not confirmed it is you on this computer (the local passkey).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a person signed in to the panel can do this, never an access key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 20 requests in a second from this access key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ethereum RPCs or our server could not be reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "x-gcx-scope": "person"
+      }
+    },
     "/api/v1/loyalty/link": {
       "post": {
         "operationId": "post_loyalty_link",
