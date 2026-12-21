@@ -40842,8 +40842,11 @@
         "enum": [
           "amm.quoteUnconfirmed",
           "amm.impactUnavailable",
-          "amm.stoppedTry"
-        ]
+          "amm.stoppedTry",
+          "amm.prepareFailed",
+          "amm.priceRefused"
+        ],
+        "description": "amm.prepareFailed and amm.priceRefused added 2026-12-20 (order 16 E): a confirming quote no route could prepare; a quote at size that missed the level (before, amm.quoteUnconfirmed said both a level miss and a Price protection refusal; since, only the latter)."
       },
       "amm-conditional-entry.oneOf.2.properties.at": {
         "type": "integer",
@@ -40867,6 +40870,14 @@
             "type": "string",
             "pattern": "^[0-9]+$",
             "description": "The fixed output floor in atoms, bounded by the candidate transaction's verified minimum."
+          },
+          "route": {
+            "enum": [
+              "build",
+              "titan",
+              "managed"
+            ],
+            "description": "Added 2026-12-20 (order 16), optional: the route that answered (Jupiter's build, Titan, Jupiter's managed route). Absent: an older row, or a quote no route prepared."
           },
           "execution": {
             "type": "object",

@@ -348,7 +348,8 @@
             "invalid-params",
             "compute-units",
             "funds-unproved",
-            "auth-unproved"
+            "auth-unproved",
+            "signing-read-unreadable"
           ]
         },
         "stage": {
