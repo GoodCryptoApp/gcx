@@ -626,6 +626,7 @@
               }
             },
             "orderId": { "type": "string", "description": "Current averaging order when its row is available. Older runtimes omit it." },
+            "cameBack": { "$ref": "order-row.schema.json#/$defs/cameBack", "description": "Added 2026-12-22 (MH 2026-12-21, #6485): on a level drawn from the plan (orderless), the last of its orders the exchange refused for crossing and how many were (count); its row's log tells the last, then the wait for the price. Absent: none." },
             "orderless": { "const": true, "description": "Added 2026-12-05: an averaging level with no order the cycle's list shows (none made yet, or the bot cancelled it with nothing filled); the list draws the level from this plan. Absent (the default): the level's order is its row, and on older runtimes." }
           }
         } },

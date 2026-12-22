@@ -18,7 +18,7 @@ The Solana form checks the route after you finish entering an amount or change a
 
 ## Stops and trails on an AMM
 
-For a Solana wallet, a stop loss or a trailing exit that has triggered is sent at once, at the price quoted for its size. **Max slippage** limits only how far that swap may move from its quote; it never holds the exit back. A trailing order follows the best net price quoted at its size: a brief spike in the displayed price alone cannot move its trigger. The confirmed mark and trigger survive a restart.
+For a Solana wallet, a stop loss or a trailing exit that has triggered is sent at once, at the price quoted for its size. **Max slippage** limits only how far that swap may move from its quote; it never holds the exit back. If no quote can be had while the price stays past the stop, you're alerted after a minute, and after five minutes the stop fires anyway; a one-print spike can't fire it, because the price has to stay there. A trailing order follows the best net price quoted at its size: a brief spike in the displayed price alone cannot move its trigger. The confirmed mark and trigger survive a restart.
 
 Price protection uses the USD value given and received. Exactly the chosen protection passes; a greater loss waits. A stop-loss, whichever way it trades, and a Close go through at any price impact, while take-profits remain protected. Your on-chain slippage limit still applies.
 

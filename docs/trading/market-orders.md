@@ -13,7 +13,9 @@ Example: you buy 0.01 BTC with the best ask at 100,001; 0.005 is offered there a
 
 goodcryptoX reads the book for each market order separately; a slow read delays only that order, never your other orders, cancels or stops. The one exception: while Hyperliquid allows your account [one request every 10 seconds](rate-limits.md), each order reads the book in its own turn, so the orders after it wait for that read too.
 
-If the read fails, or the exchange does not answer within 10 seconds, the order is not sent: it ends refused with "cannot price a market order: the book could not be read" (goodcryptoX 2.0 said "Can't calculate market price"). goodcryptoX does not try again by itself; place it again when you choose. A stop whose market order is refused this way stays in your orders list as "The stop fired but its order could not be filled", and you are told, as for any stop the exchange refuses.
+If the read fails, or the exchange does not answer within 10 seconds, a new order is not sent: it ends refused with "cannot price a market order: the book could not be read" (goodcryptoX 2.0 said "Can't calculate market price"). goodcryptoX does not try again by itself; place it again when you choose.
+
+A stop, a take profit or a trailing exit that has fired, and any Close, is different: goodcryptoX reads the book again every 10 seconds until it answers, then sends the order. If that takes over a minute, you're told once: "Not placed yet, still trying" (for a Close you pressed yourself, in the app only, with no message). It stops when you cancel the order or the position is already closed. A Close also stops if the position it was closing was closed and a new one opened.
 
 ## Est / Max in the form
 

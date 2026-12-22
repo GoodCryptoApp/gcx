@@ -10,7 +10,7 @@ A failed order does not stop its bot. On a bot's failed order, **Retry** sends t
 
 ## Post only, but it would have filled at once <a href="#post-only" id="post-only"></a>
 
-The order would have traded at once instead of resting on the Orderbook. Send it again once the price has moved back, or without post only; on a DCA bot, turn off **Avg orders post only**.
+The order would have traded at once instead of resting on the Orderbook. Send it again once the price has moved back, or without post only. A DCA bot places its averaging order again by itself once the price is back.
 
 ## Not enough of the coin <a href="#funds" id="funds"></a>
 

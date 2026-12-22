@@ -2125,6 +2125,15 @@
         "assetsUnread": {
           "const": true
         },
+        "balanceState": {
+          "enum": [
+            "loading",
+            "unread",
+            "live",
+            "stale"
+          ],
+          "description": "Added (optional): the spot read's summary. loading while the first read is out, unread when no read has succeeded, then live or stale. Absent on older frames."
+        },
         "groups": {
           "type": "object",
           "additionalProperties": false,

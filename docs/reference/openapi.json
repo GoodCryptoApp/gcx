@@ -23806,7 +23806,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{accepted: true}`; 422 `done` when none is working, `triggering` while a stop-loss that triggered has its market order being sent; to a trading key 422 `key.order` for exits not of an order it placed."
+            "description": "`{accepted: true}`; 422 `done` when none is working, `triggering` while a stop-loss that triggered has its market order being sent (one never sent is cancelled); to a trading key 422 `key.order` for exits not of an order it placed."
           },
           "400": {
             "description": "The request does not match its schema, or TP/SL expiry is refused (MH480/484): Custom lies between the entry's expiry and one year after it (on a position or a filled order, within one year of acceptance); a duration cannot exceed one year. The house reason is in error (at runtime validation also as {rejected, text}). Omitted expiry defaults to one year for new API/MCP submissions, independently of panel Settings (MH481).",
@@ -62618,6 +62618,10 @@
                   "type": "string",
                   "description": "Current averaging order when its row is available. Older runtimes omit it."
                 },
+                "cameBack": {
+                  "$ref": "#/components/schemas/order-row.cameBack",
+                  "description": "Added 2026-12-22 (MH 2026-12-21, #6485): on a level drawn from the plan (orderless), the last of its orders the exchange refused for crossing and how many were (count); its row's log tells the last, then the wait for the price. Absent: none."
+                },
                 "orderless": {
                   "const": true,
                   "description": "Added 2026-12-05: an averaging level with no order the cycle's list shows (none made yet, or the bot cancelled it with nothing filled); the list draws the level from this plan. Absent (the default): the level's order is its row, and on older runtimes."
@@ -67954,6 +67958,14 @@
             "const": "gcx",
             "description": "Added 2026-10-16 (ruling 570): on a closed order whose `closeReason` is `rejected`, `reason` is goodcryptoX's own words, not the exchange's: it refused the order before signing it (an instrument it does not trade, a market order it could not price because the book could not be read) or could not sign it; the words start \"not sent: \". Also, since the same day (batch-533-578 finding 1), on an order in repair (`status` `unknown`) whose `reason` is such words: a stop that fired and could not be priced. Absent (the default, and on every older row): `reason` is the exchange's words. A reader that does not know it shows `reason` as before."
           },
+          "comesBack": {
+            "const": true,
+            "description": "Added 2026-12-22 (MH 2026-12-21, #6485): a DCA bot's post-only averaging order the exchange refused for crossing, whose level waited for the price and goes again by itself; the bot's list leaves it out and its level's row, then its next order, tells it in the log. Absent otherwise."
+          },
+          "cameBack": {
+            "$ref": "#/components/schemas/order-row.cameBack",
+            "description": "Added 2026-12-22, with comesBack: on a DCA bot's averaging order, the last of its level's orders the exchange refused for crossing before it and how many were (count), the last told in its log before its own story. Absent: none."
+          },
           "retry": {
             "const": true,
             "description": "Added 2026-11-14 (0063 d9): on a DCA bot's failed averaging order that the bot would send again now (`restore-level` with its level, the press of Retry or the wrench): the bot is in a position, not paused or in repair, its stop-loss has not fired, its take profit is not trailing, and the row is that level's latest order in the running cycle. Since 2026-11-15 (slice G) also on a Grid's order that is the latest try of a failed order `restore-level` with its `cloid` would place again now: the grid is not paused, stopping or done, its position agrees with the exchange's, no open item holds its new orders, and no other order holds that order's level; the press is Fix failed for that one order (one read of the free balance). A person presses Retry; a trading key sends `restore-level` on a bot it created. Absent (the default, and on every older row and every other order): Retry is not offered."
@@ -68388,6 +68400,51 @@
             "type": "string",
             "maxLength": 500,
             "description": "Added 2026-11-19 (0007 amendment 13 d9): the order's note, shared with its take-profits, stop-loss and rest sends (theirs is their order's; a position's exits show the position's); a note written on this row alone before then when its order has none. A bot's order its own. Absent: none."
+          }
+        }
+      },
+      "order-row.cameBack": {
+        "type": "object",
+        "description": "A refused try as an order's log tells it: when (ms), how many of the level's orders were refused for crossing in the cycle up to it (count), our sentence (why), the exchange's raw reply (reason) and its words.",
+        "required": [
+          "at",
+          "count"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "offAt": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Added 2026-12-22 (orch40 #7905): when post only was turned off while the level waited, so this order went at once. Absent: it went when the price came back."
+          },
+          "why": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "exchangeWords": {
+            "type": "object",
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              }
+            }
           }
         }
       },
