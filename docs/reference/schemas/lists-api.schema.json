@@ -279,13 +279,15 @@
             "trailStartedPointId": { "type": "string", "description": "Optional on modified facts: the preceding revision’s admitted activation point id, distinguishing equal-timestamp revisions. Never copied from a later activation." },
             "improveOnlyPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Optional on modified facts: the preceding admitted improve-only activation guide, distinct from command Start after trailing begins. Absence remains unknown, never reconstructed from today's row." },
             "improveOnly": { "type": "boolean", "description": "Optional on modified trail facts: the preceding admitted improve-only setting, for its activation label." },
+            "trailDistance": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Optional on modified trail facts (added 2026-12-21): the trailing distance the order had before this edit, in `trailUnit`. The chart draws the candles before the edit at it; older replies leave it out, and their line keeps one distance." },
+            "trailUnit": { "enum": ["pct", "quote"], "description": "Optional on modified trail facts (added 2026-12-21): the unit of `trailDistance`: a percent or a price." },
             "slippagePercent": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Configured tolerance on a finalized attempt that rolled back." },
             "tries": { "type": "integer", "minimum": 2, "description": "Quote facts only (added 2026-12-15): a waiting order's one row for its wait, from the price reaching the level until the order is sent, ends or the price is back, counts its tries here from the second on: every refused quote and every try stopped before sending. The row keeps its id and its time is the last try's; a delta brings it again with the same id. Absent: one try." },
             "marketPrice": { "$ref": "order-row.schema.json#/$defs/decimal" }, "venueOrderId": { "type": "string" }, "childId": { "type": "string" }, "reason": { "type": "string" }
           }
         } },
         "trail": {
-          "description": "Trailing orders once the trail started: the engine's journaled stop history, oldest first (first = initial trigger, last = current), and the best price since the start (decision 0005 §1.3a). The chart draws it as a step path.",
+          "description": "Trailing orders once the trail started: the best price since the start (`extreme`). `points` is always [] since 2026-12-21: the chart draws the trailing line from its own candles, goodcryptoX's way, and no stop history is kept (decision 0005, Built 2026-12-21; it held the journaled stop history before).",
           "type": "object", "additionalProperties": false, "required": ["points"],
           "properties": {
             "points": { "type": "array", "items": {

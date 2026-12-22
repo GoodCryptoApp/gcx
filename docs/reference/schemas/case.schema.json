@@ -148,7 +148,7 @@
     "crash": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Only on a crash case (d6 T6): the uncaught error as the dying process wrote it (the handler writes the note synchronously and exits with code 1), through the free-text pass, file paths cut to the bundle's own; no message when the run died without one (a power cut, a kill, the system's shutdown). l331 (2026-12-15), what the run that died left, each optional: its uptime, the exit code its shell logged, V8's out-of-memory end, its last log line's time and its last report lines. The case's header `app` is the build that crashed.",
+      "description": "Only on a crash case (d6 T6): the uncaught error as the dying process wrote it (the handler writes the note synchronously and exits with code 1), through the free-text pass, file paths cut to the bundle's own; no message when the run died without one (a power cut, a kill, the system's shutdown). l331 (2026-12-15), what the run that died left, each optional: its uptime, the exit code its shell logged, V8's out-of-memory end, the stop its shell saw or asked for and an end by force, its last log line's time and its last report lines. The case's header `app` is the build that crashed.",
       "properties": {
         "message": {
           "type": "string",
@@ -170,6 +170,18 @@
         "outOfMemory": {
           "const": true,
           "description": "The shell's log holds V8's out-of-memory line for it."
+        },
+        "shellStop": {
+          "enum": [
+            "requested",
+            "quit",
+            "logoff"
+          ],
+          "description": "The stop its shell saw or asked for at its end (row 29, additive): requested, it exited 0 after a stop it was asked for; quit, the person quit the tray or the menu bar app; logoff, Windows ended the session (a sign-out, a restart or a shutdown)."
+        },
+        "shellKilled": {
+          "const": true,
+          "description": "The run did not answer its shell's stop for a minute and the Windows tray ended it by force (row 29, additive)."
         },
         "beat": {
           "$ref": "#/$defs/time",

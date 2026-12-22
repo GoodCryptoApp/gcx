@@ -19,6 +19,9 @@ Take-profit and stop-loss were changed.
 ## `tick`
 A price of the order's coin. Only the last of each 5 seconds and the one before each send are kept; the rest are counted in `header.trimmed.ticks`.
 
+## `trail`
+A price of the order's coin that started a trailing stop; `moves` has each moved order's new extreme and stop. A price that only moved a trailing stop further is left out. It reads as the price, like a `tick`, and is cut with the ticks when a case is too big.
+
 ## `timer`
 A timer of the order came due (a delay, a trigger's timeout, an expiry, a re-send).
 

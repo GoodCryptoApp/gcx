@@ -44764,7 +44764,7 @@
           "crash": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Only on a crash case (d6 T6): the uncaught error as the dying process wrote it (the handler writes the note synchronously and exits with code 1), through the free-text pass, file paths cut to the bundle's own; no message when the run died without one (a power cut, a kill, the system's shutdown). l331 (2026-12-15), what the run that died left, each optional: its uptime, the exit code its shell logged, V8's out-of-memory end, its last log line's time and its last report lines. The case's header `app` is the build that crashed.",
+            "description": "Only on a crash case (d6 T6): the uncaught error as the dying process wrote it (the handler writes the note synchronously and exits with code 1), through the free-text pass, file paths cut to the bundle's own; no message when the run died without one (a power cut, a kill, the system's shutdown). l331 (2026-12-15), what the run that died left, each optional: its uptime, the exit code its shell logged, V8's out-of-memory end, the stop its shell saw or asked for and an end by force, its last log line's time and its last report lines. The case's header `app` is the build that crashed.",
             "properties": {
               "message": {
                 "type": "string",
@@ -44786,6 +44786,18 @@
               "outOfMemory": {
                 "const": true,
                 "description": "The shell's log holds V8's out-of-memory line for it."
+              },
+              "shellStop": {
+                "enum": [
+                  "requested",
+                  "quit",
+                  "logoff"
+                ],
+                "description": "The stop its shell saw or asked for at its end (row 29, additive): requested, it exited 0 after a stop it was asked for; quit, the person quit the tray or the menu bar app; logoff, Windows ended the session (a sign-out, a restart or a shutdown)."
+              },
+              "shellKilled": {
+                "const": true,
+                "description": "The run did not answer its shell's stop for a minute and the Windows tray ended it by force (row 29, additive)."
               },
               "beat": {
                 "$ref": "#/components/schemas/case.time",
@@ -64458,6 +64470,17 @@
                   "type": "boolean",
                   "description": "Optional on modified trail facts: the preceding admitted improve-only setting, for its activation label."
                 },
+                "trailDistance": {
+                  "$ref": "#/components/schemas/order-row.decimal",
+                  "description": "Optional on modified trail facts (added 2026-12-21): the trailing distance the order had before this edit, in `trailUnit`. The chart draws the candles before the edit at it; older replies leave it out, and their line keeps one distance."
+                },
+                "trailUnit": {
+                  "enum": [
+                    "pct",
+                    "quote"
+                  ],
+                  "description": "Optional on modified trail facts (added 2026-12-21): the unit of `trailDistance`: a percent or a price."
+                },
                 "slippagePercent": {
                   "$ref": "#/components/schemas/order-row.decimal",
                   "description": "Configured tolerance on a finalized attempt that rolled back."
@@ -64483,7 +64506,7 @@
             }
           },
           "trail": {
-            "description": "Trailing orders once the trail started: the engine's journaled stop history, oldest first (first = initial trigger, last = current), and the best price since the start (decision 0005 §1.3a). The chart draws it as a step path.",
+            "description": "Trailing orders once the trail started: the best price since the start (`extreme`). `points` is always [] since 2026-12-21: the chart draws the trailing line from its own candles, goodcryptoX's way, and no stop history is kept (decision 0005, Built 2026-12-21; it held the journaled stop history before).",
             "type": "object",
             "additionalProperties": false,
             "required": [
