@@ -62,7 +62,7 @@ Choose % for consistent percentage gaps, or the quote currency for fixed price g
 
 ### Profit in
 
-On spot, **Profit in** chooses which coin you are left with as profit when a round trip closes. The row shows the pair's two coins, the money coin first: **USDC | SOL** on SOL/USDC. It starts on the money coin, USDC; on Solana, the coin the pair's price reads in, whichever way round you picked the coins.
+On spot, **Profit in** chooses which coin you are left with as profit when a round trip closes. The row shows the pair's two coins, the money coin on the right: **SOL | USDC** on SOL/USDC. It starts on the money coin, USDC; on Solana, the coin the pair's price reads in, whichever way round you picked the coins.
 
 With the quote, each closing order sells all the coins its opening bought, and your profit is the USDC left over. With the coin, each closing order sells only enough coins to give back what its opening spent, fees included, at the closing price, and the SOL left over is your profit. Those coins are yours from that moment: the grid does not count them in its position, **Stop** with **Close position** does not sell them, and a Force close leaves them. Choose the coin when you want to accumulate it.
 

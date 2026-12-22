@@ -60,7 +60,7 @@ Where the exchange can hold a stop, its order type is marked **(native)**. Rever
 
 ## Profit in
 
-On spot, with a take-profit on the order form, **Profit in** chooses which coin you are left with as profit when the take-profit fills. It is the last row of the Take Profit block, after the take-profit's own rows and its targets, once for all of them, and is not there while Take Profit is off: **USDT | BTC** on BTC/USDT, the coin the price is in first and picked by default. On Solana that is the coin the pair's price is shown in, whichever box each coin is in: selling USDT for SOL, it is USDT.
+On spot, with a take-profit on the order form, **Profit in** chooses which coin you are left with as profit when the take-profit fills. It is the last row of the Take Profit block, after the take-profit's own rows and its targets, once for all of them, and is not there while Take Profit is off: **BTC | USDT** on BTC/USDT, the coin the price is in on the right and picked by default. On Solana that is the coin the pair's price is shown in, whichever box each coin is in: selling USDT for SOL, it is USDT.
 
 With the quote, each target sells its share of the position. With the coin, each target sells only enough coins to give back its share of what the order cost, fees included, at the target's price, and the coins left over are yours: a stop-loss of the order never sells them. Buy 1 BTC at 100 with two targets of half each, at 110 and at 120: the first sells 0.4546 and keeps 0.0454, the second sells 0.4167 and keeps 0.0833, so 0.1287 BTC is kept. On a sell order the take-profit is a buy back: it spends all the USDT the sale brought in, and the extra coins are your profit.
 

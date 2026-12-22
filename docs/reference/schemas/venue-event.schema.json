@@ -82,7 +82,7 @@
           ],
           "description": "Actual venue configuration; keeps converted Market requests cancellable as resting limits."
         },
-        "placedAt": { "$ref": "#/$defs/time", "description": "The venue's positive placement time when establishing a replacement native trail." },
+        "placedAt": { "$ref": "#/$defs/time", "description": "The venue's positive placement time when establishing a replacement native trail, or a trail the venue starts on the mark at its placement." },
         "placeQuote": {
           "type": "object",
           "additionalProperties": false,
@@ -90,6 +90,7 @@
           "properties": { "price": { "$ref": "#/$defs/decimal" }, "ts": { "$ref": "#/$defs/time" } },
           "description": "The held placement quote for a replacement native trail, journaled with its acceptance."
         },
+        "seedOnMark": { "const": true, "description": "Added HOT FIX 7 (2026-12-21): a trail the venue starts on the mark at its placement, with no mark known from before it; it starts from its first mark after. Absent: it starts at its placement quote or at creation." },
         "sizePending": { "const": true, "description": "Added P:176: size is executed coins so far; the final coin size is not yet known. Recovery and the existing late-fill bound continue until a final accepted size or terminal event. Absent on older journals: size is final, unchanged." },
         "algoOrder": {
           "type": "object",
