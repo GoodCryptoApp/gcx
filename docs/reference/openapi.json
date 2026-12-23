@@ -81062,6 +81062,10 @@
               "half-initial"
             ],
             "description": "The maintenance rate assumed where no tier is read: the initial-margin rate at the max leverage (initial, 1/max: Bybit, Binance) or half of it (half-initial: Hyperliquid's documented rule); with no max known, the bot's leverage stands in for it."
+          },
+          "adjust": {
+            "const": false,
+            "description": "Added 2026-12-23: false where the app has no call that changes an isolated position's margin on this exchange (Coinbase); a margin change there is refused. Absent: margin can be added and removed."
           }
         }
       },
