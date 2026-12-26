@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/coin-fee-frame.schema.json",
   "title": "Coin fee frame",
-  "description": "The data of the panel socket's `coin-fee/<instrumentId>` topic (decision 0087 d2): each coin of the pair, whether it keeps part of every transfer (a Solana Token-2022 transfer fee). A frame on subscribe and on every change; the subscription is the read's demand. A venue without coin fees answers \"none\" for both coins with no work. Rates and caps, never an amount: a cap or the rounding to the coin's smallest unit can make one transfer pay less or more than the rate says. Mirrors src/shared/coin-fee.ts.",
+  "description": "The data of the panel socket's `coin-fee/<instrumentId>` topic: each coin of the pair, whether it keeps part of every transfer (a Solana Token-2022 transfer fee). A frame on subscribe and on every change; the subscription is the read's demand. A venue without coin fees answers \"none\" for both coins with no work. Rates and caps, never an amount: a cap or the rounding to the coin's smallest unit can make one transfer pay less or more than the rate says.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "base", "quote"],

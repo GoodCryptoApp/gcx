@@ -33,7 +33,7 @@ The details open in the right column, from the top down.
 
 The header names the account, pair and bot, with status, cycle, position and total PnL. On a coin that taxes every buy and sell, a short line under the account and pair says so ("3% buy/sell tax"). Point at it to read it in full. To name the bot or add a note, press the pencil beside its title: the name and the note open together, with one Save. A note you have already written also has its own pencil at its end. Next to the bot's status, a red count such as **3 errors** tells you how many averaging orders failed.
 
-- **Stop** cancels all the bot's orders, including Take Profit and Stop Loss. With **Close pos. on stop** on, it also closes the position; otherwise you keep it.
+- **Stop** cancels all the bot's orders, including Take Profit and Stop Loss. With **Close pos. on stop** on, it also closes the position, unless the exchange has refused the bot's sale; otherwise you keep it.
 - **Close pos.** closes at market and ends the cycle. Another cycle needs **Repeat after** with **TP** selected, subject to Run, cooldown and entry conditions.
 - **Close** at the right end of **Unrealized PnL** in Profitability does the same while the bot holds a position. Where the row is narrow it shows only its cross; where not even the cross fits beside the figure, use **Close pos.** above.
 - **Chart** shows the bot on the chart.
@@ -47,9 +47,9 @@ The header names the account, pair and bot, with status, cycle, position and tot
 
 Open **Parameters** to edit settings. Related settings share a single ✓ confirmation. Enter also confirms; × or Escape cancels.
 
-**Reinvest**, **Profit in**, the signals in **Entry condition**, **Close pos. on stop**, **Repeat after**, **Cooldown**, **TP from**, **Run**, **finish the cycle** and **Only this bot trades this pair** apply at once. Reinvest affects the next cycle's order sizes. Signal changes apply while the bot waits for an entry; this cycle's orders stay as they are. **Avg orders post only** applies at once, from the next averaging order the bot sends. Save changes the take-profit and the stop-loss for this cycle and later cycles. Switching an exit off removes it; switching it back on places it again. A take-profit that has started trailing keeps the best price it has reached and trails at the new distance. On a trailing take-profit on the exchange, changing the distance replaces the exchange order: the new order starts trailing when the exchange places it. A new Trailing start saved while the take-profit trails applies from the next cycle. **Max loss** moves only the stop-loss. Its price uses the open position and the averaging orders that can fill before the stop; those orders stay as they are, and the ones this cycle left out stay out until the next cycle. After **Move to BE**, saving a new take-profit percentage, type or trailing distance replaces the break-even price: this cycle's take profit moves to the new setting. Other changes apply next cycle while one is open. For example, changing Entry size from 100 to 150 leaves this cycle's entry unchanged. The next cycle's value appears below the current one; enter the current value again to cancel the change. On a Solana swap pair, saving changes to the entry, ladder or swap settings checks funds, swap price impact across the ladder and SOL network fees first just as Launch does; if anything warns, the warning appears on the row and **Save anyway** applies the change. See [Features & setup](dca-setup.md) for field meanings.
+**Reinvest**, **Profit in**, the signals in **Entry condition**, **Close pos. on stop**, **Repeat after**, **Cooldown**, **TP from**, **Run**, **finish the cycle** and **Only this bot trades this pair** apply at once. Reinvest affects the next cycle's order sizes. Signal changes apply while the bot waits for an entry; this cycle's orders stay as they are. **Avg orders post only** applies at once, from the next averaging order the bot sends. Save changes the take-profit and the stop-loss for this cycle and later cycles. Switching an exit off removes it; switching it back on places it again. A take-profit that has started trailing keeps the best price it has reached and trails at the new distance. On a trailing take-profit on the exchange, changing the distance replaces the exchange order: the new order starts trailing when the exchange places it. A new Trailing start saved while the take-profit trails applies from the next cycle. **Max loss** moves only the stop-loss. Its price uses the open position and the averaging orders that can fill before the stop; those orders stay as they are, and the ones this cycle left out stay out until the next cycle. After **Move to BE**, saving a new take-profit percentage, type or trailing distance replaces the break-even price: this cycle's take profit moves to the new setting. Until the entry starts to fill, every setting applies to this cycle too, the bot's side included. An entry order that is waiting on the exchange is cancelled, and a new one is placed with your new settings. If the exchange refused the entry, **Retry** sends it with the new settings. For example, change Entry size from 100 to 150 before the entry fills, and the bot buys for 150. If part of the entry has filled, the bot keeps what it bought, and the rest goes out with your new entry settings. The averaging orders' settings apply at once with a position open too: how many there are, their sizes, steps and multipliers, how many are on the exchange, and their order type. Orders that no longer fit are cancelled, and new ones are placed for what is left to buy. The position stays, and nothing is sold. For example, if 3 of 8 averaging orders have filled and you change the count to 3, the other 5 are cancelled. Once the take-profit trails or the stop-loss has triggered, they apply next cycle. The stop-loss moves to fit them, unless the price is already past where it would go. If it is on the exchange, the old stop is cancelled, the new one is placed, and only then do the new averaging orders go out. Averaging orders at or past the stop-loss are left out of this cycle, and the stop-loss row in **Parameters** says which. Changing **Investment** changes the averaging orders' sizes at once and the entry's size next cycle. Once the entry has filled, changes to the entry and the bot's side, and an investment that is a share of your account, apply next cycle. The next cycle's value appears below the current one; enter the current value again to cancel the change. On a Solana swap pair, saving changes to the entry, ladder or swap settings checks funds, swap price impact across the ladder and SOL network fees first just as Launch does; if anything warns, the warning appears on the row and **Save anyway** applies the change. See [Features & setup](dca-setup.md) for field meanings.
 
-Use **Avg order type**, **Avg trailing distance** and the direction-specific protection switch in **Parameters › Averaging orders**. Enabling pump & dump protection and setting its interval share one ✓, as do switching to trailing and setting its distance. Protection and interval changes apply immediately to a running cycle. Order type and trailing distance changes apply from the next cycle if one is open. An outstanding averaging order keeps its slot; enabling protection or lengthening its interval cancels and rearms an unfilled order when the wait ends. A partially filled order stays in place. Turning protection off leaves your order type as chosen. Changing **Avg order type** keeps **Avg orders post only** where it is offered. [Averaging settings and examples](dca-setup.md#averaging-order-type)
+Use **Avg order type**, **Avg trailing distance** and the direction-specific protection switch in **Parameters › Averaging orders**. Enabling pump & dump protection and setting its interval share one ✓, as do switching to trailing and setting its distance. Protection and interval changes apply immediately to a running cycle. So do changes to the order type and the trailing distance: the averaging orders still waiting are cancelled and placed again. An outstanding averaging order keeps its slot; enabling protection or lengthening its interval cancels and rearms an unfilled order when the wait ends. A partially filled order stays in place. Turning protection off leaves your order type as chosen. Changing **Avg order type** keeps **Avg orders post only** where it is offered. [Averaging settings and examples](dca-setup.md#averaging-order-type)
 
 **Move to BE** on the **Take Profit** line (**→BE** where the line is narrow) sets this cycle's take profit at a price that covers the position's cost and the fees paid so far, not the closing fee. With the take profit off, it adds one there. Later averaging orders don't move it.
 
@@ -87,7 +87,7 @@ On tokens that charge a transfer tax, **Token tax** shows the tax from both buys
 - **Max reached** — the most funds used at one time.
 - **Average** — the funds used on average over running time.
 
-PnL percentages use Max planned. **APR** projects the realized return on Invested over a year; **ROE** does the same on Own funds. Neither promises future earnings. The chart shows realized PnL bars and an APR line; historical APR is estimated, and older history may show only the current point.
+PnL percentages use Max planned. **APR** projects the realized return on Invested over a year; **ROE** does the same on Own funds. Neither promises future earnings. The chart shows realized PnL bars and an APR line; historical APR is estimated, and older history may show only the current point. The bars count from the bot's start: a day is 24 hours, a week 7 days and a month 30 days, so W1 is the bot's first seven days whatever weekday it started.
 
 When a cycle was sized with Reinvest, **incl. … reinvested** shows profit included in this cycle's sizes, or a negative amount after losses. Account-percent sizing has no separate line.
 
@@ -123,7 +123,7 @@ Choose **Stop/error**, **TP/SL** and **Entry/avg orders** in Notifications; From
 
 <figure><img src="../pictures/dca/running-8-needs-you.webp" alt="A bot that needs a decision, the arrow at Retry" width="300"><figcaption></figcaption></figure>
 
-**Needs repair** names the problem and offers actions such as **Retry**, **Close position** or **Stop bot**. The bot takes no new risk while existing exits keep working. Read what each choice will do before confirming.
+**Needs repair** names the problem and offers actions such as **Retry**, **Close position** or **Stop bot**. The bot takes no new risk while existing exits keep working. Read what each choice will do before confirming. Where the exchange refused the entry order for its minimum, **Edit** opens the bot's order size. When a choice closes the bot's position, you get the same message as with **Close position**, such as **Position closed · +12.40 USDC**.
 
 **An averaging order that was not placed** shows **Error** in the cycle's orders, with **Retry** and **Close position** on its row. The bot keeps running: its other averaging orders and its exits carry on.
 
@@ -147,9 +147,13 @@ If the known trades do not explain the whole difference, the preview also shows 
 
 The choices depend on why the exchange refused the sale. **Retry** sends the displayed size again at market. If fewer coins are available than the bot counted, **Exchange is right** sells what is available to the bot; the cycle ends if nothing remains.
 
+On spot, if the coins the bot bought are no longer in your account, the bot stops with **Position closed** and doesn't start another cycle. Press **Copy** when you want to start again.
+
 If the rest is below the exchange's minimum, accepting it removes that rest from the bot's count as a zero-PnL **Correction**. The coins stay in your account and the cycle ends as that exit would have ended it.
 
 When your other orders hold the coins the bot needs to sell, **Cancel that order** cancels enough of those orders and retries the sale. Review the orders named before choosing it.
+
+If the exchange refused the bot's Close and you want to stop the bot and keep the position, send Stop with `close: false` through the [API](../agents/api.md), or ask the agent that created the bot to stop it without closing.
 
 ### Matching the account to the bot
 
@@ -167,11 +171,11 @@ On a shared Solana wallet, each bot owns its swaps and actual net inventory. If 
 
 ### Can I change a running bot?
 
-Yes: open **Parameters** and edit a setting. Some apply at once; the others apply from the next cycle while one is open.
+Yes: open **Parameters** and edit a setting. Most changes apply at once, the averaging orders' settings included. Once the entry has filled, changes to the entry and the bot's side apply from the next cycle.
 
 ### What happens when I stop the bot?
 
-**Stop** cancels all the bot's orders, including Take Profit and Stop Loss. With **Close pos. on stop** on, it also closes the position; otherwise you keep it.
+**Stop** cancels all the bot's orders, including Take Profit and Stop Loss. With **Close pos. on stop** on, it also closes the position, unless the exchange has refused the bot's sale; otherwise you keep it.
 
 ### What if an averaging order fails?
 
@@ -190,6 +194,10 @@ With **Avg orders post only** on, an averaging order the exchange refuses becaus
 ### Is funding included in the bot's result?
 
 Yes: on perpetuals, funding paid or received is included in the bot's result. Open **Realized PnL** to see it beside the trading result and fees.
+
+### What happens to my bot when a stock splits?
+
+The bot adjusts itself. After a 4-for-1 split it holds four times the shares at a quarter of the price, and its Take Profit, Stop Loss and averaging orders move with it. The money you put in stays the same, and so does the money at risk. A reverse split works the same way the other way round, and so does a dividend that Kraken pays in shares. If the bot had already stopped, **Copy** and **Relaunch** use its settings in the new shares. On Hyperliquid the exchange closes the position at a split. The bot doesn't stop by itself: stop it and launch a new one.
 
 ### Why did my bot's profit change overnight?
 

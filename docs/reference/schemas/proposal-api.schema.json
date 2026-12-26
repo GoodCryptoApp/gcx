@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/proposal-api.schema.json",
   "title": "Proposals",
-  "description": "An agent's proposals (decision 0010 d6): an agent with a key of scope `propose` (or `trade`) proposes an order; you review it in the panel's own order form, filled with it and priced live, and launch it from there or reject it. Nothing an agent proposes is sent until you press the form's button. A proposal waits with no expiry; at most 20 wait per key. Lowering a key to `read`, or revoking it, rejects its waiting proposals. See docs/agents/README.md.",
+  "description": "An agent's proposals: an agent with a key of scope `propose` (or `trade`) proposes an order; you review it in the panel's own order form, filled with it and priced live, and launch it from there or reject it. Nothing an agent proposes is sent until you press the form's button. A proposal waits with no expiry; at most 20 wait per key. Lowering a key to `read`, or revoking it, rejects its waiting proposals. See docs/agents/README.md.",
   "$defs": {
     "propose": {
       "description": "POST /api/v1/proposals: the agent's own `requestId` (new for each proposal, the same when retrying: the same body answers the same proposal, another body 409), and the order command. The stored proposal omits the command's own `requestId`, `expected`, quote figures (`ammExpected`, `ammExpectedInput`) and swap consents (`ammFallbackConsent`, `ammSimulationConsent`). `overrides` are stored empty so the person can review the warnings. A `close` is refused (422): propose a reduce-only order instead.",
@@ -49,7 +49,7 @@
       "items": { "$ref": "#/$defs/proposal" }
     },
     "withdraw": {
-      "description": "POST /api/v1/proposals/{proposalId}/withdraw (MH 2026-10-31: a program can take back what it proposed): the key that made the proposal takes it back while it waits. A second call answers the same.",
+      "description": "POST /api/v1/proposals/{proposalId}/withdraw: the key that made the proposal takes it back while it waits. A second call answers the same.",
       "type": "object", "additionalProperties": false, "required": ["requestId"],
       "properties": { "requestId": { "type": "string", "minLength": 1, "maxLength": 128 } }
     },
@@ -78,7 +78,7 @@
         "command": {
           "oneOf": [
             {
-              "description": "POST /api/v1/bots (decision 0016 §7.2, slice L2): create a DCA bot on one account and instrument. Leverage and margin mode are set on the exchange before the bot starts (0016 d7); after that the exchange's value wins. A person, or a trading key within its limits (0016 Amendment 1 B80). Answers 200 {id, warning?} (`warning`, a sentence, only when a TA bot on spot that a sell signal can arm is created while the coin for a full sell ladder is not free or could not be read), 422 {rejected, text}, 409 a requestId reused with another body, 503 a process state.",
+              "description": "POST /api/v1/bots: create a DCA bot on one account and instrument. Leverage and margin mode are set on the exchange before the bot starts; after that the exchange's value wins. A person, or a trading key within its limits. Answers 200 {id, warning?} (`warning`, a sentence, only when a TA bot on spot that a sell signal can arm is created while the coin for a full sell ladder is not free or could not be read), 422 {rejected, text}, 409 a requestId reused with another body, 503 a process state.",
               "type": "object",
               "additionalProperties": false,
               "required": [
@@ -103,13 +103,13 @@
                     "isolated"
                   ],
                   "default": "isolated",
-                  "description": "Catalogue A7: isolated unless chosen. Ruling 88 (a): left out, the mode of the position the account holds on the instrument, else isolated. If the exchange refuses the leverage a create names, the bot still starts at the exchange's leverage and the answer carries a `leverage-kept` warning."
+                  "description": "Isolated unless chosen. Left out, the mode of the position the account holds on the instrument, else isolated. If the exchange refuses the leverage a create names, the bot still starts at the exchange's leverage and the answer carries a `leverage-kept` warning."
                 },
                 "leverage": {
                   "type": "string",
                   "pattern": "^[1-9]\\d*$",
                   "default": "5",
-                  "description": "The integer multiplier; catalogue A7: 5x unless chosen. Ruling 88 (a): left out, the leverage of the position the account holds on the instrument, else 5x. If the exchange refuses the leverage a create names, the bot still starts at the exchange's leverage and the answer carries a `leverage-kept` warning."
+                  "description": "The integer multiplier; 5x unless chosen. Left out, the leverage of the position the account holds on the instrument, else 5x. If the exchange refuses the leverage a create names, the bot still starts at the exchange's leverage and the answer carries a `leverage-kept` warning."
                 },
                 "settings": {
                   "$ref": "dca-bot-create.schema.json"
@@ -117,20 +117,20 @@
                 "name": {
                   "type": "string",
                   "maxLength": 50,
-                  "description": "The person's name for the bot (catalogue E11). Added in B8."
+                  "description": "The person's name for the bot."
                 },
                 "note": {
                   "type": "string",
                   "maxLength": 500,
-                  "description": "The person's note on the bot (catalogue E11; 500 characters as 0007 d22's notes). Added in B8."
+                  "description": "The person's note on the bot (500 characters at most)."
                 },
                 "notify": {
                   "$ref": "lists-api.schema.json#/$defs/notify",
-                  "description": "The bot's notification switches from the start (0009 d2), journaled with it; absent, every switch on from the entry. Added in B8."
+                  "description": "The bot's notification switches from the start, journaled with it; absent, every switch on from the entry."
                 },
                 "anyway": {
                   "const": true,
-                  "description": "Additive (MH 2026-10-05, audit line 14): a venue read the create needs failed (the API wallet's expiry; on spot, the coin a short bot sells), or, since MH 690 (d), an order of the ladder is beyond the venue's price band or a spot short lacks the coin, and the person saw the warning: the bot is created anyway. Without it a person's create is answered 422 `unread` with the warning and nothing is set or journaled; a trading key's create is never asked and carries the warning in its answer."
+                  "description": "A venue read the create needs failed (the API wallet's expiry; on spot, the coin a short bot sells), or an order of the ladder is beyond the venue's price band or a spot short lacks the coin, and the person saw the warning: the bot is created anyway. Without it a person's create is answered 422 `unread` with the warning and nothing is set or journaled; a trading key's create is never asked and carries the warning in its answer."
                 },
                 "kind": {
                   "const": "dca",
@@ -139,7 +139,7 @@
               }
             },
             {
-              "description": "0040 Grid botCreate",
+              "description": "Create a Grid bot on one account and instrument",
               "type": "object",
               "additionalProperties": false,
               "required": [
@@ -165,13 +165,13 @@
                     "isolated"
                   ],
                   "default": "isolated",
-                  "description": "Catalogue A7: isolated unless chosen. Ruling 88 (a): left out, the mode of the position the account holds on the instrument, else isolated. If the exchange refuses the leverage a create names, the bot still starts at the exchange's leverage and the answer carries a `leverage-kept` warning."
+                  "description": "Isolated unless chosen. Left out, the mode of the position the account holds on the instrument, else isolated. If the exchange refuses the leverage a create names, the bot still starts at the exchange's leverage and the answer carries a `leverage-kept` warning."
                 },
                 "leverage": {
                   "type": "string",
                   "pattern": "^[1-9]\\d*$",
                   "default": "5",
-                  "description": "The integer multiplier; catalogue A7: 5x unless chosen. Ruling 88 (a): left out, the leverage of the position the account holds on the instrument, else 5x. If the exchange refuses the leverage a create names, the bot still starts at the exchange's leverage and the answer carries a `leverage-kept` warning."
+                  "description": "The integer multiplier; 5x unless chosen. Left out, the leverage of the position the account holds on the instrument, else 5x. If the exchange refuses the leverage a create names, the bot still starts at the exchange's leverage and the answer carries a `leverage-kept` warning."
                 },
                 "settings": {
                   "$ref": "grid-bot-create.schema.json"
@@ -179,20 +179,20 @@
                 "name": {
                   "type": "string",
                   "maxLength": 50,
-                  "description": "The person's name for the bot (catalogue E11). Added in B8."
+                  "description": "The person's name for the bot."
                 },
                 "note": {
                   "type": "string",
                   "maxLength": 500,
-                  "description": "The person's note on the bot (catalogue E11; 500 characters as 0007 d22's notes). Added in B8."
+                  "description": "The person's note on the bot (500 characters at most)."
                 },
                 "notify": {
                   "$ref": "grid-bot-create.schema.json#/properties/notify",
-                  "description": "Grid notification switches, journaled from creation: activation, finish, PnL and range on by default; orders off (0040 d21)."
+                  "description": "Grid notification switches, journaled from creation: activation, finish, PnL and range on by default; orders off."
                 },
                 "anyway": {
                   "const": true,
-                  "description": "Additive (MH 2026-10-05, audit line 14): a venue read the create needs failed (the API wallet's expiry; on spot, the coin a short bot sells), or, since MH 690 (d), an order of the ladder is beyond the venue's price band or a spot short lacks the coin, and the person saw the warning: the bot is created anyway. Without it a person's create is answered 422 `unread` with the warning and nothing is set or journaled; a trading key's create is never asked and carries the warning in its answer."
+                  "description": "A venue read the create needs failed (the API wallet's expiry; on spot, the coin a short bot sells), or an order of the ladder is beyond the venue's price band or a spot short lacks the coin, and the person saw the warning: the bot is created anyway. Without it a person's create is answered 422 `unread` with the warning and nothing is set or journaled; a trading key's create is never asked and carries the warning in its answer."
                 },
                 "kind": {
                   "const": "grid"

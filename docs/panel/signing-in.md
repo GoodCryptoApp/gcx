@@ -38,11 +38,16 @@ goodcryptoX stores only the passkey's public half and a scrambled form (Argon2id
 
 Quitting goodcryptoX from the menu bar leaves the browser open and shows the existing disconnected message as soon as the runtime stops; after Quit in Settings on a Linux desktop the message says goodcryptoX has quit and how to open it again
 
-- **Connection lost. Reconnecting…**: the panel lost its connection or heard nothing for 3 seconds. Prices and buttons grey so stale figures cannot be used. After 9 seconds of silence it closes the connection (on a phone, at my.goodcrypto.app, the panel waits longer: it greys after 10 seconds and closes after 30) and retries after 1, 2, 4 and 8 seconds, then every 10 seconds. It does not retry while the browser tab is hidden; showing the tab reconnects at once
+A lost connection never locks the app. While everything is fine there is no sign. When the connection drops, one small sign in the bottom right corner says it (on a phone, just above the menu), and the page stays as it was: its last figures, every tab, coin, list, menu and form. Only the buttons that send something to goodcryptoX (Buy, Sell, Launch, Close, Cancel, Stop, Save) are off, with the sign's words under the main one. They come back by themselves
+
+- **Reconnecting**, with a turning ring: the connection just dropped and the page is trying again by itself. It takes a few seconds at most: the sign goes, or it says since when you are offline
+- **Offline since 14:02**, with a yellow light: this page can't reach goodcryptoX, and 14:02 is when it last heard from it. Your bots and orders keep running there. It comes after 3 seconds of silence at home and after 10 seconds at my.goodcrypto.app; anything shorter switches nothing off. Point at it, or tap it on a phone, to read more. The app keeps trying by itself, and at once when you come back to the tab
+- **No connection**: your phone or computer has no network itself, so nothing is known about goodcryptoX
+- **goodcryptoX has no internet**: the page reaches goodcryptoX, and the computer it runs on can't reach the internet. The last figures stay, your buttons stay on and a press still goes out
 - **Not signed in**: your sign-in ended. Open the dashboard from the menu or run `gcx open` again
 - **Did not answer. Is it running?**: the runtime is stopped, or its computer is asleep or off the network
 
-After reconnection, lists and prices resume from where they stopped. A network drop preserves market streams for 2 minutes; after a restore or move to another computer, the page reloads once
+A page you open while offline shows its frame with dashes and fills by itself once the connection is back. After reconnection, lists and prices resume from where they stopped. A network drop preserves market streams for 2 minutes; after a restore or move to another computer, the page reloads once
 
 ## What stays connected
 

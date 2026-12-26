@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/balances-frame.schema.json",
   "title": "Balances frame",
-  "description": "The `balances` topic of decision 0003a (decision 6): one frame per source. Hyperliquid and Binance use the existing derived contract from src/domain/balances/derive.ts, served by src/runtime/account/topics.ts with `sourceId` and `assets` for the panel. Coinbase uses its CoinbaseAccount spot or CFM frame, described by the additive alternative. Every figure is a string; `null` means the venue does not state it in this mode, distinct from a row whose `state` is `unavailable`. In unified and portfolio-margin accounts every per-dex money field is null. With an unknown mode every mode-dependent figure is null. No figure is a JSON number.",
+  "description": "The `balances` topic: one frame per source. Hyperliquid and Binance frames carry `sourceId` and `assets`. Coinbase uses its CoinbaseAccount spot or CFM frame, described by the additive alternative. Every figure is a string; `null` means the venue does not state it in this mode, distinct from a row whose `state` is `unavailable`. In unified and portfolio-margin accounts every per-dex money field is null. With an unknown mode every mode-dependent figure is null. No figure is a JSON number.",
   "anyOf": [
     {
       "$ref": "#/$defs/derived"
@@ -29,6 +29,20 @@
       "properties": {
         "viewOnly": {
           "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "searchOnly": {
+          "type": "object",
+          "description": "Markets the venue states this account cannot trade (Kraken's futures_trading disabled): served, listed only by a search. Absent: none.",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "unlisted": {
+          "type": "object",
+          "description": "Added 2026-12-22: markets in no tab and no search. A pair of a kind gcx does not offer yet (Kraken's margin pairs, for every account): served to the page for what stands on it (an order, a position, a bot), and nothing new is opened on it; a key's list leaves it out, but for the market whose full id it asks for. A spot pair Kraken does not offer in the account's country: listed while the page keeps it (on screen, an order, a position, a bot, its coin held); a key's list holds it, marked here. Absent: none.",
           "additionalProperties": {
             "type": "boolean"
           }
@@ -1213,7 +1227,7 @@
         },
         "accountValue": {
           "type": "string",
-          "description": "0040 A2 d61: held runtime yardstick for bot sizing, including unrealized PnL. Optional for older peers; absence is unknown, never Available."
+          "description": "Held runtime yardstick for bot sizing, including unrealized PnL. Optional for older peers; absence is unknown, never Available."
         },
         "walletValues": {
           "type": "array",
@@ -1297,10 +1311,18 @@
             }
           }
         },
+        "walletModel": {
+          "enum": [
+            "separate",
+            "unified",
+            "unknown"
+          ],
+          "description": "Added 2026-12-21, optional: the account's wallet model where the exchange offers more than one, as the exchange states it. Kraken: separate (its separate derivatives wallet, the default) or unified (its Unified Wallet), read from TradeBalance's unified fields; unknown until TradeBalance answers. Absent: the exchange offers one model, or the app does not read it."
+        },
         "bybitModes": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Additive (0045 BY5): a Bybit or Bybit EU account's mode line, from its signed account read. Missing means never read; a failed read keeps the last value with stale true, never a default. classic is unifiedMarginStatus 1, unified 3 to 6; the margin mode is the account's (ISOLATED_MARGIN, REGULAR_MARGIN, PORTFOLIO_MARGIN).",
+          "description": "Additive: a Bybit or Bybit EU account's mode line, from its signed account read. Missing means never read; a failed read keeps the last value with stale true, never a default. classic is unifiedMarginStatus 1, unified 3 to 6; the margin mode is the account's (ISOLATED_MARGIN, REGULAR_MARGIN, PORTFOLIO_MARGIN).",
           "properties": {
             "account": {
               "type": "object",
@@ -1360,7 +1382,7 @@
             "asOf",
             "coins"
           ],
-          "description": "Additive (0045 amendment 2): the account's per-coin collateral choice, present only where the exchange lets the person select collateral coin by coin on this account and margin mode (today a Bybit or Bybit EU unified account outside isolated margin). Absent: no such choice, or not known yet; never Off. Only the person changes it, in goodcryptoX's panel; keys and agents read it.",
+          "description": "Additive: the account's per-coin collateral choice, present only where the exchange lets the person select collateral coin by coin on this account and margin mode (today a Bybit or Bybit EU unified account outside isolated margin). Absent: no such choice, or not known yet; never Off. Only the person changes it, in goodcryptoX's panel; keys and agents read it.",
           "properties": {
             "wallet": {
               "type": "string",
@@ -1422,18 +1444,18 @@
         },
         "venue": {
           "type": "string",
-          "description": "Additive (0037 B4): the venue namespace. Absent retains Hyperliquid's existing mode and token-index semantics. Binance, Bybit and Bybit EU (0045 BY4) have no Hyperliquid token index and report independently read wallet totals even though their shared mode is unknown."
+          "description": "Additive: the venue namespace. Absent retains Hyperliquid's existing mode and token-index semantics. Binance, Bybit and Bybit EU have no Hyperliquid token index and report independently read wallet totals even though their shared mode is unknown."
         },
         "groups": {
           "type": "object",
-          "description": "Additive (0037 B4): named wallet reads using the venue-neutral Group union from src/domain/balances/groups.ts. Absent on older frames. Empty wallets are hidden; a stale wallet retains its last holdings and time; loading/unread counts zero.",
+          "description": "Additive: named wallet reads. Absent on older frames. Empty wallets are hidden; a stale wallet retains its last holdings and time; loading/unread counts zero.",
           "additionalProperties": {
             "$ref": "#/$defs/group"
           }
         },
         "extra": {
           "type": "array",
-          "description": "Additive (0037 B4): amounts in additional wallets, separate from spot and collateral; stale amounts still count. Absent means no additional-wallet amounts.",
+          "description": "Additive: amounts in additional wallets, separate from spot and collateral; stale amounts still count. Absent means no additional-wallet amounts.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -1464,18 +1486,52 @@
         },
         "sourceId": {
           "type": "string",
-          "description": "The same as `source`, as the panel reads it (roadmap P3; added, optional)."
+          "description": "The same as `source`, as the panel reads it (added, optional)."
         },
         "assets": {
           "type": "object",
-          "description": "The panel's free balance per spot token: its total less what is held, as the spot read gave them (roadmap P3; added, optional). Absent while the spot state was never read, so the panel waits rather than show 0. Solana publishes known raw-mint and canonical holding-id aliases; missing rows use readScopes, never an unconditional zero. The raw-mint alias So11111111111111111111111111111111111111112 is DEPRECATED (0080 d3, 2026-12-01): it still adds the wallet's own SOL and wrapped SOL, as before, for one release, and goes with the next; read `solana:mainnet:native` (the wallet's SOL) and `solana:mainnet:TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA:So11111111111111111111111111111111111111112` (wrapped SOL), two coins.",
+          "description": "The panel's free balance per spot token: its total less what is held, as the spot read gave them (added, optional). Absent while the spot state was never read, so the panel waits rather than show 0. Solana publishes known raw-mint and canonical holding-id aliases; missing rows use readScopes, never an unconditional zero. The raw-mint alias So11111111111111111111111111111111111111112 is DEPRECATED: it still adds the wallet's own SOL and wrapped SOL, as before, for one release, and goes with the next; read `solana:mainnet:native` (the wallet's SOL) and `solana:mainnet:TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA:So11111111111111111111111111111111111111112` (wrapped SOL), two coins.",
           "additionalProperties": {
             "$ref": "#/$defs/figure"
           }
         },
+        "futuresUnread": {
+          "const": true,
+          "description": "Added, optional: a futures wallet has not been read in full (AsterDEX's Perps until their first answer), or, while `mode` is \"unknown\", the key shows none, so a coin with no row in `collateral` has an unknown futures amount, not 0. Absent: every futures wallet the account has was read."
+        },
         "partsLoading": {
           "const": true,
-          "description": "0013 amendment 9 W2 (added, optional): a part no stream carries has not been read under the account's latest event, and the account has had no whole frame yet, so the frame makes no Total and no bot size. Once it has had one, the reader serves that frame's money with `balanceState` stale instead. Absent: every part is current."
+          "description": "A part no stream carries has not been read under the account's latest event, and the account has had no whole frame yet, so the frame makes no Total and no bot size. Once it has had one, the reader serves that frame's money with `balanceState` stale instead. Absent: every part is current."
+        },
+        "unreadSince": {
+          "type": "integer",
+          "description": "Added, optional: a part of the account the key may read has not answered since the runtime started and its read failed (Bybit's Earn, a Binance wallet, OKX's funding account, a Solana token list): the epoch milliseconds it was first seen so. Its money is not in this frame, so the account may hold more than the frame says. Absent: every part answered, was refused by the key's permissions, or is still being asked (see `partsLoading`)."
+        },
+        "lastWhole": {
+          "$ref": "#/$defs/derived",
+          "description": "Added, optional: on this frame the account's products were read at different times (AsterDEX's Spot and Perps, one of them not answering), so its `spot` and `perps` are each product's newest amount and are not to be added up: a transfer between the two would count twice. This is the account's last frame whose products answered together, `balanceState` stale; every Total is made of it, and `collateral` beside it is its. Absent: this frame is the one to add up, unless `partsLoading` says there is none yet."
+        },
+        "at": {
+          "type": "integer",
+          "description": "Added, optional: when the Spot wallet was last read, while `state` is \"stale\" because it is not read now (AsterDEX). Absent: the Spot rows are as read now, or say it themselves."
+        },
+        "perps": {
+          "type": "array",
+          "description": "Added, optional: only on a frame whose products were read at different times (see `lastWhole` and `partsLoading`), the Perps wallet's own newest amounts, with no Spot in them. Absent: `collateral` holds them, or Perps were never read.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["coin", "total", "withdrawable", "state", "asOf"],
+            "properties": {
+              "coin": { "type": "string" },
+              "held": { "$ref": "#/$defs/money", "description": "The wallet's balance, without the open positions' unrealised PnL." },
+              "total": { "$ref": "#/$defs/figure", "description": "The wallet's equity." },
+              "withdrawable": { "$ref": "#/$defs/figure" },
+              "unrealizedPnl": { "type": "string" },
+              "state": { "$ref": "#/$defs/state" },
+              "asOf": { "type": ["integer", "null"], "description": "When it was read." }
+            }
+          }
         },
         "assetsUnread": {
           "const": true,
@@ -1483,7 +1539,7 @@
         },
         "own": {
           "type": "object",
-          "description": "A vault's only (added, optional): its main account's own equity in it, USDC, from Hyperliquid's `userVaultEquities` (RULINGS 99 (a): a vault you lead counts your own share, never the followers' money). The Dashboard counts this figure for the vault; the vault's other figures are the whole vault's, for trading on it. `total` null with `state` unavailable until a read answered; stale when the read after the last good one failed.",
+          "description": "A vault's only (added, optional): its main account's own equity in it, USDC, from Hyperliquid's `userVaultEquities` (a vault you lead counts your own share, never the followers' money). The Dashboard counts this figure for the vault; the vault's other figures are the whole vault's, for trading on it. `total` null with `state` unavailable until a read answered; stale when the read after the last good one failed.",
           "additionalProperties": false,
           "required": [
             "total",
@@ -1556,11 +1612,11 @@
               },
               "held": {
                 "$ref": "#/$defs/money",
-                "description": "Additive (0003a amendment 2, 2026-11-19): the coin held, where it differs from total, which stays the venue's equity with the open positions' unrealised PnL. It changes only when money moves into or out of the coin (a trade, a fee, funding, a transfer, the exchange settling a position's PnL into it), never with an open position's price; the Dashboard's coin rows show it. Absent: total."
+                "description": "Additive: the coin held, where it differs from total, which stays the venue's equity with the open positions' unrealised PnL. It changes only when money moves into or out of the coin (a trade, a fee, funding, a transfer, the exchange settling a position's PnL into it), never with an open position's price; the Dashboard's coin rows show it. Absent: total."
               },
               "unrealizedPnl": {
                 "type": "string",
-                "description": "Added by C71/MH170: sum of open positions’ unrealised PnL on this collateral’s dexes, from the same snapshot, in collateral units. The Portfolio total includes it in owned equity; this component is detail, never added a second time. Absent on older wire means zero. On a unified or portfolio margin account it is stated too: the spot total carries the open PnL (0003a A2, P3)."
+                "description": "Sum of open positions’ unrealised PnL on this collateral’s dexes, from the same snapshot, in collateral units. The Portfolio total includes it in owned equity; this component is detail, never added a second time. Absent on older wire means zero. On a unified or portfolio margin account it is stated too: the spot total carries the open PnL."
               },
               "withdrawable": {
                 "$ref": "#/$defs/figure"
@@ -1695,14 +1751,14 @@
               },
               "held": {
                 "$ref": "#/$defs/money",
-                "description": "Additive (0003a amendment 2, 2026-11-19): the coin held, where it differs from total, which stays the venue's equity with the open positions' unrealised PnL. It changes only when money moves into or out of the coin (a trade, a fee, funding, a transfer, the exchange settling a position's PnL into it), never with an open position's price; the Dashboard's coin rows show it. Absent: total."
+                "description": "Additive: the coin held, where it differs from total, which stays the venue's equity with the open positions' unrealised PnL. It changes only when money moves into or out of the coin (a trade, a fee, funding, a transfer, the exchange settling a position's PnL into it), never with an open position's price; the Dashboard's coin rows show it. Absent: total."
               },
               "hold": {
                 "$ref": "#/$defs/figure"
               },
               "walletBalance": {
-                "$ref": "#/$defs/money",
-                "description": "A Bybit unified wallet's coin only, where it differs from total (the equity, with the futures' unrealised profit or loss): the coin's wallet balance, which a bot's share of the coin is taken from. Absent: total."
+                "$ref": "#/$defs/figure",
+                "description": "A coin of a Bybit unified wallet, an OKX trading account or a Hyperliquid unified or portfolio account only, where it differs from total (the equity, with the futures' unrealised profit or loss): the coin itself, which is what a bot holds and what its share of the coin is taken from. Null: not known (the exchange did not state it whole, as with a loan in the coin on OKX, or Hyperliquid's positions are not read), and no share is taken. Absent: total."
               },
               "state": {
                 "$ref": "#/$defs/state"
@@ -1812,11 +1868,11 @@
           }
         },
         "openInbox": {
-          "description": "0067 d14 (additive; absent: false): anyone can send any coin to this account (a Solana wallet), so its coins can be hidden as junk; `coins` then lists every held identity, and one it does not list is not judged yet.",
+          "description": "Absent: false. Anyone can send any coin to this account (a Solana wallet), so its coins can be hidden as junk; `coins` then lists every held identity, and one it does not list is not judged yet.",
           "const": true
         },
         "coins": {
-          "description": "0067 d14 (additive; absent on an older runtime's frame: every holding counts as before): what decides whether each holding counts in the Total, by the held identity of `spot[].coin`. An `openInbox` frame lists every held identity; any other lists only the coins with a word. `reason`: scam, lowLiquidity (no real market), frozen or unjudged (not judged yet); `curve` the coin is still on a launchpad's curve; `known` SOL or the venue's quote coin, counted at its price; `verified` absent while never answered, false for an answered unverified coin; `bought` this wallet bought it; `unfrozen` the units not frozen where some are; the sale quote's usable part (`factor`, `covered`, `label`, `proceeds`, `basis`) and its latest answer (`quote` usable or noRoute, `answered` the quantity it answered for); `word` the person's hidden or shown; `read` a read for the holding still waiting or failed this round. Decimal strings throughout. Dust and No price are decided where the Total is made, with the row's own price.",
+          "description": "Absent on an older runtime's frame (every holding counts). What decides whether each holding counts in the Total, by the held identity of `spot[].coin`. An `openInbox` frame lists every held identity; any other lists only the coins with a word. `reason`: scam, lowLiquidity (no real market), frozen or unjudged (not judged yet); `curve` the coin is still on a launchpad's curve; `known` SOL or the venue's quote coin, counted at its price; `verified` absent while never answered, false for an answered unverified coin; `bought` this wallet bought it; `unfrozen` the units not frozen where some are; the sale quote's usable part (`factor`, `covered`, `label`, `proceeds`, `basis`) and its latest answer (`quote` usable or noRoute, `answered` the quantity it answered for); `word` the person's hidden or shown; `read` a read for the holding still waiting or failed this round. Decimal strings throughout. Dust and No price are decided where the Total is made, with the row's own price.",
           "type": "array",
           "items": {
             "type": "object",
@@ -1956,7 +2012,11 @@
                   "enum": [
                     "binance",
                     "bybit",
-                    "bybit-eu"
+                    "bybit-eu",
+                    "kraken",
+                    "okx",
+                    "okx-eu",
+                    "okx-us"
                   ]
                 }
               }
@@ -2026,7 +2086,11 @@
                   "enum": [
                     "binance",
                     "bybit",
-                    "bybit-eu"
+                    "bybit-eu",
+                    "kraken",
+                    "okx",
+                    "okx-eu",
+                    "okx-us"
                   ]
                 }
               }
@@ -2106,6 +2170,14 @@
         },
         "mode": {
           "const": "standard"
+        },
+        "balanceState": {
+          "enum": [
+            "unread",
+            "loading",
+            "live",
+            "stale"
+          ]
         },
         "state": {
           "enum": [
@@ -2415,6 +2487,7 @@
         },
         "balanceState": {
           "enum": [
+            "loading",
             "live",
             "stale",
             "unread"

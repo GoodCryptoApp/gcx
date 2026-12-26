@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/case.schema.json",
   "title": "Case",
-  "description": "One case (decision 0020 d1-d4): a bounded slice of the journal around one event, the exact exchange traffic around it (with the d3 replacements), a snapshot of the account at that moment and a small header. The same object serves the person's timeline, the API and MCP view, the automatic report and the person's own send. Anonymisation is enforced by the redactor (src/domain/cases/redact.ts: the per-source, by-path rules of $defs/fieldRules and the free-text pass over every other string leaf), its two tests (tests/cases/allowlist.test.ts walks every field of the corpus, the fake-venue scenarios and the recorded fixtures; tests/cases/redact.test.ts searches a recorded case for every secret) and the last check on the finished case (d4.5: no 0x + 40 hex but the builder address, no known address; run by the runtime and again by the Worker). This schema closes the header, the snapshot and the exchange lines; it does not see inside a redacted entry or a body. Money stays decimal strings. Never: a key, a signature, an account address, a balance, an account's dollar total, an account's label, a Telegram id. Version 1 (unreleased; 0020 v2 and v2.1's changes are folded in); a new field is additive and optional (CLAUDE.md, no breaking changes).",
+  "description": "One case: a bounded slice of the journal around one event, the exact exchange traffic around it (with every private value replaced), a snapshot of the account at that moment and a small header. The same object serves the person's timeline, the API and MCP view, the automatic report and the person's own send. Anonymisation is enforced by the redactor (the per-source, by-path rules of $defs/fieldRules and the free-text pass over every other string leaf) and by the last check on the finished case (no 0x + 40 hex but the builder address, no known address), run by the runtime and again by our server. This schema closes the header, the snapshot and the exchange lines; it does not see inside a redacted entry or a body. Money stays decimal strings. Never: a key, a signature, an account address, a balance, an account's dollar total, an account's label, a Telegram id. Version 1; a new field is additive and optional.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -25,7 +25,7 @@
     "id": {
       "type": "string",
       "pattern": "^(c:[0-9a-f]{32}|order:[^\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]{1,160}|bot:[^\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]{1,160}|runtime|solana-reports)$",
-      "description": "c:<random> for a stored case (opened on a trigger, or sent by the person: a send mints its own, so two sends of one order are two cases); order:<id> or bot:<id> for one built on demand by \"What happened?\" (d9), never stored under it. A bot's order id holds slashes (<bot>/<iteration>/<role>). Widened 2026-12-01 (row 768) from 160 characters of A-Z, a-z, 0-9 and :/._- after the kind, so every id that held stays valid: the id is any text of any script but a control or format character, half a character or a line break, at most 160 bytes of UTF-8 (the runtime counts the bytes; this pattern counts characters), as an order placed outside gcx carries its pair's symbol (ext:<account>:binance:spot:币安人生USDT:<order>). runtime is the unstored look at this installation's state and recent redacted log (0020 amendment 2), also built by Send to gcx on a failure line (unlock-retry)."
+      "description": "c:<random> for a stored case (opened on a trigger, or sent by the person: a send mints its own, so two sends of one order are two cases); order:<id> or bot:<id> for one built on demand by \"What happened?\", never stored under it. A bot's order id holds slashes (<bot>/<iteration>/<role>). Widened 2026-12-01 from 160 characters of A-Z, a-z, 0-9 and :/._- after the kind, so every id that held stays valid: the id is any text of any script but a control or format character, half a character or a line break, at most 160 bytes of UTF-8 (the runtime counts the bytes; this pattern counts characters), as an order placed outside gcx carries its pair's symbol (ext:<account>:binance:spot:币安人生USDT:<order>). runtime is the unstored look at this installation's state and recent redacted log, also built by Send to gcx on a failure line."
     },
     "header": {
       "$ref": "#/$defs/header"
@@ -33,7 +33,7 @@
     "note": {
       "type": "string",
       "maxLength": 500,
-      "description": "The person's optional line on \"Send to gcx\" (d10), after the free-text pass of d3; kept as written otherwise (an e-mail address the person adds included)."
+      "description": "The person's optional line on \"Send to gcx\", after the free-text pass; kept as written otherwise (an e-mail address the person adds included)."
     },
     "accounts": {
       "type": "array",
@@ -65,7 +65,7 @@
               "dexAbstraction",
               "unknown"
             ],
-            "description": "0003a d1."
+            "description": "The account's balance mode."
           },
           "state": {
             "type": "string",
@@ -73,7 +73,7 @@
           },
           "demo": {
             "const": true,
-            "description": "A demo account (src/runtime/demo.ts): never a trigger, shown only in a case the person builds."
+            "description": "A demo account: never a trigger, shown only in a case the person builds."
           }
         }
       }
@@ -106,7 +106,7 @@
             "required": [
               "template"
             ],
-            "description": "The row's sentence as 0009 renders it (d1.8): the template id and variables from fromStep, taken by replaying the journal at build time; variables under their own list, fieldRules.sayVars (d3 Table A3), the rest through the free-text pass. Absent for a row that makes no 0009 event (the timeline then uses case.row.<type>).",
+            "description": "The row's sentence as the notifications render it: the template id and variables from fromStep, taken by replaying the journal at build time; variables under their own list, fieldRules.sayVars, the rest through the free-text pass. Absent for a row that makes no notification (the timeline then uses case.row.<type>).",
             "properties": {
               "template": {
                 "type": "string",
@@ -148,7 +148,7 @@
     "crash": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Only on a crash case (d6 T6): the uncaught error as the dying process wrote it (the handler writes the note synchronously and exits with code 1), through the free-text pass, file paths cut to the bundle's own; no message when the run died without one (a power cut, a kill, the system's shutdown). l331 (2026-12-15), what the run that died left, each optional: its uptime, the exit code its shell logged, V8's out-of-memory end, the stop its shell saw or asked for and an end by force, its last log line's time and its last report lines. The case's header `app` is the build that crashed.",
+      "description": "Only on a crash case: the uncaught error as the dying process wrote it (the handler writes the note synchronously and exits with code 1), through the free-text pass, file paths cut to the bundle's own; no message when the run died without one (a power cut, a kill, the system's shutdown). Since 2026-12-15, what the run that died left, each optional: its uptime, the exit code its shell logged, V8's out-of-memory end, the stop its shell saw or asked for and an end by force, its last log line's time and its last report lines. The case's header `app` is the build that crashed.",
       "properties": {
         "message": {
           "type": "string",
@@ -177,11 +177,28 @@
             "quit",
             "logoff"
           ],
-          "description": "The stop its shell saw or asked for at its end (row 29, additive): requested, it exited 0 after a stop it was asked for; quit, the person quit the tray or the menu bar app; logoff, Windows ended the session (a sign-out, a restart or a shutdown)."
+          "description": "The stop its shell saw or asked for at its end: requested, it exited 0 after a stop it was asked for; quit, the person quit the tray or the menu bar app; logoff, Windows ended the session (a sign-out, a restart or a shutdown)."
         },
         "shellKilled": {
           "const": true,
-          "description": "The run did not answer its shell's stop for a minute and the Windows tray ended it by force (row 29, additive)."
+          "description": "The run did not answer its shell's stop for a minute and the Windows tray ended it by force."
+        },
+        "computer": {
+          "enum": [
+            "restarted",
+            "slept",
+            "same-start"
+          ],
+          "description": "The computer since the run's last sign of life, on a run that left no note (24 Dec, additive): restarted, it started again after the sign; slept, it went to sleep at the sign; same-start, neither was seen."
+        },
+        "shellLog": {
+          "enum": [
+            "none",
+            "missing",
+            "held",
+            "shell-restarted"
+          ],
+          "description": "The shell's log at the next start (24 Dec, additive): none, there is none to read (a server, Docker); missing, its last 64 KiB do not hold the run's lines; held, they do; shell-restarted, they do and the tray or the menu bar app itself started again after them."
         },
         "beat": {
           "$ref": "#/$defs/time",
@@ -209,14 +226,14 @@
               }
             }
           },
-          "description": "Its last report lines, oldest first, as a runtime case keeps log lines (Table A4 and the log text redactor): each its time, its kind and its words, nothing else."
+          "description": "Its last report lines, oldest first, as a runtime case keeps log lines (through the log text redactor): each its time, its kind and its words, nothing else."
         }
       }
     },
     "page": {
       "type": "string",
       "maxLength": 2000,
-      "description": "Only on a case of the runtime's own page (d6 T4, template `runtime.page`): the sentence the person was paged with, or the status line that failed (unlock-retry: the line, then on the next line what is behind it, the reason as the log wrote it); on the runtime's case built on demand (`runtime`), the failure lines shown then. Each account's name (its label) replaced by its reference, then through the free-text pass of d3."
+      "description": "On a case of the runtime's own page (template `runtime.page`): the sentence the person was paged with, or the status line that failed (the line, then on the next line what is behind it, the reason as the log wrote it); on the runtime's case built on demand (`runtime`), the failure lines shown then; on `approval-error` for an exchange other than Hyperliquid (2026-12-22), the exchange's own words; on `exchange-error` for a key an exchange refused (2026-12-23), the lines on that refusal: what was asked, the exchange's status, code and words, our clock against its, the key's kind, its length and form, the rights the exchange stated before, whether that exchange was connected here before, and never a character of the key. Each account's name (its label) replaced by its reference, then through the free-text pass."
     },
     "runtime": {
       "type": "object",
@@ -230,7 +247,7 @@
         "status",
         "log"
       ],
-      "description": "Only a runtime case the person asks for (0020 amendment 2); every log item and status text has passed Table A4 and the log text redactor. No journal or traffic is read.",
+      "description": "Only a runtime case the person asks for; every log item and status text has passed the log text redactor. No journal or traffic is read.",
       "properties": {
         "shell": {
           "enum": [
@@ -293,7 +310,7 @@
           "items": {
             "type": "object"
           },
-          "description": "Last 1,000 log lines at most, oldest first, redacted by field name (A4). Unknown fields retain only their shape; torn lines retain kind and byte count."
+          "description": "Last 1,000 log lines at most, oldest first, redacted by field name. Unknown fields retain only their shape; torn lines retain kind and byte count."
         }
       }
     },
@@ -314,7 +331,7 @@
     "accountRef": {
       "type": "string",
       "pattern": "^a:[A-Za-z0-9_-]{1,64}$",
-      "description": "An account as gcx's own local id of it (the source id, src/runtime/accounts.ts:129), never its address. Every 0x address of 40 hex digits the account is known by is replaced by this; an address gcx does not know becomes a:unknown<n>, numbered within the case."
+      "description": "An account as gcx's own local id of it (the source id), never its address. Every 0x address of 40 hex digits the account is known by is replaced by this; an address gcx does not know becomes a:unknown<n>, numbered within the case."
     },
     "header": {
       "type": "object",
@@ -336,7 +353,7 @@
         "app": {
           "type": "string",
           "maxLength": 64,
-          "description": "The build stamp as 0008 defines it (0008 amendment 1 d9 today; the version and build number of RULINGS section 21 are an 0008 amendment, not this design)."
+          "description": "The build stamp."
         },
         "os": {
           "type": "string",
@@ -361,7 +378,7 @@
         "policy": {
           "type": "integer",
           "minimum": 1,
-          "description": "The collection policy's version in force (d12)."
+          "description": "The collection policy's version in force."
         },
         "tier": {
           "enum": [
@@ -369,7 +386,7 @@
             "beta",
             "everyone"
           ],
-          "description": "The tier the copy says it is (0030 amendments 1 and 2): Internal, Beta or Everyone, from its own label, so a report from an internal tester is told from one that touches production. Optional: absent when the copy reads none (a checkout, a build from before the tiers)."
+          "description": "The tier the copy says it is: Internal, Beta or Everyone, from its own label, so a report from an internal tester is told from one that touches production. Optional: absent when the copy reads none (a checkout, a build from before the tiers)."
         },
         "origin": {
           "enum": [
@@ -377,7 +394,7 @@
             "asked",
             "request"
           ],
-          "description": "auto: opened by a trigger; asked: built by the person's \"What happened?\"; request: built for one of our signed requests (d11)."
+          "description": "auto: opened by a trigger; asked: built by the person's \"What happened?\"; request: built for one of our signed requests."
         },
         "requestId": {
           "type": "string",
@@ -419,7 +436,7 @@
                 "request",
                 "first-time-record"
               ],
-              "description": "d6 T1-T10: rejected T1, unknown and not-placed T2, exchange-error T3, notify-alert and notify-page T4, journal-only T5, crash T6, refusal T7, unreachable T8, cut T9 (a bound that cut an order: an Ioc partly filled, a remainder), approval-error T10 (an exchange error on a wallet-signed approval through the signed route), bot-stuck (STUCK-BOT-WATCH, 2026-11-11: a bot still Stopping or Launching five minutes after it began; status the phase, pattern the bot's kind and step), own-connection (own-connection-1120, 2026-11-20: requests to two or more unrelated providers got no answer at all inside ten seconds, so the computer's own connection was the cause; about the runtime, opened once an episode, in place of the providers' reports); asked and request are origins of cases not opened by a trigger."
+              "description": "What opened the case: cut (a bound that cut an order: an Ioc partly filled, a remainder), approval-error (an exchange error on a wallet-signed approval through the signed route), bot-stuck (2026-11-11: a bot still Stopping or Launching five minutes after it began; status the phase, pattern the bot's kind and step), own-connection (2026-11-20: requests to two or more unrelated providers got no answer at all inside ten seconds, so the computer's own connection was the cause; about the runtime, opened once an episode, in place of the providers' reports); asked and request are origins of cases not opened by a trigger."
             },
             "class": {
               "enum": [
@@ -439,32 +456,32 @@
                 "RESOLVE",
                 "UNKNOWN"
               ],
-              "description": "src/venues/hyperliquid/errors.ts ErrorClass. UPGRADE_GATE added 2026-10-05 (0003 Amendment 3 d5): a placement refused in the post-only minutes after an upgrade."
+              "description": "The class of the exchange's error. UPGRADE_GATE added 2026-10-05: a placement refused in the post-only minutes after an upgrade."
             },
             "pattern": {
               "type": "string",
               "maxLength": 200,
-              "description": "The registry row that matched (errors.ts MESSAGES), absent for UNKNOWN. On a journal-only case with status fee-missing: fee-missing, the account's role (master, subAccount or vault) and the instrument's family (spot, perp or dex), e.g. fee-missing subAccount perp (the fleet signature carries no status)."
+              "description": "The registry row that matched, absent for UNKNOWN. On a journal-only case with status fee-missing: fee-missing, the account's role (master, subAccount or vault) and the instrument's family (spot, perp or dex), e.g. fee-missing subAccount perp (the fleet signature carries no status)."
             },
             "status": {
               "type": "string",
               "maxLength": 64,
-              "description": "A venue order status (errors.ts STATUSES) or an HTTP status."
+              "description": "A venue order status or an HTTP status."
             },
             "template": {
               "type": "string",
               "maxLength": 80,
-              "description": "The 0009 template id of a notify trigger."
+              "description": "The template id of a notification."
             },
             "occurrences": {
               "type": "integer",
               "minimum": 1,
-              "description": "Occurrences of the same signature joined into this case (d7)."
+              "description": "Occurrences of the same signature joined into this case."
             },
             "more": {
               "type": "integer",
               "minimum": 0,
-              "description": "Occurrences of the same signature on other subjects joined here after the day's 20 cases of that signature (d7.1)."
+              "description": "Occurrences of the same signature on other subjects joined here past the day's cases of that signature."
             }
           }
         },
@@ -519,7 +536,7 @@
           "properties": {
             "answering": {
               "type": "boolean",
-              "description": "The transport's last request was answered (errors.ts Unreachable)."
+              "description": "The transport's last request was answered."
             },
             "unansweredForMs": {
               "type": "integer",
@@ -539,7 +556,7 @@
                 "STALE",
                 "ABSENT"
               ],
-              "description": "0006 §2.3, for the subject's instrument."
+              "description": "How fresh the market data of the subject's instrument was."
             },
             "maintenance": {
               "type": "boolean"
@@ -551,12 +568,12 @@
             "integer",
             "null"
           ],
-          "description": "This computer's clock minus the exchange's at the last start-up check (src/runtime/supervisor/startup.ts:157); null when never measured."
+          "description": "This computer's clock minus the exchange's at the last start-up check; null when never measured."
         },
         "trimmed": {
           "type": "object",
           "additionalProperties": false,
-          "description": "What the size budget (d2) left out.",
+          "description": "What the size budget left out.",
           "properties": {
             "rows": {
               "type": "integer",
@@ -578,7 +595,7 @@
         },
         "wireKept": {
           "type": "boolean",
-          "description": "False when the window reaches past what the wire log still holds (d5; an order older than 7 days, d9.2) or the log did not exist (before S2); the case then has no exchanges for that part."
+          "description": "False when the window reaches past what the wire log still holds (an order older than 7 days) or the log did not exist; the case then has no exchanges for that part."
         }
       }
     },
@@ -591,7 +608,7 @@
         "bots",
         "positions"
       ],
-      "description": "Everything live on the subject's account at the trigger (B60; MH 2026-09-28, knowledge/v1-package-notes-2026-09-28.md:563): every open order, every bot, every position. Sizes in coin; no balance, margin, value or profit in dollars; a liquidation price only on an isolated position.",
+      "description": "Everything live on the subject's account at the trigger: every open order, every bot, every position. Sizes in coin; no balance, margin, value or profit in dollars; a liquidation price only on an isolated position.",
       "properties": {
         "at": {
           "$ref": "#/$defs/time"
@@ -753,7 +770,7 @@
               },
               "liquidationPrice": {
                 "$ref": "#/$defs/decimal",
-                "description": "Isolated positions only: on a cross position it gives back the account's margin from public figures (d1.3)."
+                "description": "Isolated positions only: on a cross position it gives back the account's margin from public figures."
               }
             },
             "if": {
@@ -780,7 +797,7 @@
       "required": [
         "type"
       ],
-      "description": "A journal entry (an engine input, src/domain/orders/engine.ts Input; a runtime entry, runtime-entry.schema.json; a bot entry, bot-entry.schema.json) as journaled, with $defs/fieldRules.journal applied by path and the free-text pass over every other string leaf that is not exact (d3). Open here: the allow-list walk over values (d4.2) and the last check (d4.5) bound it, not this schema. Ticks: at most the last of each 5 s and the one before each send (d1).",
+      "description": "A journal entry (an engine input, a runtime entry, runtime-entry.schema.json; a bot entry, bot-entry.schema.json) as journaled, with $defs/fieldRules.journal applied by path and the free-text pass over every other string leaf that is not exact. Open here: the allow-list walk over values and the last check bound it, not this schema. Ticks: at most the last of each 5 s and the one before each send.",
       "properties": {
         "type": {
           "type": "string",
@@ -797,7 +814,7 @@
         "ch",
         "kind"
       ],
-      "description": "One line of the wire log (d5) inside the window: a request out, an answer in, or a stream frame in.",
+      "description": "One line of the wire log inside the window: a request out, an answer in, or a stream frame in.",
       "properties": {
         "t": {
           "$ref": "#/$defs/time"
@@ -840,7 +857,7 @@
         "body": {
           "type": "string",
           "maxLength": 262144,
-          "description": "Present when the kind is collectable (d3 table B) and the text is at most 256 KiB: the exact text with only the fieldRules.wire replacements and the free-text pass made in place; every other byte, including the digits of every number, as it went or came. A body that is not JSON is one free-text leaf, cut to 2,000 characters."
+          "description": "Present when the kind is collectable and the text is at most 256 KiB: the exact text with only the fieldRules.wire replacements and the free-text pass made in place; every other byte, including the digits of every number, as it went or came. A body that is not JSON is one free-text leaf, cut to 2,000 characters."
         },
         "shape": {
           "$ref": "#/$defs/shape",
@@ -861,16 +878,16 @@
         },
         "acct": {
           "$ref": "#/$defs/accountRef",
-          "description": "gcx's account of this line where known (d5.2): the signer's account for a write, the user of an /info read, the subscription's account for a frame. A case takes lines of its subject's account and lines without one."
+          "description": "gcx's account of this line where known: the signer's account for a write, the user of an /info read, the subscription's account for a frame. A case takes lines of its subject's account and lines without one."
         },
         "venue": {
           "type": "string",
           "maxLength": 24,
-          "description": "The exchange of a line that is not Hyperliquid's (bybit, bybit-eu, binance, coinbase...), absent on Hyperliquid's (l331, 2026-12-15). Such a line keeps, in body, only the fields its allow-list names (src/domain/cases/redact.ts VENUE_KEEP): the method and parameters of a request, the exchange's code and words and what happened to an order in an answer or a frame; the exchange's own order and trade ids become x:<n> references; a text that is no JSON keeps its words, masked, to 2,000 characters. Its kind is the endpoint, an id in the path masked."
+          "description": "The exchange of a line that is not Hyperliquid's (bybit, bybit-eu, binance, coinbase...), absent on Hyperliquid's. Such a line keeps, in body, only the fields its allow-list names: the method and parameters of a request, the exchange's code and words and what happened to an order in an answer or a frame; the exchange's own order and trade ids become x:<n> references; a text that is no JSON keeps its words, masked, to 2,000 characters. Its kind is the endpoint, an id in the path masked."
         },
         "bodyOver": {
           "const": true,
-          "description": "The body passed 256 KiB and is kept as shape and bytes (d2.2)."
+          "description": "The body passed 256 KiB and is kept as shape and bytes."
         }
       },
       "dependentSchemas": {
@@ -890,7 +907,7 @@
       "pattern": "^-?\\d+(\\.\\d+)?$"
     },
     "fieldRules": {
-      "description": "d3, per source and by path, never by a bare name at every depth (Hyperliquid's order wire is {a, b, p, s, r, t, c}: s is the size, r reduce-only). ref: replaced by the account's accountRef; strip: the value replaced by <stripped> (stripSubtree: the whole object); drop: removed; policy: kept when the policy in force collects it (version 1: all on, H1 decided); principal: telegram:<id> becomes telegram; exact: a field whose own schema gives a pattern, an enum or a number type, kept and not passed through free text. Precedence: ref, strip, drop and policy win over exact; keep leaves go through the free-text pass. Every other string leaf passes the free-text pass (d3: a RATE_ADDRESS text cut at the pattern's first occurrence, matched by includes; 64 hex to <hex64>; runs of 32+ to <long>, sparing cloids, 0x+40 hex, a: references and the UUID shape 8-4-4-4-12 hex; 0x+40 hex to its ref; $<digits> to $<n>; home paths to ~). The redactor reads the same constant (src/domain/cases/rules.ts); a path in the corpus, the fake-venue scenarios or the recorded fixtures that no list and no keep entry classifies fails tests/cases/allowlist.test.ts.",
+      "description": "Per source and by path, never by a bare name at every depth (Hyperliquid's order wire is {a, b, p, s, r, t, c}: s is the size, r reduce-only). ref: replaced by the account's accountRef; strip: the value replaced by <stripped> (stripSubtree: the whole object); drop: removed; policy: kept when the policy in force collects it (version 1: all on); principal: telegram:<id> becomes telegram; exact: a field whose own schema gives a pattern, an enum or a number type, kept and not passed through free text. Precedence: ref, strip, drop and policy win over exact; keep leaves go through the free-text pass. Every other string leaf passes the free-text pass (a RATE_ADDRESS text cut at the pattern's first occurrence, matched by includes; 64 hex to <hex64>; runs of 32+ to <long>, sparing cloids, 0x+40 hex, a: references and the UUID shape 8-4-4-4-12 hex; 0x+40 hex to its ref; $<digits> to $<n>; home paths to ~).",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -1006,6 +1023,7 @@
                 "outputUSD",
                 "ownAccounts",
                 "owner",
+                "paid",
                 "paired",
                 "payer",
                 "pendingStart",
@@ -1088,7 +1106,7 @@
                 "upnlPct",
                 "realizedPct"
               ],
-              "description": "By unit: every amount of a bot's create, step or command in the quote currency under sizingMode cost (today entryAmount, level1Amount; not under size or coin), a funding usdc, a fill's closedPnl, a liquidation record's position pnl (C66 144), a Grid record's profit, PnL and funding figures."
+              "description": "By unit: every amount of a bot's create, step or command in the quote currency under sizingMode cost (today entryAmount, level1Amount; not under size or coin), a funding usdc, a fill's closedPnl, a liquidation record's position pnl, a Grid record's profit, PnL and funding figures."
             },
             "principal": {
               "enum": [
@@ -1127,7 +1145,7 @@
                 "$..uid",
                 "$..userId"
               ],
-              "description": "$.data.user: a userFills frame (src/venues/hyperliquid/user.ts:220); $[*].address: the extraAgents answer, a bare array (http.ts:209)."
+              "description": "$.data.user: a userFills frame; $[*].address: the extraAgents answer, a bare array."
             },
             "strip": {
               "enum": [
@@ -1177,19 +1195,20 @@
                 "$.action.builder",
                 "$[*].name"
               ],
-              "description": "Named here because a by-name rule would have caught them; the rest of keep is src/domain/cases/keep.ts (a journal entry's fields) and tests/cases/keep.txt (venue text and sentence variables)."
+              "description": "Named here because a by-name rule would have caught them; the rest of keep is a journal entry's own fields, venue text and sentence variables."
             }
           }
         },
         "sayVars": {
           "type": "object",
           "additionalProperties": false,
-          "description": "d3 Table A3: the variables fromStep produces (src/domain/notify/events.ts:232, :239, :247), a third source with names of its own. A policy turning closedPnl off turns these off too. Every other variable passes the free-text pass.",
+          "description": "The variables fromStep produces, a third source with names of its own. A policy turning closedPnl off turns these off too. Every other variable passes the free-text pass.",
           "properties": {
             "policy": {
               "enum": [
                 "pnl",
                 "pnlPct",
+                "realized",
                 "rpnl",
                 "rpnlPct",
                 "upnl",
@@ -1201,7 +1220,7 @@
         "log": {
           "type": "object",
           "additionalProperties": false,
-          "description": "0020 amendment 2 Table A4. Closed by top-level field name: unnamed fields keep only their type/shape. journal subtrees use A1 with every hash stripped at any depth.",
+          "description": "Closed by top-level field name: unnamed fields keep only their type/shape. exact is numbers, short words of ours and a coin's public address; crash is a dying line's words, through the log's pass and the crash's. venue is an exchange's words of a refused connect, through the log's pass and the masks its words have in its rows. journal subtrees go through the rules above with every hash stripped at any depth.",
           "properties": {
             "exact": {
               "enum": [
@@ -1218,9 +1237,14 @@
                 "short",
                 "afterS",
                 "update",
-                "message",
                 "build",
-                "code"
+                "code",
+                "mint"
+              ]
+            },
+            "crash": {
+              "enum": [
+                "message"
               ]
             },
             "text": {
@@ -1238,6 +1262,12 @@
                 "answer",
                 "bound",
                 "proof"
+              ]
+            },
+            "venue": {
+              "enum": [
+                "words",
+                "msg"
               ]
             },
             "journal": {
@@ -1289,6 +1319,7 @@
         "exchange": {
           "enum": [
             "hyperliquid",
+            "asterdex",
             "solana",
             "jupiter",
             "binance",
@@ -1327,6 +1358,7 @@
                 "spot",
                 "margin",
                 "perpetual",
+                "perp",
                 "futures",
                 "swap",
                 "usdm",
@@ -1979,7 +2011,7 @@
         "checks",
         "incomplete"
       ],
-      "description": "0098: a narrow first-answer or independent-fault projection. The signer proves its source key, not arithmetic or venue truth. Checks never establish proof automatically. Numeric balances and identities are excluded; only order/position figures have numeric paths."
+      "description": "A narrow first-answer or independent-fault projection. The signer proves its source key, not arithmetic or venue truth. Checks never establish proof automatically. Numeric balances and identities are excluded; only order/position figures have numeric paths."
     },
     "firstRecordShape": {
       "oneOf": [

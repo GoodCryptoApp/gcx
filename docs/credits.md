@@ -1,6 +1,6 @@
 # Trading credits
 
-Credits are how you pay goodcryptoX's fee on exchanges that cannot collect goodcryptoX's fee from each trade, Binance, Binance.US, Bybit and Coinbase. The fee is the same 0.03% of each trade goodcryptoX places for you, as on Hyperliquid; there it is taken from each trade, here it is paid with credits you buy upfront and spend as you trade. Your first 10,000 USD of CEX volume costs nothing.
+Credits are how you pay goodcryptoX's fee on exchanges that cannot collect goodcryptoX's fee from each trade: Binance, Binance.US, Bybit, Coinbase, Kraken and OKX. The fee is the same 0.03% of each trade goodcryptoX places for you, as on Hyperliquid; there it is taken from each trade, here it is paid with credits you buy upfront and spend as you trade. Your first 10,000 USD of CEX volume costs nothing.
 
 ## How credits work
 
@@ -80,7 +80,7 @@ A wallet app on your phone that won't connect with the QR code, such as Phantom 
 
 After you pay, **View Tx** opens the payment on its network. On Solana, **Waiting for the transaction to confirm…** ends when Solana finalizes the payment or your credits arrive. If Solana finalizes it first, the form shows **Payment confirmed. Credits not added yet**. Keep the page open to see the amount as soon as it is added. Credits can still arrive if you close the page.
 
-If a Solana payment is confirmed and the credits are still missing at 30 minutes, **Payment confirmed** stays on screen. Use **Copy** beside your goodcryptoX ID and write to **info@goodcrypto.app** with the transaction and ID. If confirmation is still missing, the form says **Couldn't confirm your payment. Check your wallet before paying again**. **View Tx** remains available in both cases. On other networks, the **Not added yet** support line appears after 30 minutes.
+If a Solana payment is confirmed and the credits are still missing at 30 minutes, **Payment confirmed** stays on screen. Use **Copy** beside your goodcryptoX ID and write to **info@goodcrypto.app** with the transaction and ID. If confirmation is still missing, the form says **Payment not confirmed yet. Still looking for it**, and goes on looking until the payment is confirmed or did not go through. **View Tx** remains available in both cases. On other networks, the **Not added yet** support line appears after 30 minutes.
 
 Your wallet pays the network fee in SOL for Solana payments. A direct USDC or USDT payment adds up to 5,000 lamports of priority fee (0.000005 SOL), plus any rent if the receiving token account has to be created. If the network later drops a payment, its credits are removed: **Payments** keeps its row marked **Payment dropped by the network** and leaves its amounts out of the total. For a payment sent another way, such as a withdrawal from an exchange, write to us with the transaction.
 

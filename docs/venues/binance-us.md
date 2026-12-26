@@ -51,7 +51,7 @@ goodcryptoX keeps your key in use: when it has placed no order in goodcryptoX fo
 
 ## Several accounts
 
-Connect each Binance.US account or sub-account with its own API key through **Add Binance.US account**. Adding the same account again counts it twice on your Dashboard; goodcryptoX warns you and offers **Save anyway**.
+Connect each Binance.US account or sub-account with its own API key through **Add Binance.US account**. If goodcryptoX already has the account, it says so and asks: **Use this key for it**, or **Add as a second account**, which counts twice on your Dashboard.
 
 ## Fees
 

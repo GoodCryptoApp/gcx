@@ -15,6 +15,20 @@
         "type": "boolean"
       }
     },
+    "searchOnly": {
+      "type": "object",
+      "description": "Markets the venue states this account cannot trade (Kraken's futures_trading disabled): served, listed only by a search. Absent: none.",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "unlisted": {
+      "type": "object",
+      "description": "Added 2026-12-22: markets in no tab and no search. A pair of a kind gcx does not offer yet (Kraken's margin pairs, for every account): served to the page for what stands on it (an order, a position, a bot), and nothing new is opened on it; a key's list leaves it out, but for the market whose full id it asks for. A spot pair Kraken does not offer in the account's country: listed while the page keeps it (on screen, an order, a position, a bot, its coin held); a key's list holds it, marked here. Absent: none.",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
     "aliases": {
       "type": "object",
       "additionalProperties": {

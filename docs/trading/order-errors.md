@@ -6,7 +6,7 @@
 
 A failed order does not stop its bot. On a bot's failed order, **Retry** sends that order again. **Fix failed** on the bot's card tries its failed orders again. For a manual order the exchange never placed, choose **Place again** to send it again or **Cancel order** to end it and move it to History. When a closed manual order only offers **Copy**, correct the problem below before sending the copy.
 
-**Retry** and **Fix failed** send the same order again. Where the fix is in a DCA bot's settings, the order is refused again this cycle, and the changed settings apply from the bot's next cycle. **Avg orders post only** is the one exception: a change applies from the next order the bot sends. On a Grid bot, saving new settings or adding or removing a level clears its failed orders and lays the grid out again.
+**Retry** and **Fix failed** send the same order again. Where the fix is in a DCA bot's settings, the order is refused again this cycle, and the changed settings apply from the bot's next cycle. **Avg orders post only** is the one exception: a change applies from the next order the bot sends. If you switched between One-way mode and Hedge mode on the exchange after the order was made, an order that opens a position goes out in the mode your account is in now. An order that closes your position, or a DCA bot's, is sent again on its own, so you don't have to press anything. On a Grid bot, saving new settings or adding or removing a level clears its failed orders and lays the grid out again.
 
 ## Post only, but it would have filled at once <a href="#post-only" id="post-only"></a>
 
@@ -52,6 +52,8 @@ The order's trigger would fire as soon as the exchange took it. Choose a trigger
 
 The order would add to a position rather than reduce it. Check the position, the side and the size before sending it again.
 
+If it was a take-profit or stop-loss that triggered while your position was open, you don't need to do anything: goodcryptoX reads the position and sends the order again by itself, never for more than you hold, until the position is closed.
+
 ## Nothing on the Orderbook to fill it <a href="#no-liquidity" id="no-liquidity"></a>
 
 There were no matching orders at the prices this order could trade at. Send it again later, or choose another price.
@@ -79,6 +81,14 @@ The exchange has limited new positions across this market. Send it again once th
 ## Your API key can't trade on the exchange <a href="#key-permission" id="key-permission"></a>
 
 The exchange did not allow this API key to trade. Check the key's trading permissions and restrictions on the exchange, then send it again.
+
+## This IP address isn't allowed for the API key <a href="#key-address" id="key-address"></a>
+
+The API key accepts orders only from the IP addresses listed on it, and this installation's address isn't one of them. Add it to the key's whitelisted IP addresses on the exchange, then send the order again.
+
+## The exchange is unavailable from this installation's location <a href="#location" id="location"></a>
+
+The exchange doesn't serve the place this installation connects from. Change its connection or proxy location, then send the order again.
 
 ## API wallet unknown to the exchange: expired, replaced or revoked <a href="#api-wallet" id="api-wallet"></a>
 
@@ -121,7 +131,7 @@ On Solana, a swap shows a plain reason when the router, provider or network coul
 | **The provider key was refused. Check the provider key** | Check or replace the provider key under **Settings › Accounts › Solana › Power up Solana**. |
 | **The provider is busy. Try again later** / **The provider did not answer. Try again later** | Temporary provider rate limit or outage. Try again shortly, or add your own provider key under **Power up Solana**. |
 | **Checking this swap. Wait for its result** | The swap was sent and goodcryptoX is still checking confirmation on Solana. Wait for the result before retrying. |
-| **This swap needs attention. Check its result before trying again** | Solana or the router gave an error goodcryptoX does not recognize, or the swap returned no coins. Open the order for the full error details before sending a new swap. |
+| **This swap needs attention** | Solana or the router gave an error goodcryptoX does not recognize, or the swap returned no coins. The order shows the full error. |
 | **This purchase didn't go through. goodcryptoX tries again by itself while the SOL top-up is on** | An automatic SOL top-up failed; goodcryptoX retries it while **Automatic SOL top-up** stays on. |
 
 When a swap fails on the chain for a reason goodcryptoX doesn't recognise, goodcryptoX sends it again by itself, provided the new attempt passes its own check; if it doesn't, nothing more is sent and the order ends with **Swap didn't go through. Try again**. If it fails again for the same reason, it tries once more through a backup route when one is available: your second router if you've added its key and fallback routing is on, otherwise the main router's last-resort route, which isn't used in Jito mode. If that fails too, the order ends with **Swap didn't go through. Try again**. A swap that fails on the chain still pays its network fee, so each of these attempts costs one network fee. A failure goodcryptoX recognises follows its own line in the table above.

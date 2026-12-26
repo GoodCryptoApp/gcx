@@ -111,7 +111,7 @@ This makes every key on the master account and its sub-accounts less safe, so we
 
 **The account's card** is laid out like a Hyperliquid account's: its name with **User ID** under it and the **Exchange balance** at the right, what the key can do, **Include in portfolio**, then **Edit account** with **Rename account**, **Replace API key** and **Remove account**.
 
-**What the key can do** is shown on the card after **Save and validate**: spot, futures, withdrawals, and whether it works only from whitelisted addresses. goodcryptoX never withdraws; a key without withdrawals is safer. The **Reading** permission, on for every key, also lets goodcryptoX read the account's deposits, withdrawals and transfers. A key that can only read, or that can withdraw, is marked yellow. If you change the key's permissions on Binance, press **Check again** beside that line; goodcryptoX also reads them when it starts and when you open this page. While refused, the card shows the refusal in red, and **Replace API key** instead of capability lines.
+**What the key can do** is shown on the card after **Save and validate**: spot, futures, withdrawals, and whether it works only from whitelisted addresses. goodcryptoX never withdraws; a key without withdrawals is safer. The **Reading** permission, on for every key, also lets goodcryptoX read the account's deposits, withdrawals and transfers. A key that can withdraw is marked yellow. A key that can only read says so in grey, and turns yellow while a bot runs or an order of yours rests on the account. If you change the key's permissions on Binance, press **Check again** beside that line; goodcryptoX also reads them when it starts and when you open this page. While refused, the card shows the refusal in red, and **Replace API key** instead of capability lines.
 
 To change the key, press **Replace API key** on the account's card and connect again. A key of another Binance account is refused there.
 
@@ -149,17 +149,17 @@ Connect each Binance account or sub-account with its own key, through **Add Bina
 * **Account modes:** Classic, Multi-Assets, Portfolio Margin and Portfolio Margin Pro accounts trade; change the mode on Binance. In Classic and Multi-Assets the DCA and Grid forms show Est. liquidation; in Portfolio Margin and Portfolio Margin Pro they show none, as Binance shows none.
 * **Balances** come from every Binance wallet: Spot, Funding, futures, Margin, Earn and the others Binance lists for your account. A futures coin shows what you hold of it, your futures wallet and your spot balance together, without your open positions' profit or loss. Total balance and the account include that profit or loss. A Portfolio Margin account is not split by coin: it shows as one amount.
 
-A bStock is a token backed by a US share, traded on Binance Spot 24/7 like a coin, by hand and with the bots. A split or reinvested dividend changes your token balance without a trade. Availability depends on your Binance account. Extra tokens appear in Account position; bot sizes and entry prices stay unchanged.
+A bStock is a token backed by a US share, traded on Binance Spot 24/7 like a coin, by hand and with the bots. A split or reinvested dividend changes your token balance without a trade. Availability depends on your Binance account. After a split your bots change their sizes and prices by themselves. Tokens from a reinvested dividend appear in Account position; bot sizes and entry prices stay unchanged.
 
 ### Stops on Binance
 
 On USD-M and COIN-M futures, Binance can hold stop-market and stop-limit orders, market take-profits, stop-losses and trailing stops. In the form, these fire on the last traded price. Binance sets aside no margin for them while they wait and allows up to 200 open conditional orders across the account. It takes trailing distances of 0.1–20% and fires those trails at market. The form starts with Binance for supported stops.
 
-On spot, stops rest in goodcryptoX.
+On spot, stops run in goodcryptoX.
 
-A stop-loss on Binance can also sit beside a market take-profit in goodcryptoX, for both manual trades and DCA bots. When that take-profit fires, goodcryptoX cancels the stop first. It can sell once Binance confirms the cancellation. With a resting limit take-profit, a DCA bot's stop-loss rests in goodcryptoX.
+A stop-loss on Binance can also sit beside a market take-profit in goodcryptoX, for both manual trades and DCA bots. When that take-profit fires, goodcryptoX cancels the stop first. It can sell once Binance confirms the cancellation. With a resting limit take-profit, a DCA bot's stop-loss runs in goodcryptoX.
 
-See [Where a stop rests](../trading/take-profit-stop-loss.md#where-a-stop-rests) for how to choose.
+See [Where a stop runs](../trading/take-profit-stop-loss.md#where-a-stop-rests) for how to choose.
 
 ## Fees
 
@@ -184,7 +184,7 @@ Binance's own trading fees apply as on Binance. goodcryptoX's fee, 0.03% of each
 | "The secret does not match this API key: copy both again" | Copy the API key and the secret again. |
 | "This computer's clock is off: set the right time and try again" | Set the computer's time automatically, then press **Save and validate**. |
 | "Binance is unavailable from this installation’s location. Change its connection or proxy location" | Change the installation’s connection or proxy location; whitelisting an address for the key does not resolve a location restriction. |
-| "You already added this account as Binance. Adding it again counts it twice on your Dashboard" | Press **Save anyway** to add it as a second card. To give the first card a new key, use **Replace API key** on its card. |
+| "This is already connected as Binance" | Press **Use this key for it** to give that account the key you just entered, or **Add as a second account** for a second card. Nothing is saved until you choose. |
 | "This key belongs to another Binance account" | Use a key of the account you are replacing. |
 
 ## Questions

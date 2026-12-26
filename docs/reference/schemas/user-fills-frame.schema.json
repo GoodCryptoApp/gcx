@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/user-fills-frame.schema.json",
   "title": "User fills frame",
-  "description": "Hyperliquid's `userFills` stream (subscribed with aggregateByTime off) as the adapter publishes it (src/venues/hyperliquid/user.ts). Fills of other clients share the frame and are never dropped: only a numeric money field or an absent tid or oid refuses it, and cosmetic fields are carried as sent. Fills are in venue order: by time, and inside one millisecond by the startPosition chain (0003 §2.9). A fill's identity is `id` = venue:tid. The snapshot frame (`isSnapshot`) is admitted and deduplicated, never skipped.",
+  "description": "Hyperliquid's `userFills` stream (subscribed with aggregateByTime off) as the adapter publishes it. Fills of other clients share the frame and are never dropped: only a numeric money field or an absent tid or oid refuses it, and cosmetic fields are carried as sent. Fills are in venue order: by time, and inside one millisecond by the startPosition chain. A fill's identity is `id` = venue:tid. The snapshot frame (`isSnapshot`) is admitted and deduplicated, never skipped.",
   "type": "object",
   "additionalProperties": false,
   "required": ["venue", "user", "isSnapshot", "fills", "unordered"],

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/spot-balance.schema.json",
   "title": "Spot balance",
-  "description": "One row of Hyperliquid's spot clearinghouse state (REST `spotClearinghouseState` or the `spotState` stream) as the adapter parses it (src/venues/hyperliquid/account.ts, SpotBalance). `token` is the spot token's `index` field, never an array position; outcome rows (`+n`, `on`) carry none.",
+  "description": "One row of Hyperliquid's spot clearinghouse state (REST `spotClearinghouseState` or the `spotState` stream) as the adapter parses it. `token` is the spot token's `index` field, never an array position; outcome rows (`+n`, `on`) carry none.",
   "type": "object",
   "additionalProperties": false,
   "required": ["coin", "total", "hold", "entryNtl"],

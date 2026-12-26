@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/leverage-frame.schema.json",
   "title": "Leverage frame",
-  "description": "Hyperliquid's `activeAssetData` for one user and instrument: the `leverage` topic of 0007 decision 8. The two pairs are published as the venue sends them: which element is which side is pin P6 of decision 0003a, and nothing sizes from them until it is pinned. Mirrors src/venues/hyperliquid/user.ts (LeverageFrame).",
+  "description": "Hyperliquid's `activeAssetData` for one user and instrument: the `leverage` topic. The two pairs are published as the venue sends them: which element is which side is not confirmed, and nothing sizes from them.",
   "type": "object",
   "additionalProperties": false,
   "required": ["venue", "user", "coin", "leverage", "maxTradeSzs", "availableToTrade", "markPx"],

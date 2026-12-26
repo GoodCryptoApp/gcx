@@ -2,7 +2,7 @@
 
 Trade on Solana with your wallet, by hand or with DCA and Grid bots.
 
-Stops on Solana rest in goodcryptoX.
+Stops on Solana run in goodcryptoX.
 
 Open **Settings › Accounts › Solana** and choose **Add wallet**, then **Trading wallet**. Paste its private key or recovery phrase. You can also paste the contents of a key file. Press **Add wallet**. To see a wallet's coins, choose **Tracking wallet** and paste its address. See [Solana wallets](../panel/solana-wallets.md) for duplicate accounts. The [Solana order form](../panel/trade-form.md#solana-orders) explains swap amounts, stops and settings.
 
@@ -38,7 +38,7 @@ Our fee is taken from each trade unless waived. It is usually 0.3%, less your re
 
 Our fee usually comes from USDC, USDT or SOL if your swap includes one of them, or from the coin you receive otherwise. On some swaps, Jupiter chooses the fee coin. We show the fee's value when a price is available. SOL returned when a token account closes isn't trading profit.
 
-A swap in a coin we have no account for yet goes without our fee. Your app's reports tell us the coin, and we usually open an account for it, so later swaps in that coin pay the fee.
+A swap in a coin we have no account for yet still pays our fee: we open the account in that same swap and pay its deposit, and your network fee is 0.000005 SOL higher for our signature. When we can't open it in the swap, as on Jupiter's own route, that swap goes without our fee and we usually open the account for your later swaps.
 
 ## How your swaps are sent
 
@@ -65,7 +65,7 @@ While checking a level, a bot waits for a quote that meets its price. If a swap 
 
 ## A swap in Orders and History
 
-A swap is an order like any other: the same row in Orders and History and the same card (see [Lists](../panel/lists.md)). Its row says what you sold and what you got (**10 USDC → 0.1316 SOL**), from the amounts the chain moved. On its card, **Max slippage** is the most it was allowed to fall short of the price it was built at; **Slippage** is how much less it got than it was quoted to give when it was sent (or how much better); **Price impact** is how much it moved the price, as the router worked it out when it was sent. The quote and the impact are saved with the send and read again after a restart; none of this asks any provider for anything more. A swap routed by a managed router reads **Router** under Broadcast mode, and no router is named on the card.
+A swap is an order like any other: the same row in Orders and History and the same card (see [Lists](../panel/lists.md)). Its row says what you sold and what you got (**10 USDC → 0.1316 SOL**), from the amounts the chain moved. On its card, **Max slippage** is the most it was allowed to fall short of the price it was built at; **Slippage** is how much less it got than it was quoted to give when it was sent (or how much better); **Price impact** is how much it moved the price, as it was worked out when it was sent; a coin's own tax is never part of it. The quote and the impact are saved with the send and read again after a restart; none of this asks any provider for anything more. A swap routed by a managed router reads **Router** under Broadcast mode, and no router is named on the card.
 
 When Solana confirms a swap and its amounts are still being read, the card says **Checking with Solana** and offers **Refresh**. A completed swap shows what you spent and what you received, including a receipt of zero. For example, spending 100 USDC for zero DOG realizes a $100 loss and leaves the basis of any DOG already held as it was.
 
@@ -102,7 +102,7 @@ Open the SOL top-up in Trade to see what your wallet paid and how much SOL it go
 
 A bot on **% of account** that trades with SOL leaves the SOL it needs for its own network fees: the 0.005 SOL or so the wallet always keeps, plus the fee of every swap a DCA cycle can make (two for each level of a grid). Its orders get smaller as SOL runs low, and none is sent when nothing is left.
 
-If the wallet runs low and has no USDC or USDT to spare, you get one alert: "{wallet} is low on SOL".
+When goodcryptoX buys SOL by itself for a wallet that ran low, you get one message with the amount: "{wallet} was low on SOL". When it can't buy any, because the wallet has no USDC or USDT to spare, the purchase failed or the automatic SOL top-up is off, you get one alert: "{wallet} is low on SOL". The next one comes only after the wallet has had enough SOL again.
 
 ### Coin list reads
 

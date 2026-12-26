@@ -10,9 +10,10 @@ filled. goodcryptoX cannot tell which until the exchange says so, so it checks, 
   is not an alarm: goodcryptoX planned this step, so you get no notification.
 - **Usually it is settled within about two minutes**: the exchange shows the order (resting, filled or
   refused) and the row becomes what it really is, or the exchange's records show it never arrived.
-- **Still not known after two minutes:** the order goes to repair and its row reads "Unknown: The order's state on the exchange is unknown" (every reason after "Unknown:": [What the status words mean](../concepts/states.md#the-reasons-after-unknown)), and goodcryptoX tells you once:
-  it cannot yet confirm whether the order reached the exchange, it keeps checking, and it sends nothing meanwhile. If
-  the answer arrives later, the order carries on from it and leaves repair.
+- **Still not known after two minutes:** the order goes to repair and its row reads "Unknown: The order's state on the exchange is unknown" (every reason after "Unknown:": [What the status words mean](../concepts/states.md#the-reasons-after-unknown)), and goodcryptoX keeps checking and sends nothing meanwhile.
+  For a stop-loss, a take-profit, a Close, a Grid's trailing exit that fired, your own reduce-only order, your own stop, trailing or market sale on spot, or a swap it tells you once, right then. For any other order it tells you once if the
+  answer is still missing ten minutes after it was lost; settled before that, you get no message about it. If the answer arrives
+  later, the order carries on from it and leaves repair.
 
 ## What goodcryptoX does
 

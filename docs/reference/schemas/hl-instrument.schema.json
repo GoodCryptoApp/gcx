@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/hl-instrument.schema.json",
   "title": "Hyperliquid instrument",
-  "description": "One perp of the Hyperliquid catalogue (decision 0003 §2.5–2.6) as the adapter builds it from `perpDexs`, `meta` per dex and `spotMeta` (src/venues/hyperliquid/instruments.ts, HlInstrument). Extends the domain Instrument of src/domain/orders/validate.ts. Asset id: the universe index on the main dex, `100000 + 10000 × dexIndex + assetIndex` on a HIP-3 dex.",
+  "description": "One perp of the Hyperliquid catalogue as the adapter builds it from `perpDexs`, `meta` per dex and `spotMeta`. Asset id: the universe index on the main dex, `100000 + 10000 × dexIndex + assetIndex` on a HIP-3 dex.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "venue", "kind", "name", "dex", "dexIndex", "assetIndex", "assetId", "szDecimals", "minNotional", "maxLeverage", "marginModes", "onlyIsolated", "isDelisted", "collateralToken", "priceRule"],

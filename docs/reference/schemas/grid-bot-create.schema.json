@@ -10,13 +10,9 @@
     "reinvest"
   ],
   "if": {
-    "properties": {
-      "exitType": {
-        "const": "trailing-stop"
-      }
-    },
-    "required": [
-      "exitType"
+    "anyOf": [
+      { "properties": { "exitType": { "const": "trailing-stop" } }, "required": ["exitType"] },
+      { "properties": { "trailOuterExit": { "const": true } }, "required": ["trailOuterExit"] }
     ]
   },
   "then": {
@@ -26,7 +22,7 @@
   },
   "properties": {
     "amm": { "$ref": "#/$defs/ammOverrides" },
-    "wrappedNative": { "type": "boolean", "default": false, "description": "Added 2026-12-01 (0080 d1, d5): true when the grid's pair side that is the network's own coin is its wrapped form (wrapped SOL); every order the grid makes spends or gets it. Refused unless the pair has the network's own coin on a side. Set at launch; a Modify cannot change it." },
+    "wrappedNative": { "type": "boolean", "default": false, "description": "Added 2026-12-01: true when the grid's pair side that is the network's own coin is its wrapped form (wrapped SOL); every order the grid makes spends or gets it. Refused unless the pair has the network's own coin on a side. Set at launch; a Modify cannot change it." },
     "investment": {
       "type": "object",
       "additionalProperties": false,
@@ -34,7 +30,7 @@
         "unit",
         "amount"
       ],
-      "description": "A3 d100: absent means quote. Quote is form metadata; on inverse, Investment amounts use settlement coin. Account on spot uses the pair quote coin TOTAL balance in native units (including exchange holds), less an existing same-coin SOL top-up purchase; never the USD value of unrelated coins. Unread balances wait; a read wallet without the coin is zero; retained stale quote is used. Account on perps is a percent of held account value targeting the grid's Approx. margin, what the account needs for it to reach its stop (without a stop, to fill its last level), fees included, taken at the size the share yields (0064); the whole layout on spot. On spot each opening an exit frees is sized from one read of the quote coin asked when that fill is booked, plus the grid's own coins at cost (coins lent by Use them excluded) (0040 A11 ruling 2): deposits and withdrawals change its next opening; create, start and Modify take it too. On perps it is read again for each new opening. Resting orders keep their size. Exact resolved sizing is journaled; replay never re-reads.",
+      "description": "Absent means quote. Quote is form metadata; on inverse, Investment amounts use settlement coin. Account on spot uses the pair quote coin TOTAL balance in native units (including exchange holds), less an existing same-coin SOL top-up purchase; never the USD value of unrelated coins. Unread balances wait; a read wallet without the coin is zero; retained stale quote is used. Account on perps is a percent of held account value targeting the grid's Approx. margin, what the account needs for it to reach its stop (without a stop, to fill its last level), fees included, taken at the size the share yields; the whole layout on spot. On spot each opening an exit frees is sized from one read of the quote coin asked when that fill is booked, plus the grid's own coins at cost (coins lent by Use them excluded): deposits and withdrawals change its next opening; create, start and Modify take it too. On perps it is read again for each new opening. Resting orders keep their size. Exact resolved sizing is journaled; replay never re-reads.",
       "properties": {
         "unit": {
           "enum": [
@@ -57,10 +53,15 @@
       "default": "limit",
       "description": "Book venues default to Limit. AMM accounts default to local Stop Market; explicit Limit templates must choose a supported exit. Trailing remains a local trail at the cell."
     },
+    "trailOuterExit": {
+      "type": "boolean",
+      "default": false,
+      "description": "Added 2026-12-24: true trails only the outermost close, the top sell of a Long or spot grid or the bottom buy of a Short; the other levels close as exitType says. Works with Follow on or off. Refused on a Neutral grid. With exitType trailing-stop every close trails already, and the flag is dropped."
+    },
     "distance": {
       "type": "string",
       "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
-      "description": "Trailing exit distance in percent. Required and positive for trailing-stop exits."
+      "description": "Trailing exit distance in percent. Required and positive for trailing-stop exits; required, from 0.1 to 99, for trailOuterExit."
     },
     "caps": {
       "type": "object",
@@ -161,7 +162,7 @@
     "notify": {
       "oneOf": [
         {
-          "description": "Catalogue Q14: bot stops or errors; TP and SL fills; entry and averaging fills from level fromLevel (0 = all).",
+          "description": "Bot stops or errors; TP and SL fills; entry and averaging fills from level fromLevel (0 = all).",
           "type": "object",
           "additionalProperties": false,
           "required": [
@@ -228,17 +229,17 @@
     "followUp": {
       "type": "boolean",
       "default": false,
-      "description": "Follow the price up (0040 a1 d34). Absent means off: a grid stored without it never moves. Supported with quote or coin sizing."
+      "description": "Follow the price up. Absent means off: a grid stored without it never moves. Supported with quote or coin sizing."
     },
     "followDown": {
       "type": "boolean",
       "default": false,
-      "description": "Follow the price down (0040 a1 d34). Absent means off. Supported with quote or coin sizing."
+      "description": "Follow the price down. Absent means off. Supported with quote or coin sizing."
     },
     "useHeld": {
       "type": "boolean",
       "default": false,
-      "description": "Spot: the start uses the free coins of the pair the account holds and buys only the rest (0040 a1 d33)."
+      "description": "Spot: the start uses the free coins of the pair the account holds and buys only the rest."
     },
     "upTo": {
       "type": [
@@ -247,7 +248,7 @@
       ],
       "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
       "default": null,
-      "description": "The highest price the band moves to; null or absent is no limit (0040 a1 d37)."
+      "description": "The highest price the band moves to; null or absent is no limit."
     },
     "downTo": {
       "type": [
@@ -256,7 +257,7 @@
       ],
       "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
       "default": null,
-      "description": "The lowest price the band moves to; null or absent is no limit (0040 a1 d37)."
+      "description": "The lowest price the band moves to; null or absent is no limit."
     },
     "band": {
       "type": "object",

@@ -29,7 +29,7 @@ read. Retry reads again; no raw provider error is served.
 
 Pass `lines=24h` for the display series. An opt-in read shares the panel’s
 hourly batch and per-coin cache, and waits for its lines up to about a minute,
-then answers without them; the first read of a day takes about 15 seconds, with or without a CoinGecko key. A missing line leaves the field absent and the
+then answers without them; most reads take a second or two, with or without a CoinGecko key. A missing line leaves the field absent and the
 list’s figures available.
 
 Each row has:

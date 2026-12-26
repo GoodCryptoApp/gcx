@@ -2,11 +2,11 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/access-key.schema.json",
   "title": "Access key",
-  "description": "An access key for an AI agent or a script (decision 0010 d2, Amendment 1). Sent as `Authorization: Bearer <secret>`. Scope `read` reads; `propose` also proposes orders that a person launches in the panel; `trade` also places, cancels and sets leverage within the limits a person sets on the key (Amendment 1 A1 to A8): it acts on nothing until its limits are set, it closes or sells only what it bought, it never sends past a warning, and a suspended key's writes are refused (403). No key can read a bot's signal URL, or make, change, suspend or revoke a key: those are a signed-in person's. Its SHA-256 is the check of every request; the secret itself is kept encrypted in the key store, where a signed-in person can show and copy it again (MH 3.1.1 item 25), and no list or card answer carries it. Times are Unix milliseconds. See docs/reference/runtime/api.md and docs/agents/README.md#keys-and-limits.",
+  "description": "An access key for an AI agent or a script. Sent as `Authorization: Bearer <secret>`. Scope `read` reads; `propose` also proposes orders that a person launches in the panel; `trade` also places, cancels and sets leverage within the limits a person sets on the key: it acts on nothing until its limits are set, it closes or sells only what it bought, it never sends past a warning, and a suspended key's writes are refused (403). No key can read a bot's signal URL, or make, change, suspend or revoke a key: those are a signed-in person's. Its SHA-256 is the check of every request; the secret itself is kept encrypted in the key store, where a signed-in person can show and copy it again, and no list or card answer carries it. Times are Unix milliseconds. See docs/reference/runtime/api.md and docs/agents/README.md#keys-and-limits.",
   "$defs": {
     "scope": { "enum": ["read", "propose", "trade"] },
     "key": {
-      "description": "One key as GET /api/v1/keys lists it, and as GET /api/v1/key answers the calling key its own (API-MCP-320, additive). `lastUsedAt` is the key's last request, null when never used; gcx writes it to disk at most once a minute and at shutdown, so after a crash it can be older than the key's real last use. `revokedAt` is null for a key in use. `limits` and `suspendedAt` (Amendment 1) are always sent by this version.",
+      "description": "One key as GET /api/v1/keys lists it, and as GET /api/v1/key answers the calling key its own. `lastUsedAt` is the key's last request, null when never used; gcx writes it to disk at most once a minute and at shutdown, so after a crash it can be older than the key's real last use. `revokedAt` is null for a key in use. `limits` and `suspendedAt` are always sent by this version.",
       "type": "object",
       "additionalProperties": false,
       "required": ["keyId", "name", "scope", "createdAt", "lastUsedAt", "revokedAt"],
@@ -24,7 +24,7 @@
         },
         "suspendedAt": {
           "type": ["integer", "null"],
-          "description": "When a person suspended the key (A10); null while it runs. Absent from an answer of a version before keys traded: null."
+          "description": "When a person suspended the key; null while it runs. Absent from an answer of a version before keys traded: null."
         },
         "did": {
           "anyOf": [
@@ -126,12 +126,12 @@
         },
         "suspendedAt": {
           "type": ["integer", "null"],
-          "description": "When a person suspended the key (A10); null while it runs. Absent from an answer of a version before keys traded: null."
+          "description": "When a person suspended the key; null while it runs. Absent from an answer of a version before keys traded: null."
         }
       }
     },
     "secret": {
-      "description": "GET /api/v1/keys/{keyId}/secret, a signed-in person's only: the key's secret as kept in the key store (MH 3.1.1 item 25). 404 for an unknown or revoked key, or one whose secret is not kept; 423 while the key store is locked.",
+      "description": "GET /api/v1/keys/{keyId}/secret, a signed-in person's only: the key's secret as kept in the key store. 404 for an unknown or revoked key, or one whose secret is not kept; 423 while the key store is locked.",
       "type": "object",
       "additionalProperties": false,
       "required": ["secret"],
@@ -150,7 +150,7 @@
       "additionalProperties": false
     },
     "limits": {
-      "description": "A trading key's limits (Amendment 1 A4; MH's shape of 2026-10-30, 0010 amendment 3 \"A Trade key's limits\"), set only by a person, in force from the key's next command. `accounts`: the account ids it may trade, or `all` for every account held now or added later. `markets`: the instruments it may trade, each by its exact id (the key form offers every perpetual and spot pair of the chosen accounts' exchanges), or `all` for every market on those accounts, `spot` for every spot market on them, `perps` for every perpetual on them (every futures market, of every dex), those listed later included; the kind is the market's own in the instrument list (0010 amendment 5). Every money limit is in `currency` (absent: USD; A write that names no `currency` is stamped with the base currency of that moment; one that names a currency of the list keeps it. 0050 d8), each order, position or bot valued in it at the rates held when it is checked (a dollar coin counts as one USD), and absent means no limit. For the orders the key places: `perOrder`, one order's value at the runtime's price; `per24h`, what its own orders that add risk filled in the last 24 hours plus what of them is open now (a cancelled order gives its value back; a bot's orders are never counted here). For its bots: `bots`, `off` (manual orders only), `all`, or the kinds it may launch; `perBot`, one bot's money (a DCA bot's whole cycle, its entry and every averaging order; a Grid bot's total invested); `botsPer24h`, the money of the bots it started in the last 24 hours (a DCA cycle counts when it starts, a Grid its total invested when launched and any rise after); a launch that finds no room is made and waits. A bot's orders meet no order limit. For its positions on perpetuals: `perPosition`, one market's position value after the order; `totalPositions`, all its positions together after the order; an order that does not make a position larger is never refused by them. `leverage`: the highest leverage on a market where it adds risk, and for a bot at its launch and its change. `margin`: `isolated` refuses cross margin for its orders, its leverage writes and its bots; `any`, the meaning when absent, does not. Without `bots`, `perOrder`, `per24h` and `leverage` are required, as before this shape, and the key keeps the meaning it had: its bots' every order fits `perOrder` and a bot's whole cycle counts up front against the one `per24h`, shared with its orders. Values are decimal strings above zero.",
+      "description": "A trading key's limits (as of 2026-10-30), set only by a person, in force from the key's next command. `accounts`: the account ids it may trade, or `all` for every account held now or added later. `markets`: the instruments it may trade, each by its exact id (the key form offers every perpetual and spot pair of the chosen accounts' exchanges), or `all` for every market on those accounts, `spot` for every spot market on them, `perps` for every perpetual on them (every futures market, of every dex), those listed later included; the kind is the market's own in the instrument list. Every money limit is in `currency` (absent: USD; a write that names no `currency` is stamped with the base currency of that moment; one that names a currency of the list keeps it), each order, position or bot valued in it at the rates held when it is checked (a dollar coin counts as one USD), and absent means no limit. For the orders the key places: `perOrder`, one order's value at the runtime's price; `per24h`, what its own orders that add risk filled in the last 24 hours plus what of them is open now (a cancelled order gives its value back; a bot's orders are never counted here). For its bots: `bots`, `off` (manual orders only), `all`, or the kinds it may launch; `perBot`, one bot's money (a DCA bot's whole cycle, its entry and every averaging order; a Grid bot's total invested); `botsPer24h`, the money of the bots it started in the last 24 hours (a DCA cycle counts when it starts, a Grid its total invested when launched and any rise after); a launch that finds no room is made and waits. A bot's orders meet no order limit. For its positions on perpetuals: `perPosition`, one market's position value after the order; `totalPositions`, all its positions together after the order; an order that does not make a position larger is never refused by them. `leverage`: the highest leverage on a market where it adds risk, and for a bot at its launch and its change. `margin`: `isolated` refuses cross margin for its orders, its leverage writes and its bots; `any`, the meaning when absent, does not. Without `bots`, `perOrder`, `per24h` and `leverage` are required, as before this shape, and the key keeps the meaning it had: its bots' every order fits `perOrder` and a bot's whole cycle counts up front against the one `per24h`, shared with its orders. Values are decimal strings above zero.",
       "type": "object",
       "additionalProperties": false,
       "required": ["accounts", "markets"],
@@ -170,13 +170,13 @@
         "botsPer24h": { "$ref": "#/$defs/limitAmount" },
         "perPosition": { "$ref": "#/$defs/limitAmount" },
         "totalPositions": { "$ref": "#/$defs/limitAmount" },
-        "lossDay": { "$ref": "#/$defs/limitAmount", "description": "Added with 0010 amendment 7: the most the key may lose in the last 24 hours, in `currency`: what it lost on trades that ended (after fees) plus what its open positions are down now, its bots' included, a profit on an open position offsetting it. At the limit the key stops: its bots stop with close, its resting orders are cancelled, what it opened is closed at market, and it stays off until the person presses Resume or raises the limit. Absent: no limit." },
-        "lossTotal": { "$ref": "#/$defs/limitAmount", "description": "Added with 0010 amendment 7: the same, counted from when the limit was set or the key was turned back on after this limit stopped it. Absent: no limit." },
-        "currency": { "enum": ["USD", "EUR", "GBP", "BTC", "ETH", "SOL", "AED", "ALL", "AUD", "BGN", "BRL", "CAD", "CHF", "CLP", "CNY", "COP", "CZK", "DKK", "EGP", "HKD", "HUF", "IDR", "ILS", "INR", "JPY", "KRW", "MXN", "MYR", "NGN", "NOK", "NZD", "PHP", "PKR", "PLN", "RON", "RUB", "SAR", "SEK", "SGD", "THB", "TRY", "TWD", "UAH", "VND", "ZAR"], "description": "Added with 0050: the currency of the six money limits, one of the 45 base currencies (runtime-api.schema.json#/$defs/currency); absent, USD. A write that names no `currency` is stamped with the base currency of that moment; one that names a currency of the list keeps it. A switch of the base converts the amounts once and stamps the new one." }
+        "lossDay": { "$ref": "#/$defs/limitAmount", "description": "The most the key may lose in the last 24 hours, in `currency`: what it lost on trades that ended (after fees) plus what its open positions are down now, its bots' included, a profit on an open position offsetting it. At the limit the key stops: its bots stop with close, its resting orders are cancelled, what it opened is closed at market, and it stays off until the person presses Resume or raises the limit. Absent: no limit." },
+        "lossTotal": { "$ref": "#/$defs/limitAmount", "description": "The same, counted from when the limit was set or the key was turned back on after this limit stopped it. Absent: no limit." },
+        "currency": { "enum": ["USD", "EUR", "GBP", "BTC", "ETH", "SOL", "AED", "ALL", "AUD", "BGN", "BRL", "CAD", "CHF", "CLP", "CNY", "COP", "CZK", "DKK", "EGP", "HKD", "HUF", "IDR", "ILS", "INR", "JPY", "KRW", "MXN", "MYR", "NGN", "NOK", "NZD", "PHP", "PKR", "PLN", "RON", "RUB", "SAR", "SEK", "SGD", "THB", "TRY", "TWD", "UAH", "VND", "ZAR"], "description": "The currency of the six money limits, one of the 45 base currencies (runtime-api.schema.json#/$defs/currency); absent, USD. A write that names no `currency` is stamped with the base currency of that moment; one that names a currency of the list keeps it. A switch of the base converts the amounts once and stamps the new one." }
       }
     },
     "lossStop": {
-      "description": "Added with 0010 amendment 7: the stop the key's loss limit made, on the key's row from the moment it is decided; absent while it has not stopped the key. `limits` the limit(s) it reached, `loss` the loss then (in the limits' currency), `state` `closing` while its steps run (at most 90 seconds; Resume and a Save of its limits answer 409 meanwhile) and `done` after; `counts` each limit's count as the stop ended. The key is suspended meanwhile (`suspendedAt`).",
+      "description": "The stop the key's loss limit made, on the key's row from the moment it is decided; absent while it has not stopped the key. `limits` the limit(s) it reached, `loss` the loss then (in the limits' currency), `state` `closing` while its steps run (until every close has ended, or 90 seconds after the last one was placed; Resume and a Save of its limits answer 409 meanwhile) and `done` after; `counts` each limit's count as the stop ended. The key is suspended meanwhile (`suspendedAt`).",
       "type": "object",
       "additionalProperties": false,
       "required": ["at", "limits", "loss", "state"],
@@ -199,17 +199,17 @@
       }
     },
     "loss": {
-      "description": "Added with 0010 amendment 7, on GET /api/v1/key (MCP `my_key`) and the person's key routes: the key's loss limits (`day`: the last 24 hours, `total`: since it was set) with the loss so far, and `stopped` while its loss limit has stopped it. Absent for a key with no loss limit.",
+      "description": "On GET /api/v1/key (MCP `my_key`) and the person's key routes: the key's loss limits (`day`: the last 24 hours, `total`: since it was set) with the loss so far, and `stopped` while its loss limit has stopped it. Absent for a key with no loss limit.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "day": { "$ref": "#/$defs/lossLimit" },
         "total": { "$ref": "#/$defs/lossLimit" },
-        "stopped": { "type": "object", "additionalProperties": false, "required": ["at", "limits", "loss"], "properties": { "at": { "type": "integer", "minimum": 0 }, "limits": { "type": "array", "items": { "enum": ["day", "total"] } }, "loss": { "type": "string" } } }
+        "stopped": { "type": "object", "additionalProperties": false, "required": ["at", "limits", "loss"], "properties": { "at": { "type": "integer", "minimum": 0 }, "limits": { "type": "array", "items": { "enum": ["day", "total"] } }, "loss": { "type": "string" }, "state": { "enum": ["closing", "done"], "description": "Added in 3.3.2: `closing` while what the key opened is still being closed, `done` after." } } }
       }
     },
     "limitAmount": {
-      "description": "A limit's value: a decimal string above zero, at most 15 whole digits (MH 2026-10-28: every input is checked at the door).",
+      "description": "A limit's value: a decimal string above zero, at most 15 whole digits.",
       "type": "string",
       "maxLength": 32,
       "pattern": "^(0\\.0*[1-9][0-9]*|[1-9][0-9]{0,14}(\\.[0-9]+)?)$"
@@ -222,12 +222,12 @@
       "properties": { "limits": { "$ref": "#/$defs/limits" } }
     },
     "suspend": {
-      "description": "POST /api/v1/keys/{keyId}/suspend and /resume: an empty object. Suspend (Amendment 1 A10, RULINGS 73 (a)): the key's writes are refused (403 \"Suspended by you\") from its next command, its reads continue, and its resting orders that would open or add to a position are cancelled; its take-profits, stop-losses, reduce-only orders and positions stay. Resume lets it write again. Answers the key, or 404 for a key that does not exist or is revoked.",
+      "description": "POST /api/v1/keys/{keyId}/suspend and /resume: an empty object. Suspend: the key's writes are refused (403 \"Suspended by you\") from its next command, its reads continue, and its resting orders that would open or add to a position are cancelled; its take-profits, stop-losses, reduce-only orders and positions stay. Resume lets it write again. Answers the key, or 404 for a key that does not exist or is revoked.",
       "type": "object",
       "additionalProperties": false
     },
     "did": {
-      "description": "One thing a key did (decision 0010 d12): an order it placed, an order it cancelled, a leverage it set, isolated margin it added or took out, an order it proposed (with what became of it); newest first. Reads are not logged.",
+      "description": "One thing a key did: an order it placed, an order it cancelled, a leverage it set, isolated margin it added or took out, an order it proposed (with what became of it); newest first. Reads are not logged.",
       "type": "object",
       "additionalProperties": false,
       "required": ["t", "action"],
@@ -243,12 +243,12 @@
         "amount": { "type": "string", "description": "A margin move: the isolated margin added (positive) or taken out (negative), a decimal string, in `asset`." },
         "asset": { "type": "string", "description": "A margin move: the coin `amount` is counted in, the position's margin coin as the catalogue names it for the market (the dex's collateral on Hyperliquid, the contract's margin asset on Binance)." },
         "sizeUnit": { "enum": ["base", "quote"], "description": "A proposal's size unit: the base asset, or the pair's quote currency." },
-        "contract": { "$ref": "contract.schema.json", "description": "The market's contract facts (added in 3.2.1, 0045 amendment 3), on a placed or cancelled order and a proposal; absent: size is in sizeUnit." },
+        "contract": { "$ref": "contract.schema.json", "description": "The market's contract facts (added in 3.2.1), on a placed or cancelled order and a proposal; absent: size is in sizeUnit." },
         "outcome": { "enum": ["waiting", "launched", "rejected", "withdrawn"], "description": "What became of a proposal." }
       }
     },
     "activity": {
-      "description": "What GET /api/v1/keys adds to each key, from gcx's journal (decision 0010 d12, Amendment 1 A5, A6, A9): absent from a runtime that serves no account yet.",
+      "description": "What GET /api/v1/keys adds to each key, from gcx's journal: absent from a runtime that serves no account yet.",
       "type": "object",
       "properties": {
         "did": { "type": "array", "items": { "$ref": "#/$defs/did" }, "description": "Its last 50 actions, newest first." },
@@ -256,12 +256,12 @@
           "type": "object",
           "additionalProperties": false,
           "required": ["value", "changes"],
-          "description": "For the 24 hours (RULINGS 74 (b)): what its orders that open or add filled in the last 24 hours plus what of them is open now, in USDC; and its changes (orders, cancels, leverage, bot commands) of the last 24 hours, a count with no cap (MH 2026-10-05, audit line 39).",
+          "description": "For the 24 hours: what its orders that open or add filled in the last 24 hours plus what of them is open now, in USDC; and its changes (orders, cancels, leverage, bot commands) of the last 24 hours, a count with no cap.",
           "properties": {
             "value": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
             "changes": { "type": "integer", "minimum": 0 },
-            "orders": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$", "description": "A key in MH's shape of 2026-10-30 (its limits carry `bots`): what its own orders that add risk filled in the last 24 hours plus what of them is open now, in USD (the figure `per24h` bounds)." },
-            "bots": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$", "description": "A key in MH's shape: the money of the bots it started in the last 24 hours, in USD (the figure `botsPer24h` bounds). `value` keeps its meaning for every key." }
+            "orders": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$", "description": "A key whose limits carry `bots`: what its own orders that add risk filled in the last 24 hours plus what of them is open now, in USD (the figure `per24h` bounds)." },
+            "bots": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$", "description": "A key whose limits carry `bots`: the money of the bots it started in the last 24 hours, in USD (the figure `botsPer24h` bounds). `value` keeps its meaning for every key." }
           }
         },
         "holds": {
@@ -291,7 +291,7 @@
           "type": "object",
           "additionalProperties": false,
           "required": ["amount", "currency"],
-          "description": "Added with 0050: a trading key's 24 hours as its limits' check values them now, in the limits' `currency`: each quote's amount converted at the rates held (a coin with no price counts zero). `orders` and `bots` for a key in MH's shape, as `used` serves them in their quotes. `used` keeps its meaning.",
+          "description": "A trading key's 24 hours as its limits' check values them now, in the limits' `currency`: each quote's amount converted at the rates held (a coin with no price counts zero). `orders` and `bots` for a key whose limits carry `bots`, as `used` serves them in their quotes. `used` keeps its meaning.",
           "properties": {
             "amount": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
             "currency": { "type": "string" },
@@ -299,7 +299,7 @@
             "bots": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$" }
           }
         },
-        "atLimit": { "const": true, "description": "Added 2026-10-04 (decision 0010 Amendment 1 A9): a command of this key was refused at its per-order, 24-hour or leverage limit, and no command of it has passed that limit since; you were told once. Absent otherwise, and after a restart until it meets a limit again." }
+        "atLimit": { "const": true, "description": "Added 2026-10-04: a command of this key was refused at its per-order, 24-hour or leverage limit, and no command of it has passed that limit since; you were told once. Absent otherwise, and after a restart until it meets a limit again." }
       }
     },
     "notifications": {
@@ -441,7 +441,8 @@
           }
         },
         "volume": { "type": "array", "items": { "$ref": "#/$defs/currencyFigure" } },
-        "realized": { "type": "array", "items": { "$ref": "#/$defs/currencyFigure" } }
+        "realized": { "type": "array", "items": { "$ref": "#/$defs/currencyFigure" } },
+        "counting": { "const": true, "description": "Present while the journal is counted again after an update: `last24h` is not known yet and reads 0, and an empty list is not a zero. Absent otherwise." }
       }
     },
     "currencyFigure": {
@@ -487,7 +488,7 @@
           "action": { "enum": ["place", "cancel", "leverage", "margin", "propose", "modify", "bot-create", "bot-modify", "bot-stop", "bot-close", "propose-bot"] },
           "orderId": { "type": "string" }, "botId": { "type": "string" }, "proposalId": { "type": "string" }, "sourceId": { "type": "string" }, "instrumentId": { "type": "string" },
           "side": { "enum": ["buy", "sell"] }, "size": { "type": "string" }, "sizeUnit": { "enum": ["base", "quote"] }, "leverage": { "type": "string" }, "amount": { "type": "string" }, "asset": { "type": "string" }, "edited": { "type": "boolean" },
-          "contract": { "$ref": "contract.schema.json", "description": "An order's market contract facts (added in 3.2.1, 0045 amendment 3); absent: size is in sizeUnit." },
+          "contract": { "$ref": "contract.schema.json", "description": "An order's market contract facts (added in 3.2.1); absent: size is in sizeUnit." },
           "outcome": { "enum": ["waiting", "launched", "rejected", "withdrawn"] }
         }
       }

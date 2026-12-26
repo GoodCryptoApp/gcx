@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gcx.ai/schemas/real-test.schema.json",
+  "title": "Real-order test API",
+  "description": "The Internal build's developer page for the real-order test: the plan it lists before the press. A signed-in person's routes only: no API key or MCP tool reads or starts it.",
+  "$defs": {
+    "names": {
+      "description": "How the app names the markets whose id doesn't say it, by instrumentId, as their exchange's own list states it. Absent when every id says it.",
+      "type": "object", "additionalProperties": { "$ref": "instrument-display.schema.json" }
+    },
+    "modes": {
+      "description": "AsterDEX futures only: the account's two modes, `dual` Hedge (else One-way), `multi` Multi-Assets (else Single-Asset).",
+      "type": "object", "additionalProperties": false, "required": ["dual", "multi"], "properties": { "dual": { "type": "boolean" }, "multi": { "type": "boolean" } }
+    },
+    "still": {
+      "description": "A setting the test changed that does not read as it was before it: `was`, and `now` as the exchange says it; without `now` it could not be read. `position`: hedge or one-way; `asset`: multi or single; `leverage` and `margin` (cross or isolated): of `instrumentId`.",
+      "type": "object", "additionalProperties": false, "required": ["what", "was"],
+      "properties": { "what": { "enum": ["position", "asset", "leverage", "margin"] }, "now": { "type": "string" }, "was": { "type": "string" }, "instrumentId": { "type": "string" } }
+    },
+    "runStep": {
+      "description": "What a run does, one by one: a plan row's step, or a setting it changes, named by what it goes to; `leverage`: one step beside the market's own, `leverage-back`: as it was.",
+      "enum": ["far-buy", "far-sell", "buy", "sell", "bracket-buy", "bracket-sell", "close", "edit", "exits", "close-all", "over-sell", "hedge", "one-way", "multi", "single", "isolated", "cross", "leverage", "leverage-back"]
+    },
+    "dec": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+    "row": {
+      "type": "object", "additionalProperties": false, "required": ["step", "instrumentId", "side", "type", "size", "value"],
+      "properties": {
+        "step": { "enum": ["far-buy", "far-sell", "buy", "sell", "bracket-buy", "bracket-sell", "close", "edit", "exits", "close-all", "over-sell"], "description": "far-buy and far-sell: a limit 20% from the price, canceled at once; buy and sell: market orders, the sell of what the buy bought; bracket-buy: a market buy with a 3% take profit and a 3% stop loss on the exchange; bracket-sell: the same by a market sell, on the short side in Hedge; close: a reduce-only market order for what that one opened; edit: a limit 20% under the price whose price is then changed to `to`, canceled at once; exits: a 3% take profit and a 3% stop loss added to the open position; close-all: the positions list's Close all, for this market alone; over-sell: a limit 25% over the price that sells a coin the account holds none of, worth 8 US dollars at most, canceled at once, and ended by the exchange itself a minute later: only the exchange's answer to it is wanted." },
+        "instrumentId": { "type": "string" },
+        "side": { "enum": ["buy", "sell"] },
+        "type": { "enum": ["limit", "market"] },
+        "size": { "$ref": "#/$defs/dec", "description": "In the base coin: the smallest size or value the exchange takes, on spot with the fee added, rounded up to its step. The spot `buy` and its `sell`: what the buy's `value` buys at the plan's price." },
+        "price": { "$ref": "#/$defs/dec", "description": "A limit's price; absent on a market order." },
+        "to": { "$ref": "#/$defs/dec", "description": "Only on `edit`: the price the limit is moved to." },
+        "value": { "$ref": "#/$defs/dec", "description": "The size at the limit's price (at `to` on `edit`), or at the market's, in the market's quote, rounded up to the cent. The spot `buy` is sent as this money, 5% over the smallest order's, so it can't spend more." },
+        "cost": { "$ref": "#/$defs/dec", "description": "The exchange's fee of an order that fills and what it takes of the trading credits, in the market's quote (US dollars), rounded up to the cent. Absent on a limit, which is canceled (`over-sell` too), and on `exits`, which the close ends unfilled." },
+        "mode": { "$ref": "#/$defs/modes", "description": "The modes the account is in for this order, on an exchange whose test goes round them." }
+      }
+    },
+    "plan": {
+      "description": "GET /api/v1/real-test: the first Kraken account's plan, read when the page opens. A market whose price did not answer within 5 s, whose balance is not read, or whose spot buy the balance does not cover is left out (`out`). The perpetual is the first of BTC, ETH and SOL with no position, order or bot on it. 404 with no Kraken account and on every tier but Internal.",
+      "type": "object", "additionalProperties": false, "required": ["id", "sourceId", "account", "rows", "cost", "funds", "out"],
+      "properties": {
+        "id": { "type": "string", "description": "What Start takes: this plan, once, from the session that read it, for 5 minutes." },
+        "sourceId": { "type": "string" },
+        "account": { "type": "string", "description": "The account's name as the app shows it." },
+        "rows": { "type": "array", "items": { "$ref": "#/$defs/row" } },
+        "cost": { "$ref": "#/$defs/dec", "description": "The sum of the rows' cost: what the test usually costs. A price that moves while it runs can cost more." },
+        "funds": { "type": "array", "description": "Each market it trades.", "items": {
+          "type": "object", "additionalProperties": false, "required": ["instrumentId", "coin", "available", "sizeStep"],
+          "properties": {
+            "instrumentId": { "type": "string" },
+            "coin": { "type": "string", "description": "What its buys are paid with." },
+            "available": { "$ref": "#/$defs/dec", "description": "The Available the trade form shows there." },
+            "sizeStep": { "$ref": "#/$defs/dec", "description": "The market's size step in the base coin." },
+            "spends": { "$ref": "#/$defs/dec", "description": "On spot: the most the test's buy takes of it, its fee in. Absent on a perpetual, whose buy takes margin only." }
+          }
+        } },
+        "out": { "type": "array", "description": "Each market it leaves out. Without `needs` and `busy`: its price, its balance or its orders were not read.", "items": {
+          "type": "object", "additionalProperties": false, "required": ["instrumentId"],
+          "properties": {
+            "instrumentId": { "type": "string" },
+            "needs": { "$ref": "#/$defs/dec", "description": "What the test would spend there, more than `available`." },
+            "coin": { "type": "string" },
+            "available": { "$ref": "#/$defs/dec" },
+            "busy": { "const": true, "description": "Each perpetual it may trade has a position, an order or a bot." },
+            "account": { "const": true, "description": "With `busy`: something stands on the futures account, whatever the market, so its modes can't be switched." }
+          }
+        } },
+        "modes": { "$ref": "#/$defs/modes", "description": "The account's modes as read: the futures orders go in all four combinations, from this one on, and the test puts it back." },
+        "over": { "enum": ["unified", "used", "dear", "unread"], "description": "Why the plan has no `over-sell`, where the exchange's test has one. unified: the account's wallet is one that lends by itself; used: the account holds, owes or trades each coin it may go on, on the exchange or in the app; dear: the smallest such order is over 8 US dollars; unread: something it goes by was not read." },
+        "back": { "type": "array", "items": { "$ref": "#/$defs/still" }, "description": "What an earlier test left changed. Such a plan has no rows: its Start puts these back and places nothing." },
+        "names": { "$ref": "#/$defs/names" }
+      }
+    },
+    "start": {
+      "description": "POST /api/v1/real-test/start: the id of the plan the person saw. Its orders go once: the same id again answers the run it started. A plan used before, read by another session, over 5 minutes old, or of before a restart, places nothing and answers 409 `changed`.",
+      "type": "object", "additionalProperties": false, "required": ["id"],
+      "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 100 } }
+    },
+    "trip": {
+      "type": "object", "additionalProperties": false, "required": ["step", "what", "ms"],
+      "properties": {
+        "step": { "$ref": "#/$defs/runStep" },
+        "what": { "enum": ["place", "cancel", "edit", "ask", "ask-stop", "ask-unsent", "set"], "description": "set: a setting of the account is changed; edit: the limit's price is changed; ask: the exchange is asked for that order by the app's own name for it, while it rests and after it ended; ask-stop: for its stop loss; ask-unsent: for a name no order ever had. Asking places nothing and costs nothing." },
+        "ms": { "type": "integer", "minimum": 0, "description": "From the press of that order (or of its cancel or its change) to the exchange's answer to it in the app's book; its budget is 1,000 ms." },
+        "wrong": { "const": true, "description": "The exchange answered something else than what became of that order, or doesn't have it at its new price. The run goes on: neither opens anything." },
+        "refused": { "const": true, "description": "The exchange kept the setting as it was, which it may there: isolated margin is not for an account in Multi-Assets, nor Multi-Assets for one with an isolated market." }
+      }
+    },
+    "run": {
+      "description": "GET /api/v1/real-test/run, and POST /api/v1/real-test/start's answer: the run as it stands, its trips so far. It stops at the first surprise: `at` is the step, `why` what happened, `left` what still stands after it cancelled and closed what it opened; without `at`, every order went through and only the end could not be confirmed. A `done` one has `left` only for a rest of a coin smaller than the exchange's size step, which nobody can sell. It ends within 5 minutes, or 45 where it goes round an account's modes, and is kept over a restart, after which it is only cancelled and closed. 409 `running` on start while another run runs; 404 on run before the first start.",
+      "type": "object", "additionalProperties": false, "required": ["state", "trips", "funds"],
+      "properties": {
+        "state": { "enum": ["running", "done", "stopped"] },
+        "trips": { "type": "array", "items": { "$ref": "#/$defs/trip" } },
+        "funds": { "type": "array", "description": "For each market it traded: the Available before the run beside what the exchange said to an order that opens there, the refused one or else the largest it took.", "items": {
+          "type": "object", "additionalProperties": false, "required": ["instrumentId", "coin", "available", "value", "taken"],
+          "properties": {
+            "instrumentId": { "type": "string" },
+            "coin": { "type": "string" },
+            "available": { "$ref": "#/$defs/dec" },
+            "value": { "$ref": "#/$defs/dec", "description": "That order's money in the quote." },
+            "taken": { "type": "boolean", "description": "Whether the exchange took it." },
+            "mode": { "$ref": "#/$defs/modes", "description": "The modes the account was in." }
+          }
+        } },
+        "over": {
+          "description": "What came of the `over-sell`. `said`: refused: the exchange refused it for lack of funds, so it doesn't lend the coin; rested: it took the order, which was then canceled: that doesn't prove it lends; filled: it filled, and nothing buys it back (`sold`: how much of the coin); unanswered: anything else, a refusal for another reason or a run cut off by a restart among them; left-out: not sent, for `why`, one of the plan's own `over` or moved: the price came within 20% of its limit. `at`: when it was sent, in ms; `reason`: the exchange's own words.",
+          "type": "object", "additionalProperties": false, "required": ["instrumentId"],
+          "properties": {
+            "instrumentId": { "type": "string" }, "at": { "type": "integer", "minimum": 0 },
+            "said": { "enum": ["refused", "rested", "filled", "unanswered", "left-out"] },
+            "why": { "enum": ["unified", "used", "dear", "unread", "moved"] }, "reason": { "type": "string" }, "sold": { "$ref": "#/$defs/dec" }
+          }
+        },
+        "without": { "$ref": "#/$defs/runStep", "description": "On a `done` run: the mode the exchange would not switch to, so nothing was tested in it." },
+        "back": { "const": true, "description": "On a `done` run: it only put back what an earlier one had left changed." },
+        "at": { "$ref": "#/$defs/runStep" },
+        "why": { "enum": ["busy", "unread", "late", "refused", "no-answer", "not-resting", "filled", "not-filled", "not-cancelled", "restarted", "in-use", "switched"], "description": "in-use: something stands on the futures account, so no mode was switched; switched: its modes are not those of the plan any more; busy: a position, an order or a bot came onto the perpetual before the run's next order there; unread: the account or the perpetual could not be read before an order; late: 3 minutes were up, and no order that opens anything goes after them; refused: the exchange or the app refused the order; no-answer: the app's own answer to the press did not come; not-resting: a far limit, or the take profit or the stop loss, did not rest within 20 s; filled: a far limit filled; not-filled: a market order did not fill whole within 20 s; not-cancelled: a canceled order did not end within 20 s; restarted: the app restarted while it ran." },
+        "left": {
+          "type": "object", "additionalProperties": false, "required": ["orders", "held", "confirmed"],
+          "properties": {
+            "orders": { "type": "array", "description": "The run's orders with no known end: `open`: the exchange still has it; else what happened to it is not known.", "items": {
+              "type": "object", "additionalProperties": false, "required": ["step", "instrumentId", "open"],
+              "properties": { "step": { "$ref": "#/$defs/row/properties/step" }, "instrumentId": { "type": "string" }, "open": { "type": "boolean" } }
+            } },
+            "held": { "type": "array", "description": "What is still held: on spot, the coin its orders bought and did not sell, to its last unit even when that is too little to sell; on the perpetual, the position as the exchange reads it (signed). After an `over-sell`: a margin position on its coin, and below zero what the account owes of the coin.", "items": {
+              "type": "object", "additionalProperties": false, "required": ["instrumentId", "size"],
+              "properties": { "instrumentId": { "type": "string" }, "size": { "$ref": "#/$defs/dec" } }
+            } },
+            "confirmed": { "type": "boolean", "description": "The exchange was read at the end and agrees: none of the run's orders is open there and the position is what they left; after an `over-sell`, no order, position or loan is on its coin and the exchange has no entry of it." },
+            "still": { "type": "array", "items": { "$ref": "#/$defs/still" }, "description": "Each setting not back as it was." }
+          }
+        },
+        "names": { "$ref": "#/$defs/names" }
+      }
+    }
+  }
+}

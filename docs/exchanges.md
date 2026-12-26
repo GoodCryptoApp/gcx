@@ -1,6 +1,6 @@
 # Supported exchanges
 
-goodcryptoX trades on Hyperliquid, Binance, Binance.US, Bybit, Bybit EU and Coinbase, by hand and with the DCA and Grid bots, from your own computer, NAS or server. It trades through a key kept on your machine, never withdraws, and charges one fee: 0.03% of each trade it places for you. A wallet's recovery phrase or private key is never an exchange key: pasted into a key, secret or account name field of any exchange, it is emptied at once and never sent, kept or logged.
+goodcryptoX trades on Hyperliquid, Binance, Binance.US, Bybit, Bybit EU, Coinbase, Kraken, OKX, OKX Europe and OKX US, by hand and with the DCA and Grid bots, from your own computer, NAS or server. It trades through a key kept on your machine, never withdraws, and charges one fee: 0.03% of each trade it places for you. A wallet's recovery phrase or private key is never an exchange key: pasted into a key, secret or account name field of any exchange, it is emptied at once and never sent, kept or logged.
 
 | Exchange | Spot | Perpetuals and futures | Accounts | goodcryptoX's fee |
 |---|---|---|---|---|
@@ -10,6 +10,8 @@ goodcryptoX trades on Hyperliquid, Binance, Binance.US, Bybit, Bybit EU and Coin
 | Bybit EU | Yes | No | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
 | Coinbase | Yes | US and European futures: dated and perpetual-style; Global Derivatives perpetuals on eligible accounts | Portfolios, each with its own key, and the futures account beside them | Paid with [credits](credits.md) |
 | Hyperliquid | Yes | Yes | Main accounts, sub-accounts and the vaults you lead | Hyperliquid's builder fee, taken from each trade |
+| Kraken | Yes | Perpetual and dated futures | Your Kraken account, one key for spot and futures | Paid with [credits](credits.md) |
+| OKX, OKX Europe, OKX US | Yes | The perpetuals and dated futures OKX lets your account trade; in the US that's spot only | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
 
 ## Hyperliquid
 
@@ -39,6 +41,14 @@ On Bybit, change leverage and supported contracts’ hedge mode in goodcryptoX. 
 
 Trades you place outside goodcryptoX pay us no fee. A [referral code](referral-program.md) lowers goodcryptoX’s fee on your trades.
 
+## Kraken
+
+Kraken supports spot, xStocks and perpetual and dated futures, by hand and with DCA and Grid bots; one API key covers them all ([Connect Kraken](venues/kraken.md)). You pay goodcryptoX's fee with [credits](credits.md).
+
+## OKX, OKX Europe and OKX US
+
+OKX supports spot and the perpetuals and dated futures OKX lets your account trade, by hand and with DCA and Grid bots; connect each account or sub-account with its own API key and the passphrase you chose for it ([Connect OKX](venues/okx.md)). OKX US is spot only for accounts in the US; accounts in Australia can have perpetuals and futures too. Choose the one where your account is registered. OKX's account mode is read and shown; change it on OKX. You pay goodcryptoX's fee with [credits](credits.md).
+
 ## Coinbase
 
 * **Markets:** spot, US and European futures (dated and perpetual-style contracts) on an eligible Coinbase futures account, and Global Derivatives perpetuals on an eligible account.
@@ -65,11 +75,13 @@ Exchanges see the IP address of the computer running goodcryptoX. A fixed IP add
 
 **If the address changes later,** a key tied to it stops trading until the new address is whitelisted. The account's card in Settings › Accounts shows the new address with **Copy**. On Binance, open **API Management**, edit the key's trusted IPs and add it, or press **Replace API key** and connect again.
 
+**If an exchange stops taking your API key,** goodcryptoX tries the key again by itself and carries on as soon as it works. If the key is gone for good, press **Replace API key** on the account's card. A stop-loss, a take-profit or a bot's exit that triggers meanwhile waits, and goes out as soon as the key works. A bot whose new order is refused because of the key stops.
+
 ## Removing an account
 
 In **Settings › Accounts**, open the account's removal dialog. Removing it stops goodcryptoX from following or trading that account. It leaves positions and orders resting on the exchange as they are; stops watched by goodcryptoX end and its bots stop. The dialog says what is open on the account: its running bots, its open orders and its open positions. Check it before removing it. Other connected accounts keep their own records.
 
-**Keep account history** decides what stays on this computer. Ticked, the removed account's balance history stays in the Dashboard's history and its orders and bots remain available for reference, without trading actions. Unticked, every balance, order, trade, bot and note of that account is erased permanently; goodcryptoX restarts to do it. This cannot be undone.
+**Keep account history** decides what stays on this computer. Ticked, the removed account's balance history stays in the Dashboard's history and its orders and bots remain available for reference, without trading actions. Unticked, every balance, order, trade, bot and note of that account is erased permanently, while goodcryptoX keeps running. This cannot be undone.
 
 Where an API wallet is used, **Also remove the API wallet** is a separate choice. Unticked, that wallet stays approved on the named exchange until it expires or you remove it there. Ticked, your wallet asks you to revoke it. If other accounts share that approval, the dialog says they stop trading: revoking the shared API wallet also takes away their ability to trade with it. Removing one account and revoking a shared trading key are different actions.
 
@@ -79,11 +91,11 @@ Where each account has its own API key, as on Binance, there is no shared approv
 
 ### Which exchanges does goodcryptoX support?
 
-Hyperliquid, Binance, Binance.US, Bybit, Bybit EU and Coinbase. See the table above for their markets and accounts. You can also trade on [Solana](venues/solana.md) with a wallet.
+Hyperliquid, Binance, Binance.US, Bybit, Bybit EU, Coinbase, Kraken, OKX, OKX Europe and OKX US. See the table above for their markets and accounts. You can also trade on [Solana](venues/solana.md) with a wallet.
 
 ### What does goodcryptoX cost on each exchange?
 
-0.03% of each trade goodcryptoX places for you, on top of the exchange's own fees. On Hyperliquid it is the builder fee, taken from each trade; on Binance, Binance.US, Bybit, Bybit EU and Coinbase it is paid with credits, after the first 10,000 USD of CEX volume, which costs nothing.
+0.03% of each trade goodcryptoX places for you, on top of the exchange's own fees. On Hyperliquid it is the builder fee, taken from each trade; on Binance, Binance.US, Bybit, Bybit EU, Coinbase, Kraken, OKX, OKX Europe and OKX US it is paid with credits, after the first 10,000 USD of CEX volume, which costs nothing.
 
 ### Can goodcryptoX withdraw my funds?
 

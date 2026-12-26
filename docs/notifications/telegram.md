@@ -74,7 +74,7 @@ When an order fills in parts, Telegram can group the fills into one message. A n
 
 When a grid follows the price, the follow's message waits up to 10 seconds for the grid's next fill, and the two go as one message: the fill's, with "Grid followed up" or "Grid followed down" in it. With no fill in those 10 seconds, the follow goes alone and the fill comes later in its own message.
 
-On Solana, goodcryptoX can alert you when a wallet is low on SOL or a bot needs SOL to continue. The message tells you which wallet or bot to check. When a swap that goes by itself (a bot's, an agent's, or an order of yours sent later, such as a stop that fires) could not be prepared, so it was never sent, the message names the swap, once for that order, with **Open**, and it is the only message about it: "Swap needs attention: 100 USDC to CAT · Trading wallet". A swap you send yourself from the form that could not be prepared is told there, at the press, and not in Telegram. An agent’s loss alert says whether it reached its daily limit, its total limit or both, or whether goodcryptoX could not read the loss.
+On Solana, goodcryptoX tells you when it bought SOL for a wallet that ran low, and alerts you when a wallet is low on SOL or a bot needs SOL to continue. The message tells you which wallet or bot to check. When a swap that goes by itself (a bot's, an agent's, or an order of yours sent later, such as a stop that fires) could not be prepared, so it was never sent, the message names the swap, once for that order, with **Open**, and it is the only message about it: "Swap needs attention: 100 USDC to CAT · Trading wallet". A swap you send yourself from the form that could not be prepared is told there, at the press, and not in Telegram. An agent’s loss alert says whether it reached its daily limit, its total limit or both, or whether goodcryptoX could not read the loss.
 
 ## Hyperliquid maintenance
 
@@ -134,9 +134,9 @@ Under a message about one of your bots or one of your own orders, goodcryptoX pu
 | A bot's count differs from the exchange's and nothing goodcryptoX saw explains it (the message waits for goodcryptoX to read the trades and shows what **Exchange is right** would give) | **Exchange is right** · **Bot is right** · **Stop bot** |
 | Something else is trading the bot's coin (a notice, sent as an alert: nothing is held) | **Accept** · **Make the exchange match the bot** · **Stop bot** (no Make the exchange match the bot while the count above is also open) |
 | Orders that are not the bot's rest on its coin, nothing traded (the same notice in its own words) | **Accept** · **Stop bot** |
-| A bot's sale refused: coins missing on spot, or "already closed" on perpetuals | **Exchange is right** · **Retry** · **Stop bot** |
+| A bot's sale refused: coins missing on spot, or a sale or a short's buy "already closed" on perpetuals | **Exchange is right** · **Retry** · **Stop bot** |
 | The same, the coins held by a resting order of yours | **Cancel that order** · **Stop bot** |
-| A bot's sale refused because the rest is below the exchange's minimum | **Exchange is right** · **Stop bot** |
+| A bot's sale, or a short's buy, refused because the rest is below the exchange's minimum | **Exchange is right** · **Stop bot** |
 | A bot's take-profit, stop-loss or close held after a refusal | **Retry** · **Close position** · **Stop bot** |
 | A bot in repair: its entry refused, or the allowance | **Retry** · **Stop bot** |
 | A bot waiting for a renewed API wallet or for room in an agent's limits | **Stop bot** (the renewal and the limit are in Settings) |

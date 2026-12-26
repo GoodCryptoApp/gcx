@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/dashboard-topic.schema.json",
   "title": "Dashboard topic",
-  "description": "0007 amendment 4: held Dashboard read model. Money, prices, normalized factors and scores are decimal strings; counts and milliseconds are integers. No commands or journal kinds are added. since is the real previous-presence moment, never now. 0007 Amendment 9 (additive): each worth row carries `situation`, the reason it is drawn; `score` is its importance; `worthStale` marks rows ranked before the portfolio was known.",
+  "description": "Held Dashboard read model. Money, prices, normalized factors and scores are decimal strings; counts and milliseconds are integers. No commands or journal kinds are added. since is the real previous-presence moment, never now. Each worth row carries `situation`, the reason it is drawn; `score` is its importance; `worthStale` marks rows ranked before the portfolio was known.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
     "supplementsRev": { "type": "integer", "minimum": 0, "description": "Additive portfolio supplement completion revision, monotonic during this runtime. Advances on warm updates, failures, recovery and cold completion even when holdings are unchanged. After the initial frame, an advance requests GET /api/v1/portfolio with Prefer: gcx-supplements-held to read the completed cache without restarting venue reads. Absent on older runtimes: keep the existing show-read behavior." },
     "pnl": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
       "$ref": "https://gcx.ai/schemas/runtime-api.schema.json#/$defs/portfolio/properties/pnl",
-      "description": "0003a Amendment 1 d9 (additive): the same realised PnL shape as GET /api/v1/portfolio, computed from its in-memory record on the existing five-second held pulse; no venue read or new timer. Sent only when the frame changes. Omitted by older runtimes: the panel keeps the read made at show. Previous panels ignore this field."
+      "description": "The same realised PnL shape as GET /api/v1/portfolio, computed from its in-memory record on the existing five-second held pulse; no venue read or new timer. Sent only when the frame changes. Omitted by older runtimes: the panel keeps the read made at show. Previous panels ignore this field."
     }] },
     "historyProfit": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
       "type": "object",
@@ -206,7 +206,7 @@
                 },
                 "contract": {
                   "$ref": "contract.schema.json",
-                  "description": "The market's contract facts (added in 3.2.1, 0045 amendment 3); absent: the size is a coin quantity."
+                  "description": "The market's contract facts (added in 3.2.1); absent: the size is a coin quantity."
                 },
                 "display": {
                   "$ref": "instrument-display.schema.json"
@@ -330,7 +330,7 @@
               "order",
               "account"
             ],
-            "description": "`account` (added in 3.3.0, margin-ratio-row-1124): one account's margin where its exchange states it as a ratio and gives its positions no liquidation price (portfolio margin); `id` is `cross:<sourceId>`, `subjectId` the account, `instrumentId` empty, its situation a liquidation with `account`, `share`, `measure`, `ratio`, `level` and `form`."
+            "description": "`account` (added in 3.3.0): one account's margin where its exchange states it as a ratio and gives its positions no liquidation price (portfolio margin); `id` is `cross:<sourceId>`, `subjectId` the account, `instrumentId` empty, its situation a liquidation with `account`, `share`, `measure`, `ratio`, `level` and `form`."
           },
           "value": {
             "type": "string",
@@ -385,7 +385,7 @@
           "cap": {
             "type": "string",
             "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
-            "description": "Added in 3.3.0 (0071 d10): an order whose level is set as a market cap, its cap in US dollars (the row reads \"at 2M market cap\"); entry stays the price it fires at now. Absent for a level set as a price."
+            "description": "Added in 3.3.0: an order whose level is set as a market cap, its cap in US dollars (the row reads \"at 2M market cap\"); entry stays the price it fires at now. Absent for a level set as a price."
           },
           "cycles": {
             "type": "string",
@@ -513,7 +513,7 @@
           "score": {
             "type": "string",
             "pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
-            "description": "0007 Amendment 9: the row's importance; only the order of rows is read."
+            "description": "The row's importance; only the order of rows is read."
           },
           "change": {
             "type": "string",
@@ -548,7 +548,7 @@
           "situation": {
             "type": "object",
             "additionalProperties": false,
-            "description": "0007 Amendment 9 d1-d5: the situation the row's words come from (its strongest firing one other than a plain move), with the row's importance (money in play × strength × weight ÷ the portfolio) and its money in play `a`. Figures are decimal strings, `account` an account id and `coin` an instrument id. giveback: peak, now; recovery and move: before, now; liquidation: price, away (and account, coin on a cross row; on an account row, kind `account`, account and share, the maintenance margin as a percent of the account's equity, and the exchange's own figure: measure its name there (MMR, uniMMR), ratio its value and level where the exchange liquidates, both in that exchange's form, form `percent` or `ratio`; no price and no away; added in 3.3.0); stop and take: price and now, the target's and the price's move from the entry in percent; derisk: used, planned and away (the price near its average, percent) or now and before (the cycle's loss from its worst); depth: used, planned; inside (added 2026-10-17, MH 623 (f)): from and to, the averaging orders a DCA bot's cycle does not place because its stop comes before them, and spot \"1\" on a spot pair; stuck: used, planned, now (the P&L percent); quiet: away; funding: paid (negative when paid); order: away.",
+            "description": "The situation the row's words come from (its strongest firing one other than a plain move), with the row's importance (money in play × strength × weight ÷ the portfolio) and its money in play `a`. Figures are decimal strings, `account` an account id and `coin` an instrument id. giveback: peak, now; recovery and move: before, now; liquidation: price, away (and account, coin on a cross row; on an account row, kind `account`, account and share, the maintenance margin as a percent of the account's equity, and the exchange's own figure: measure its name there (MMR, uniMMR), ratio its value and level where the exchange liquidates, both in that exchange's form, form `percent` or `ratio`; no price and no away; added in 3.3.0); stop and take: price and now, the target's and the price's move from the entry in percent; derisk: used, planned and away (the price near its average, percent) or now and before (the cycle's loss from its worst); depth: used, planned; inside (added 2026-10-17): from and to, the averaging orders a DCA bot's cycle does not place because its stop comes before them, and spot \"1\" on a spot pair; stuck: used, planned, now (the P&L percent); quiet: away; funding: paid (negative when paid); order: away.",
             "properties": {
               "kind": {
                 "enum": [
@@ -630,11 +630,11 @@
           },
           "settlement": {
             "type": "string",
-            "description": "An inverse contract's settlement coin, the currency of its upnl (added in 3.2.0, FIX-21299 S1); absent: the market's quote currency."
+            "description": "An inverse contract's settlement coin, the currency of its upnl (added in 3.2.0); absent: the market's quote currency."
           },
           "contract": {
             "$ref": "contract.schema.json",
-            "description": "The market's contract facts (added in 3.2.1, 0045 amendment 3); absent: the size is a coin quantity."
+            "description": "The market's contract facts (added in 3.2.1); absent: the size is a coin quantity."
           }
         },
         "required": [
@@ -661,20 +661,20 @@
     }] },
     "worthStale": {
       "const": true,
-      "description": "0007 Amendment 9 d5: the portfolio's total is not known yet; the rows are ranked against the open rows' value and nothing is marked told. Absent otherwise."
+      "description": "The portfolio's total is not known yet; the rows are ranked against the open rows' value and nothing is marked told. Absent otherwise."
     },
     "coins": { "anyOf": [{ "$ref": "account-limit.schema.json" }, {
       "type": "object",
-      "description": "0068 d1.6 (additive): every listing held now or on a stored day, keyed \"<venue>|<code>\", with its coin's id (the assetId the API's portfolio serves) and the coin's one name (its ticker; \"{ticker} · {Exchange}\" when two different coins share the ticker; \"{ticker} · unverified\" for an on-chain token its chain does not verify). Group by id, never by a ticker or a name. Absent when there is none, and from older runtimes.",
+      "description": "Every listing held now or on a stored day, keyed \"<venue>|<code>\", with its coin's id (the assetId the API's portfolio serves) and the coin's one name (its ticker; \"{ticker} · {Exchange}\" when two different coins share the ticker; \"{ticker} · unverified\" for an on-chain token its chain does not verify). Group by id, never by a ticker or a name. Absent when there is none, and from older runtimes.",
       "additionalProperties": {
         "type": "object",
         "required": ["id", "name"],
         "additionalProperties": false,
         "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "unverified": { "type": "string", "description": "Additive: the ticker an on-chain token its chain does not verify wears; `name` then ends \"· unverified\" in English, and a page says that word in its own language. Absent otherwise." },
-          "kind": { "enum": ["stock", "ETF", "pre-IPO company", "index", "yield", "currency pair", "commodity"], "description": "0068 amendment 1 d4.4 (additive): what a company's or a fund's tokens follow; absent for a crypto coin." },
-          "clash": { "type": "string", "description": "0068 amendment 1 d4.2 (additive): the ticker a stock's or a fund's coin wears beside a crypto coin that keeps it; `name` then reads \"{ticker} · stock\" or \"{ticker} · ETF\" in English, and a page says the word in its own language. Absent otherwise." },
-          "per": { "type": "string", "description": "0068 amendment 1 d2.2 (additive): how many units of the coin one unit of this code is, a decimal string, where goodcryptoX's list states it; absent: the code is the coin." },
-          "from": { "type": "integer", "minimum": 0, "description": "0068 slice 2 (additive): when the listing this code names now began, in ms, where an exchange changed the code's contract; a holding's change starts there, even under the same coin id. Absent: from the start." } }
+          "kind": { "enum": ["stock", "ETF", "pre-IPO company", "index", "yield", "currency pair", "commodity"], "description": "What a company's or a fund's tokens follow; absent for a crypto coin." },
+          "clash": { "type": "string", "description": "The ticker a stock's or a fund's coin wears beside a crypto coin that keeps it; `name` then reads \"{ticker} · stock\" or \"{ticker} · ETF\" in English, and a page says the word in its own language. Absent otherwise." },
+          "per": { "type": "string", "description": "How many units of the coin one unit of this code is, a decimal string, where goodcryptoX's list states it; absent: the code is the coin." },
+          "from": { "type": "integer", "minimum": 0, "description": "When the listing this code names now began, in ms, where an exchange changed the code's contract; a holding's change starts there, even under the same coin id. Absent: from the start." } }
       }
     }] }
   },

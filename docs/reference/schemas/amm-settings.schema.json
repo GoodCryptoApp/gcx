@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/amm-settings.schema.json",
   "title": "AMM trading settings",
-  "description": "0044 §3–4. Sparse explicit settings; absent inherits. Zero, false and Auto are values. No local UI range clamps. Globals are installation-wide by chain; signed attempts keep their snapshot.",
+  "description": "Sparse explicit settings; absent inherits. Zero, false and Auto are values. No local UI range clamps. Globals are installation-wide by chain; signed attempts keep their snapshot.",
   "$ref": "#/$defs/overrides",
   "$defs": {
     "overrides": {
@@ -51,7 +51,7 @@
         "fallback": {
           "type": "boolean",
           "deprecated": true,
-          "description": "Deprecated (MH 2026-11-21). The legacy value is preserved (shipped default: true). Managed Jupiter remains the last resort regardless of this value. Use `titan` for the Titan fallback preference."
+          "description": "Deprecated. The legacy value is preserved (shipped default: true). Managed Jupiter remains the last resort regardless of this value. Use `titan` for the Titan fallback preference."
         },
         "priceProtection": {
           "type": "string",
@@ -152,7 +152,7 @@
             "dca",
             "grid"
           ],
-          "description": "MH 2026-11-21: the set the sending rows (slippage, broadcast, priority, maximumPrioritySol, tipSol) of `set` and `unset` go to: a manual order's (`manual`), a DCA bot's (`dca`), a Grid bot's (`grid`); the other rows are one setting for all three. Absent (a client from before the sets): the values are every set's."
+          "description": "The set the sending rows (slippage, broadcast, priority, maximumPrioritySol, tipSol) of `set` and `unset` go to: a manual order's (`manual`), a DCA bot's (`dca`), a Grid bot's (`grid`); the other rows are one setting for all three. Absent (a client from before the sets): the values are every set's."
         }
       }
     }

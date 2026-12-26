@@ -1106,7 +1106,12 @@
             "binance",
             "bybit",
             "bybit-eu",
+            "kraken",
+            "okx",
+            "okx-eu",
+            "okx-us",
             "solana",
+            "asterdex",
             "binance-us",
             "coinbase"
           ]

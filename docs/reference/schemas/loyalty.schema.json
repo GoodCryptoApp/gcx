@@ -19,10 +19,11 @@
     "applied": { "$ref": "#/$defs/figure" },
     "remaining": { "$ref": "#/$defs/figure" },
     "overshoot": { "$ref": "#/$defs/figure" },
-    "enforcement": { "description": "enforced: our server charges credits at the level and stops them at the month's verified USD 1,000, and the app stops its Hyperliquid and Solana fees by its own count of the month (MH 11 Dec; a fee already signed can settle after); reconciliation: an older server's figures", "enum": ["enforced", "reconciliation"] },
+    "enforcement": { "description": "enforced: our server charges credits at the level and stops them at the month's verified USD 1,000, and the app stops its Hyperliquid and Solana fees by its own count of the month (a fee already signed can settle after); reconciliation: an older server's figures", "enum": ["enforced", "reconciliation"] },
     "id": { "description": "This installation's goodcryptoX ID, which the wallet's link text names", "type": "string", "pattern": "^[0-9a-f]{16}$" },
     "code": { "description": "The referral code's discount our server holds, in percent", "$ref": "#/$defs/figure" },
     "effectiveCode": { "description": "Effective referral or partner discount used by the runtime, in percent; absent on older runtimes, use code", "$ref": "#/$defs/figure" },
+    "lastKnown": { "description": "Present after a start until our server answers again: its last answer, kept by this installation. The NFT's age is left out and no fee follows it", "const": true },
     "nft": {
       "description": "The linked Ultimate NFT as our server sees it now",
       "type": "object",
@@ -46,6 +47,8 @@
         "credits": { "$ref": "#/$defs/figure" },
         "solana": { "$ref": "#/$defs/figure" },
         "hyperliquid": { "description": "Verified Hyperliquid fees; absent on older servers, defaults to zero. Reconcile with local HL fees using the greater total", "$ref": "#/$defs/figure" },
+        "asterdex": { "description": "Verified AsterDEX builder fees; absent on older servers, defaults to zero", "$ref": "#/$defs/figure" },
+        "lighter": { "description": "Verified Lighter builder fees; absent on older servers, defaults to zero", "$ref": "#/$defs/figure" },
         "verified": { "description": "The Solana swaps in it executed in the last 15 minutes, by transaction signature", "type": "array", "items": { "type": "string", "minLength": 1 } }
       }
     }

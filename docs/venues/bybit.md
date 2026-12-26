@@ -96,7 +96,7 @@ It is the IP address the exchange sees from where goodcryptoX runs. A server or 
 
 **What the key can do** appears on the saved account's card. The card shows the end date Bybit gives the key. A key with your IP address whitelisted has none. A key without withdrawal permission is safer; goodcryptoX never withdraws or transfers funds.
 
-If you add an account you already have, goodcryptoX warns that it will count twice on your Dashboard. Press **Save anyway** to add it again. Each copy has its own orders, bots and history.
+If you add an account you already have, goodcryptoX says so and asks. **Use this key for it** gives that account the new key. **Add as a second account** adds another card with its own orders, bots and history, and the balance counts on both.
 
 **Replace API key.** Press **Edit account**, then **Replace API key** and follow either way again, without renaming the account. Your orders, bots and history stay. If Bybit refuses the key, the card shows that refusal and Replace API key. For an IP mismatch, copy the address shown and whitelist it for the key on Bybit. If the address is missing, press Retry. When Bybit accepts the same key and its private stream is live again, the refusal clears. If Bybit is unavailable from this installation's location, change its connection or proxy location.
 
@@ -151,11 +151,11 @@ Classic accounts and isolated margin have no per-coin choice, so the column isn'
 
 On linear and inverse futures, Bybit can hold stop-market and stop-limit orders, market take-profits and stop-losses. In the form, they fire on the last traded price. Bybit sets aside no margin for them while they wait and allows up to 10 open conditional orders per pair per account.
 
-A stop-loss can rest on Bybit on its own, beside market take-profits and beside limit take-profits for the whole position. If Bybit ever cuts or cancels it, goodcryptoX sees it, holds the stop-loss itself from then on and tells you once.
+A stop-loss can run on Bybit on its own, beside market take-profits and beside limit take-profits for the whole position. If Bybit ever cuts or cancels it, goodcryptoX sees it, holds the stop-loss itself from then on and tells you once.
 
-On Bybit and Bybit EU spot, stops rest in goodcryptoX.
+On Bybit and Bybit EU spot, stops run in goodcryptoX.
 
-The form starts with Bybit for supported stops. Trailing stops rest in goodcryptoX. See [Where a stop rests](../trading/take-profit-stop-loss.md#where-a-stop-rests) for how to choose.
+The form starts with Bybit for supported stops. Trailing stops run in goodcryptoX. See [Where a stop runs](../trading/take-profit-stop-loss.md#where-a-stop-rests) for how to choose.
 
 ## Orders awaiting confirmation
 

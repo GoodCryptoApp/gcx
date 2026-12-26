@@ -24,7 +24,7 @@ You need the wallet that controls your Hyperliquid account: a browser wallet (Me
 
 <figure><img src="../pictures/hyperliquid/hl-3-steps.webp" alt="The connect steps, the arrow at Connect wallet" width="563"><figcaption></figcaption></figure>
 
-**4.** If your account has no referrer yet, leave **Pay 4% less on Hyperliquid fees** ticked to get our [referral discount](#referral-discount), or untick it, and press **Continue**.
+**4.** Leave **Pay 4% less on Hyperliquid fees** ticked to get our [referral discount](#referral-discount), or untick it before the last step. If your account already has a referrer, the line goes away by itself. The steps go on by themselves.
 
 **5.** goodcryptoX makes the API wallet. Sign **Approve API wallet** in your wallet (no gas). If your account already has the most API wallets Hyperliquid allows (3), goodcryptoX asks which one to replace.
 
@@ -40,7 +40,7 @@ When the account's card reads **Ready for trading**, you are set. The card shows
 
 ## Sub-accounts and vaults
 
-Once your main account is connected, goodcryptoX lists its sub-accounts and the vaults you lead. Tick the ones to add and press **Add**: each becomes its own account in goodcryptoX, with its own balances, orders and bots. Nothing more is signed.
+Once your main account is connected, goodcryptoX lists its sub-accounts and the vaults you lead. Tick the ones to add and press **Add**: each becomes its own account in goodcryptoX, with its own balances, orders and bots. Nothing more is signed. To add more later, press **Add Hyperliquid account**, connect the same wallet and choose **Add a sub-account or vault**.
 
 * Your main account's API wallet trades them all, and one renewal covers them all.
 * **Keep some funds on the main account.** Hyperliquid removes a main account's API wallets when it holds no funds, and its sub-accounts and vaults stop trading too.
@@ -61,11 +61,13 @@ If the API wallet expires anyway, orders still go to Hyperliquid and it answers 
 | You see | What to do |
 |---|---|
 | "Connect the wallet that owns the Hyperliquid account" | You connected a sub-account's, a vault's or an API wallet's address. Switch your wallet to the main account and press **Try again**. |
-| "Wallet not linked to Hyperliquid, or the account has < 5 USDC" | Deposit on Hyperliquid with this wallet, or switch to the wallet you deposited from. |
+| "Waiting for first deposit" on the account's card | Deposit on Hyperliquid with this wallet, 5 USDC or more: Hyperliquid doesn't credit a smaller deposit, and it is lost. Once it arrives, the card says **Waiting for approval**: press **Try again** and confirm in your wallet. If you deposited from another wallet, connect that one. |
 | "You rejected the request in wallet" | Press **Try again** and sign. |
+| "Your wallet didn't answer. Sign again" | Your wallet gave no answer for a minute. Sign in the wallet window that is still open, or press **Sign again** for a new one. |
 | "Incorrect wallet connected" | Your wallet switched to another address. Press **Disconnect & retry**. |
+| "Hyperliquid doesn't take this kind of wallet. Connect another one" | You connected a smart contract wallet, such as a Safe. Press **Disconnect & retry** and connect an ordinary wallet. |
 | "Hyperliquid API wallet limit reached" | Pick an API wallet to replace in the list; it stops working. |
-| The card says **Waiting for approval** | You left before signing. Press **Try again** on the card. |
+| You signed or left, and no account shows | The account shows once Hyperliquid lists the API wallet. If you did not sign, press **Connect account** and sign. |
 | "Allow builder fees to enable trading" on the Trade page | Press **Fix** and sign the builder fee. |
 
 ## Builder fees
@@ -92,13 +94,13 @@ On perpetuals, including HIP-3 markets, Hyperliquid can hold stop-market and sto
 
 For a native stop-market that opens a position, goodcryptoX sets a limit 1% beyond the trigger. A gap past that limit can leave the order unfilled.
 
-The form starts with goodcryptoX for those stops. You can choose Hyperliquid in the field. Spot stops rest in goodcryptoX. On perpetuals a trailing stop can also rest on Hyperliquid.
+The form starts with goodcryptoX for those stops. You can choose Hyperliquid in the field. Spot stops run in goodcryptoX. On perpetuals a trailing stop can also run on Hyperliquid.
 
-goodcryptoX tells you if the mark passes a Stop Market resting on Hyperliquid and it hasn't fired. It has no such check for a trailing stop there.
+goodcryptoX tells you if the mark passes a Stop Market running on Hyperliquid and it hasn't fired. It has no such check for a trailing stop there.
 
 If goodcryptoX takes over a stop from Hyperliquid, it watches the last trade from then on. It can fire only while goodcryptoX runs.
 
-See [Where a stop rests](../trading/take-profit-stop-loss.md#where-a-stop-rests) for how to choose.
+See [Where a stop runs](../trading/take-profit-stop-loss.md#where-a-stop-rests) for how to choose.
 
 ## Good to know
 

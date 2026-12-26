@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/dex-state.schema.json",
   "title": "Dex state",
-  "description": "One perp dex's clearinghouse state as the adapter parses it (src/venues/hyperliquid/account.ts, DexState), from REST `clearinghouseState` or one element of the `allDexsClearinghouseState` stream. An asset absent from `positions` is a zero position in a healthy read. In unified and portfolio-margin accounts the money figures here are not meaningful (decision 0003a) and never enter a balance.",
+  "description": "One perp dex's clearinghouse state as the adapter parses it, from REST `clearinghouseState` or one element of the `allDexsClearinghouseState` stream. An asset absent from `positions` is a zero position in a healthy read. In unified and portfolio-margin accounts the money figures here are not meaningful and never enter a balance.",
   "type": "object",
   "additionalProperties": false,
   "required": ["dex", "time", "accountValue", "withdrawable", "totalMarginUsed", "crossAccountValue", "crossMaintenanceMarginUsed", "positions"],

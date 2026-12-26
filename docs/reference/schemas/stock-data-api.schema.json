@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/stock-data-api.schema.json",
   "title": "Stock data provider keys",
-  "description": "0088 d5: Set, check or remove your personal free stock data provider key (Finnhub). Saved keys stay private and are never returned.",
+  "description": "Set, check or remove your personal free stock data provider key (Finnhub). Saved keys stay private and are never returned.",
   "$ref": "#/$defs/providerSave",
   "$defs": {
     "providerSave": {

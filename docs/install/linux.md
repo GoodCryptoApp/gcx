@@ -11,7 +11,13 @@ A Linux desktop, x64 or arm64, with systemd.
 ## Start goodcryptoX
 
 1. [Download goodcryptoX](https://goodcrypto.app/download/linux?utm_source=docs&utm_medium=page&utm_campaign=setup-linux). One file runs on x64 and on ARM computers.
-2. Unpack it and install:
+2. On Ubuntu and Debian, install `libsecret-tools` first:
+
+   ```
+   sudo apt install libsecret-tools
+   ```
+
+3. Unpack it and install:
 
    ```
    tar -xzf goodcryptoX-linux.tar.gz
@@ -19,7 +25,7 @@ A Linux desktop, x64 or arm64, with systemd.
    ./gcx install
    ```
 
-3. goodcryptoX starts and your browser opens it. **Set up goodcryptoX** on the Dashboard walks you through the rest: your exchange accounts, then your Telegram bot.
+4. goodcryptoX starts and your browser opens it. **Set up goodcryptoX** on the Dashboard walks you through the rest: your exchange accounts, then your Telegram bot.
 
 `./gcx install` is safe to run again. It puts the program in `~/.local/opt/gcx`, the `gcx` command in `~/.local/bin`, and your data in `~/.local/share/gcx`.
 

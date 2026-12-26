@@ -37,7 +37,7 @@ Before choosing a range, decide which position you are willing to keep if price 
 
 Your grid has an upper price, a lower price, a number of levels and an amount for each level. The bot spaces those levels across the range. In Neutral mode, buy orders sit below the market and sell orders above it, with one level empty to leave room for the next move.
 
-An opening buy has its closing sell target one level higher. An opening sell has its closing buy target one level lower. Together, the opening and closing orders are a **round trip**. With Limit exits, reaching the next level can complete the pair; with Trailing exits, it starts a trail instead.
+An opening buy has its closing sell target one level higher. An opening sell has its closing buy target one level lower. Together, the opening and closing orders are a **round trip**. With Limit exits, reaching the next level can complete the pair; where Trailing exits is on for that level, it starts a trail instead.
 
 For example, buying 0.01 BTC at 79,000 and selling it at 81,000 earns 20 in the quote currency before fees. The actual result depends on the fills and trading fees. More levels give you more closely spaced opportunities, with a smaller price gap for each trade.
 
@@ -69,9 +69,21 @@ As price falls, the bot buys back parts of the short: for example, 0.01 BTC at a
 
 Spot has one grid mode. You own the coins it buys; it cannot open a short and uses no leverage. It can buy coins at the start for upper selling levels, or use free coins you already hold. Check **Use them** and the starting purchase in [Grid setup](grid-setup.md#check-the-funds-and-launch).
 
+## Trailing exits
+
+A trailing exit doesn't sell at its level. It follows the price up from there and sells once the price falls back by your Trailing distance; on Short it follows the price down and buys on the rebound. You choose which levels do it:
+
+- **Top level** (Long and spot) trails only the top sell. On Short it's **Bottom level**, the bottom buy.
+- **All levels** trails every closing order. Neutral offers only this one.
+- **Off** closes every trade at its level.
+
+With levels at 90, 100 and 110 and Top level on, coins bought at 100 are sold by the trail that starts at 110, and coins bought at 90 are still sold at 100. This works with Follow on or off.
+
+On an exchange with an orderbook, goodcryptoX holds the outer exit in the app and sends a market or IOC order on the pullback. The exit pays taker fees and can fill beyond the trigger price. Until it starts it stands in your open orders as **Waiting**. On spot, the coins it will sell are kept for it: another Grid started with **Use them** doesn't take them.
+
 ## Follow the price
 
-On a Long or spot grid, Follow up lets the top sell fill as usual. The grid waits until price reaches the next full level. It then cancels the lowest buy and places a buy at the old top after the cancel is confirmed. Short grids mirror this with Follow down. The new edge stays empty until an ordinary round trip places an exit there.
+On a Long or spot grid, Follow up lets the top sell finish first, trailing or not. The grid waits until price reaches the next full level. It then cancels the lowest buy and places a buy at the old top after the cancel is confirmed. Short grids mirror this with Follow down. The new edge stays empty until an ordinary round trip places an exit there.
 
 The wait between levels sends neither a **Grid out of range** nor a **Grid in range** notice. Those notices apply when the grid can no longer follow in that direction.
 
@@ -99,7 +111,7 @@ The spot grid keeps Levels, Grid top/bottom, linear or log spacing, coin or quot
 
 The start sends one Market swap immediately. Its quote budget comes from the combined coin quantity at the start reference price; fees never enlarge that budget. It has no Grid top price bound and never waits for a better price. Actual coins received supply the lots, including an exact final partial lot. Price impact above 20% warns at Launch; **Launch anyway** still sends. A route or slippage refusal appears through the bot's normal repair path.
 
-Levels are local Stop Market swaps. A quote must confirm the level at its own size and side before it sends. A rejected quote leaves the level eligible and shows one activity per episode: **Price reached, but this size would buy above it. Trying again** (or **sell below it** for a sell level) when the quote at your size misses the level, **Waiting for a better price** when Price protection holds it, and **Couldn't prepare the swap. Trying again** when the swap could not be prepared. Only actual ended fills create counters. An unknown transaction holds its exposed spend and cell; independent levels continue.
+Levels are local Stop Market swaps. A quote must confirm the level at its own size and side before it sends. A rejected quote leaves the level eligible and shows one activity per episode: **Price reached, but this size would buy above it. Trying again** (or **sell below it** for a sell level) when the quote at your size misses the level, **The price at this size is outside Price protection. Trying again** when Price protection holds it, **Price impact unavailable** while a coin has no dollar price, and **Couldn't prepare the swap. Trying again** when the swap could not be prepared. Only actual ended fills create counters. An unknown transaction holds its exposed spend and cell; independent levels continue.
 
 Following up requires an executable sell quote at the affected level's size; following down requires a buy quote at that size. A source-price spike alone moves neither the range nor a trailing exit's mark. Confirmed extremes survive a restart. Trailing exits remain local trails at their cells. Their profit figure compares them with plain exits at the same levels. Grid levels keep price-impact protection; selling stops, including Max drawdown and price stops, always sell. If no quote can be had while the price stays past a stop loss, you're alerted after a minute, and after five minutes the stop fires anyway.
 

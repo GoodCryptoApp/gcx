@@ -13,8 +13,8 @@
     "since": { "type": "integer", "description": "With delayed: milliseconds since the epoch, when the data stopped (\"delayed since\")." },
     "score": { "type": "integer", "minimum": -26, "maximum": 26, "description": "With live: the sum of the 26 votes. Strong Buy from 14, Buy from 3, Sell from -3, Strong Sell from -14." },
     "rating": { "type": "string", "pattern": "^-?\\d\\.\\d\\d$", "description": "With live: score / 26 to two decimals, e.g. \"0.54\"." },
-    "last": { "type": "integer", "minimum": -26, "maximum": 26, "description": "With any state but live, when the period has been rated while a bot waited on it: its last live score, which the bot still arms on (MH 2026-10-05). The details' Signal line judges the period on it." },
-    "closedScore": { "type": "integer", "minimum": -26, "maximum": 26, "description": "0040 a2 d55: the last closed-bar score while a Grid waits on this period. Independent of the DCA forming-bar score/last; absent until the Grid has a ready closed window." },
+    "last": { "type": "integer", "minimum": -26, "maximum": 26, "description": "With any state but live, when the period has been rated while a bot waited on it: its last live score, which the bot still arms on. The details' Signal line judges the period on it." },
+    "closedScore": { "type": "integer", "minimum": -26, "maximum": 26, "description": "The last closed-bar score while a Grid waits on this period. Independent of the DCA forming-bar score/last; absent until the Grid has a ready closed window." },
     "at": { "type": "integer", "description": "Wall milliseconds of the pass that computed it." }
   },
   "allOf": [

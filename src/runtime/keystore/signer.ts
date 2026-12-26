@@ -42,7 +42,47 @@ export interface BybitSignIntent {
     orderFilter?: string; orderLinkId?: string; broker?: string;
   };
 }
-export type CexSignIntent = KeySignIntent | BybitSignIntent;
+/**
+ * 0095 §D: a Kraken spot REST request (https://docs.kraken.com/api/docs/guides/spot-rest-auth): the path and the exact form body,
+ * which starts with the nonce it is signed with. The store returns the `API-Sign` header's base64.
+ */
+export interface KrakenSignIntent {
+  venue: "kraken";
+  keyId: string;
+  path: string;
+  nonce: number;
+  body: string;
+  request: { account: string };
+}
+/**
+ * 0095 d11, §K: an order frame for a Kraken account's private socket (`add_order`, `cancel_order`, `batch_cancel`). It carries the
+ * socket's token, which the port adds as it leaves, and no signature: the store uses no secret and returns the frame as it is.
+ */
+export interface KrakenFrameIntent {
+  venue: "kraken";
+  keyId: string;
+  frame: string;
+  request: { account: string };
+}
+/**
+ * 0094 d22, d23: an OKX request to sign. The store builds `timestamp + method + requestPath + body`, signs it with the key's secret
+ * (HMAC-SHA256, Base64) and answers the four `OK-ACCESS-*` headers as UTF-8 JSON: the key, the signature, the timestamp and the
+ * passphrase kept with the secret ([G] "REST Authentication"). The private socket's login is the same with `GET`, `/users/self/verify`,
+ * no body and its timestamp in seconds ([G] "WebSocket Login"). Never journal the answer.
+ */
+export interface OkxSignIntent {
+  venue: "okx" | "okx-eu" | "okx-us";
+  keyId: string;
+  /** REST: ISO-8601 with milliseconds (`2020-12-08T09:08:57.715Z`); the socket login: Unix seconds. */
+  timestamp: string;
+  method: "GET" | "POST";
+  /** The path with its query, exactly as sent (`/api/v5/account/balance?ccy=BTC`). */
+  requestPath: string;
+  body: string;
+  /** The registration and account the request is for: the account id (`okx:<uid>`) or `connect:<entity>` before it is known. */
+  request: { entity: "okx" | "okx-eu" | "okx-us"; account: string; /** OKX's own close of a whole position, whose body names neither side nor size: what was asked, for the journal's row. */ order?: import("../../venues/wire.js").SendRequest["order"] };
+}
+export type CexSignIntent = KeySignIntent | BybitSignIntent | KrakenSignIntent | KrakenFrameIntent | OkxSignIntent;
 /** What the signer signs: a union by venue behind the one boundary (0008 §7.4). */
 export interface CoinbaseCredential { keyName: string; pem: string }
 /** JWTs are ephemeral: only these unsigned inputs may leave a caller's evidence boundary. */
@@ -70,7 +110,68 @@ export interface SolanaSignIntent {
   tables?: import("../../venues/solana/transaction.js").Tables;
   policy: import("../../venues/solana/transaction.js").Policy;
 }
-export type SignIntent = HlSignIntent | CexSignIntent | CoinbaseSignIntent | SolanaSignIntent;
+/** The store supplies the agent address and issues the nonce after admission, across both products. */
+export interface AsterSignIntent {
+  venue: "asterdex";
+  /** The account's owner: a 0x address or a Solana key. */
+  user: string;
+  isTestnet: boolean;
+  serverNowMs: number;
+  nonceWindow?: number;
+  params: Readonly<Record<string, string>>;
+}
+/** Lighter L2 write intent carried between `LighterWire` and `LighterPort.exchange` (0103 §2.5). */
+export interface LighterSignIntent {
+  venue: "lighter";
+  deployment: "core" | "core-testnet";
+  accountIndex: string;
+  action:
+    | {
+        type: "createOrder";
+        orderId: string;
+        attempt: number;
+        /** Original engine Id16 hex cloid bound bidirectionally to `clientOrderIndex`. */
+        clientId?: `0x${string}`;
+        clientOrderIndex: string;
+        instrumentId: string;
+        marketIndex: number;
+        sizeDecimals: number;
+        priceDecimals?: number;
+        side: "buy" | "sell";
+        orderType: "market" | "limit" | "stop";
+        size: string;
+        price: string;
+        trigger?: string;
+        reduceOnly: boolean;
+        postOnly: boolean;
+        builderFeePct?: string;
+        /** Worst-case reserve notional USD (matching `send.ts` bid-based sell notional) so restart hold reconstruction never understates initial holds. */
+        reserveNotionalUsd?: string;
+      }
+    | {
+        type: "cancelOrder";
+        clientId?: `0x${string}`;
+        clientOrderIndex?: string;
+        /** Venue orderIndex/OID when cancelling by exchange order id (NEVER overwrites clientOrderIndex!). */
+        orderIndex?: string;
+        instrumentId: string;
+        marketIndex: number;
+      }
+    | {
+        type: "cancelBatch";
+        targets: readonly { clientId?: `0x${string}`; clientOrderIndex?: string; orderIndex?: string; instrumentId: string; marketIndex: number }[];
+      }
+    | {
+        type: "updateLeverage";
+        instrumentId: string;
+        marketIndex: number;
+        leverage: number;
+        marginMode: "cross" | "isolated";
+      };
+  nonce: number;
+  expiresAfter: number;
+}
+export type SignIntent = HlSignIntent | AsterSignIntent | CexSignIntent | CoinbaseSignIntent | SolanaSignIntent | LighterSignIntent;
 
 /** One source's agent. `sign` returns the `/exchange` request body as UTF-8 JSON bytes, journaled and re-sent as is. */
 export interface Signer<A extends string = Address> {

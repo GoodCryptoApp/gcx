@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/venue-event.schema.json",
   "title": "Venue event",
-  "description": "What the venue said about one sent attempt, as the runtime feeds it to the order reducer, attributed to (orderId, attempt) through the cloid it journaled. The same event may arrive twice; a fill is identified by the venue's fill id. Every price and size is a decimal string; at is the time the runtime received it (milliseconds since the epoch, the runtime's clock); a fill's time alone is the venue's. The adapter's error classes map as follows, nothing dropped: REJECTED_TERMINAL → rejected/terminal; NO_LIQUIDITY (Hyperliquid 'Order could not immediately match against any resting orders' and 'No liquidity available for market order') → rejected/no-liquidity; PRICE_RACE → rejected/price-race; ALREADY_FLAT → rejected/already-flat; NOT_FOUND → unknown (on a cancel: unknown with action cancel, never cancelled); AUTH, MAINTENANCE, NONCE, RATE_IP, RATE_ADDRESS after the adapter's own retries → rejected/terminal when nothing left, unknown when the send may have left; UNKNOWN → rejected/unclassified, which pages. Mirrors src/domain/orders/wire.ts (VenueEvent). See decisions 0003 §2.8, §2.13 and 0004, and docs/reference/orders/primitives.md.",
+  "description": "What the venue said about one sent attempt, as the runtime feeds it to the order reducer, attributed to (orderId, attempt) through the cloid it journaled. The same event may arrive twice; a fill is identified by the venue's fill id. Every price and size is a decimal string; at is the time the runtime received it (milliseconds since the epoch, the runtime's clock); a fill's time alone is the venue's. The adapter's error classes map as follows, nothing dropped: REJECTED_TERMINAL → rejected/terminal; NO_LIQUIDITY (Hyperliquid 'Order could not immediately match against any resting orders' and 'No liquidity available for market order') → rejected/no-liquidity; PRICE_RACE → rejected/price-race; ALREADY_FLAT → rejected/already-flat; NOT_FOUND → unknown (on a cancel: unknown with action cancel, never cancelled); AUTH, MAINTENANCE, NONCE, RATE_IP, RATE_ADDRESS after the adapter's own retries → rejected/terminal when nothing left, unknown when the send may have left; UNKNOWN → rejected/unclassified, which pages. See docs/reference/orders/primitives.md.",
   "oneOf": [
     {
       "$ref": "#/$defs/accepted"
@@ -60,6 +60,8 @@
     "attempt": { "type": "integer", "minimum": 1 },
     "dcaAveragingReference": { "type": ["object", "null"], "additionalProperties": false, "required": ["price", "ts"], "properties": { "price": { "$ref": "#/$defs/decimal" }, "ts": { "$ref": "#/$defs/time" } }, "description": "Market price observed for this instrument when a managed DCA averaging order receives a terminal decision. Used to reconstruct the next protected level after a skip or empty settlement." },
     "time": { "type": "integer", "minimum": 0 },
+    "soldOnly": { "const": true, "description": "Added 2026-12-24, optional, on any event: Follow TPs moved the stop-loss of a TP/SL this event sized only for the take-profits that sold; one had ended with nothing sold. Absent: every ended take-profit moved it, as older builds do." },
+    "oneGoes": { "const": true, "description": "Added 2026-12-25, optional, on any event: two exits of a TP/SL this event sized had fired with nothing sent, and one of them went first; or an exit that went late was sized by what the account still held, with nothing more taken off for a take profit whose trade had not come yet; or one sent again had nothing to send at that moment and stayed owed. Absent: each held the other back, as older builds do." },
     "accepted": {
       "type": "object",
       "additionalProperties": false,
@@ -67,10 +69,12 @@
       "description": "The venue holds the order. size: what it accepted after rounding, the size the attempt's fills are measured against: the adapter's own wire-rounded size at send time, else the venue's origSz from its order update.",
       "properties": {
         "type": { "const": "accepted" },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "size": { "$ref": "#/$defs/decimal" },
-        "recoveryAt": { "$ref": "#/$defs/time", "description": "Durable first order SendEntry.at. Added B1 round 2; older rows retain their existing recovery window. Never reset by status, retry or restart." },
+        "recoveryAt": { "$ref": "#/$defs/time", "description": "Durable first order SendEntry.at. Older rows retain their existing recovery window. Never reset by status, retry or restart." },
         "at": { "$ref": "#/$defs/time" },
         "executionPrice": {
           "$ref": "#/$defs/decimal"
@@ -90,8 +94,16 @@
           "properties": { "price": { "$ref": "#/$defs/decimal" }, "ts": { "$ref": "#/$defs/time" } },
           "description": "The held placement quote for a replacement native trail, journaled with its acceptance."
         },
-        "seedOnMark": { "const": true, "description": "Added HOT FIX 7 (2026-12-21): a trail the venue starts on the mark at its placement, with no mark known from before it; it starts from its first mark after. Absent: it starts at its placement quote or at creation." },
-        "sizePending": { "const": true, "description": "Added P:176: size is executed coins so far; the final coin size is not yet known. Recovery and the existing late-fill bound continue until a final accepted size or terminal event. Absent on older journals: size is final, unchanged." },
+        "seedOnMark": { "const": true, "description": "Added 2026-12-21: a trail the venue starts on the mark at its placement, with no mark known from before it; it starts from its first mark after. Absent: it starts at its placement quote or at creation." },
+        "held": {
+          "type": "object",
+          "properties": { "past": { "const": true, "description": "The stop has a fixed level and its price had not come back from it, as far as goodcryptoX knows, so the order goes to repair. Absent: the price came back, or it is a trail." },
+            "opens": { "const": true, "description": "A trailing order that still opened alone at this answer (nothing it closes was held). Absent: it protects a position, or what is held was not known." },
+            "unanswered": { "const": true, "description": "A trailing order the exchange had called open is still past goodcryptoX's copy of its stop, and the exchange has not answered since for a minute and a half, so the order goes to repair. Absent: it answered." } },
+          "additionalProperties": false,
+          "description": "Added 2026-12-24: the exchange, asked for this stop by its id, says it is open and has not fired. Absent: the exchange was not asked."
+        },
+        "sizePending": { "const": true, "description": "Added: size is executed coins so far; the final coin size is not yet known. Recovery and the existing late-fill bound continue until a final accepted size or terminal event. Absent on older journals: size is final, unchanged." },
         "algoOrder": {
           "type": "object",
           "additionalProperties": false,
@@ -99,12 +111,15 @@
           "properties": {
             "parent": { "type": "string" },
             "child": { "type": "string" },
+            "children": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+            "childStatus": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["oid", "executed", "state", "at"], "properties": { "oid": { "type": "string" }, "executed": { "$ref": "#/$defs/decimal" }, "state": { "enum": ["open", "filled", "cancelled", "rejected"] }, "at": { "$ref": "#/$defs/time" } } } },
             "triggered": { "const": true },
             "childSeen": { "const": true }
           },
           "description": "Binance conditional order identity and the positive transition into its matching engine. Older events omit it."
         },
-        "nativeTriggerState": { "enum": ["waiting", "triggered"], "description": "Optional MH141 fact from an acknowledged native trigger order, shown on the card. `triggered` on an exit leg the exchange holds is also the reducer's evidence that its stop fired (0004 amendment 5 d12 row f, Astra 2 on S2c): an end or a refusal after it came as it fired. Absent on older events: no phase is inferred." },
+        "nativeTriggerState": { "enum": ["waiting", "triggered"], "description": "Optional fact from an acknowledged native trigger order, shown on the card. `triggered` on an exit leg the exchange holds is also the reducer's evidence that its stop fired: an end or a refusal after it came as it fired. Absent on older events: no phase is inferred." },
+        "triggeredAt": { "$ref": "#/$defs/time", "description": "When the exchange says this stop triggered, on its own clock. Stated only where the price it fires on may reach us no other way (Kraken spot and margin); the missed-stop alarm counts from it. Older events omit it." },
         "oid": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Confirmed matching-engine order id. Older acceptances may omit it. Algo-service parent and child ids are recorded separately." },
         "terminalOutcome": {
           "enum": [
@@ -122,24 +137,40 @@
       "properties": {
         "dcaAveragingReference": { "$ref": "#/$defs/dcaAveragingReference" },
         "type": { "const": "rejected" },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "refusedRestore": { "const": true, "description": "A verified finalized failure of a managed swap whose saved terms were refused. Settles the attempt without rearming." },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
-        "reason": { "enum": ["price-race", "no-liquidity", "slippage", "already-flat", "terminal", "unclassified", "crossed", "funds"], "description": "Added in 3.3.1: slippage (a finalized swap exceeded its signed price-movement limit). The adapter's error class (0003 §2.13): price-race (post-only would have matched), no-liquidity (an Ioc that matched nothing, a market order with no liquidity), already-flat (reduce-only would increase the position), terminal (anything else that will not succeed as sent), unclassified (the adapter's UNKNOWN: pages, the order goes to repair). Added in 3.2.1 (0059 S1): crossed (a post-only gcx added because another order of the account holds the same coin would have matched; the order goes again as an ordinary limit), funds (gcx did not send it: one balance read showed it not covered while another order holds the coin)." },
+        "reason": { "enum": ["price-race", "no-liquidity", "slippage", "already-flat", "terminal", "unclassified", "crossed", "funds"], "description": "Added in 3.3.1: slippage (a finalized swap exceeded its signed price-movement limit). The adapter's error class: price-race (post-only would have matched), no-liquidity (an Ioc that matched nothing, a market order with no liquidity), already-flat (reduce-only would increase the position), terminal (anything else that will not succeed as sent), unclassified (the adapter's UNKNOWN: pages, the order goes to repair). Added in 3.2.1: crossed (a post-only gcx added because another order of the account holds the same coin would have matched; the order goes again as an ordinary limit), funds (gcx did not send it: one balance read showed it not covered while another order holds the coin)." },
         "message": { "type": "string", "description": "The venue's own text, shown to the user." },
+        "held": { "$ref": "#/$defs/decimal", "description": "Added 2026-12-24, optional: written by gcx on a spot exit's sale refused because it sells more than the account holds: what of the account's free coins it may sell, those its other bots count left out, read after the refusal and above zero. The order goes again, once: at it, or at its own size where that is less. Absent: every other refusal, a balance of zero or not read, a sale already sent so, and every row of an earlier build, which folds as it ran." },
+        "onHold": { "const": true, "description": "Added 2026-12-24, optional, with `held`: more of the coin is on hold in another order, so the rest of the sale stays due instead of ending as sold." },
+        "again": { "const": true, "description": "Added 2026-12-24, optional, without `held`: a spot exit's sale refused because it sells more than the account holds, with none of the coin read as free (the read failed, more is on hold in another order, or none is left). goodcryptoX reads the coin and tries it again by itself. Absent: the refusal ends or waits for the person as before." },
         "waits": { "const": true, "description": "Added 2026-12-22, optional: a bot's post-only level the exchange refused for crossing waits for the price and goes again by itself. Absent: every other refusal, and every row of an earlier build, which folds as it ran (the level fails)." },
+        "entryEnds": { "const": true, "description": "Added 2026-12-24, optional: the exchange refused the placing itself, or the send never left. A stop or trailing entry then ends as a refused limit or market does. Also on a refusal as already past that is read back later. Absent (any other refusal read back later, every row of an earlier build): it waits in repair." },
+        "pastSells": { "const": true, "description": "Optional: the end of a stop on the exchange that protects something. goodcryptoX takes it over, and with its price already past it sells at once. Absent (every row of an earlier build): it waits in repair for the person." },
+        "setStays": { "const": true, "description": "Added 2026-12-25, optional: the end of a take profit or stop loss of a position's own TP/SL, or of an order's when the exchange canceled it in a liquidation. A liquidation of part of the position leaves the rest protected, and after a refused change an adopted stop goes back to the price Follow TPs had moved it to. Absent (every row of an earlier build): the TP/SL ended with the liquidation, and the stop went back to its plan's price." },
+        "takesOver": { "const": true, "description": "Added 2026-12-24, optional: the exchange refused a stop, in its answer or later, that goodcryptoX then watches itself at the same level: one it was watching and moved there, or one placed there on its own that is reduce-only or, on spot, sells. Refused as already past, that one is fired at once. Absent (every row of an earlier build): it waits in repair, or on spot it ends." },
+        "takesBack": { "const": true, "description": "Added 2026-12-25, optional: beside `takesOver`, and on an exit leg's refusal read back later. A stop moved to the exchange from goodcryptoX: the whole change goes back, its level, size and trail as before it, and what the same Save changed in its set's or its own exits. Moved there again later, it is sent anew. Absent (every row of an earlier build): goodcryptoX watches it at the change's terms." },
         "keeps": { "const": true, "description": "Added 2026-12-22, optional: a bot's level whose new size the exchange refused, put back as it was, keeps its order. Absent: every row of an earlier build, which folds as it ran." },
+        "readFirst": { "const": true, "description": "Added 2026-12-24, optional: the refused send was a person's own take-profit or stop-loss that had fired on a position. The position is read before anybody is told: closed, the whole set ends quietly; still held or not read, it waits for the person. Absent: a refusal for the position mode, one beside a bot that holds the coin, every other order, and every row of an earlier build, which folds as it ran." },
+        "closeRefused": { "const": true, "description": "Added 2026-12-26, optional: beside `readFirst`, the exchange refused the exit as one that would close nothing. Read as still held, it is sent once more, only closing and for no more than is held; refused again, it waits for the person. Absent: every other refusal, and every row of an earlier build, which folds as it ran." },
+        "cutTo": { "$ref": "#/$defs/decimal", "description": "Added 2026-12-25, optional: an exit refused for its size's or its price's step while the exchange's market list was not answering: its next sends are cut to this step (0.01, then 0.1). A `resend` row goes with it. Absent: every other refusal, and every row of an earlier build, which folds as it ran." },
+        "asksAgain": { "const": true, "description": "Added 2026-12-25, optional: a Solana swap sent on the person's Send anyway whose newer test run takes more than the order allows. The order waits in repair with the new consent in `ammSimulationWarning`. Absent: every other refusal, and every row of an earlier build, which folds as it ran (an entry ends)." },
+        "exitsOnly": { "const": true, "description": "Added 2026-12-24, optional: on a refusal of the class already-past: it sends an exit to market at once, never an opening entry moved to the exchange. Absent: every other refusal, and every row of an earlier build, which folds as it ran." },
         "failedEpisode": { "const": true, "description": "Added in 3.2.1: the supervisor stamps new rejected inputs before journaling. Averaging refusals use one message per episode. Absent on older journaled inputs: retain per-level notifications on replay and do not open an episode. Independent of refusalClass." },
-        "oneMessage": { "const": true, "description": "Added in 3.3.1 (l331), optional: the send path marks a DCA bot's averaging order's refusal seen at the POST's answer or on an ordinary stream route, with nothing executed. Where the refusal stands, the bot's message tells it once and its page only where the bot's message does not; its one case is the refusal's. Absent: every other refusal and every row of an earlier build, folded and told as it ran." },
-        "page": { "type": "string", "description": "Added in 3.3.1 (l331), optional, with oneMessage: the send path's page about this refusal (a sentence of ours), told only where the bot's message does not tell the refusal." },
-        "instruction": { "type": "string", "description": "Added in 3.3.1 (l331), optional, with oneMessage: the builder-fee approval's instruction (a sentence of ours), always told; the bot's message is not sent beside it." },
+        "oneMessage": { "const": true, "description": "Added in 3.3.1, optional: the send path marks a DCA bot's averaging order's refusal seen at the POST's answer or on an ordinary stream route, with nothing executed. Where the refusal stands, the bot's message tells it once and its page only where the bot's message does not; its one case is the refusal's. Absent: every other refusal and every row of an earlier build, folded and told as it ran." },
+        "page": { "type": "string", "description": "Added in 3.3.1, optional, with oneMessage: the send path's page about this refusal (a sentence of ours), told only where the bot's message does not tell the refusal." },
+        "instruction": { "type": "string", "description": "Added in 3.3.1, optional, with oneMessage: the builder-fee approval's instruction (a sentence of ours), always told; the bot's message is not sent beside it." },
         "paged": { "const": true, "description": "Added in 3.3.0 (r608), optional: the venue's adapter has already paged this refusal, its one alert about the order (a swap that could not be prepared). The repair the refusal opens stays, without a message or a case of its own. Absent: not paged, as on every input journaled before it." },
-        "refusalClass": { "enum": ["below-minimum", "coins-short", "already-flat", "already-past", "other"], "description": "Added in 3.2.1 (refusal-messages-1114), optional: what the refusal says, classified by the venue's adapter from the venue's error code (Hyperliquid, which has no codes, from its words): below-minimum (under the exchange's minimum order value), coins-short (a spot balance short of the order), already-flat (a reduce-only order the venue says would increase the position), already-past (added 2026-11-20, 0004 amendment 5 d3.16: a stop refused because its trigger is already past, only for the codes on that decision's list), other. Absent on events journaled before it: their message is read as it was then." },
+        "refusalClass": { "enum": ["below-minimum", "coins-short", "already-flat", "already-past", "position-mode", "key", "other"], "description": "Added in 3.2.1, optional: what the refusal says, classified by the venue's adapter from the venue's error code (Hyperliquid, which has no codes, from its words): below-minimum (under the exchange's minimum order value), coins-short (a spot balance short of the order), already-flat (a reduce-only order the venue says would increase the position), already-past (added 2026-11-20: a stop refused because its trigger is already past, only for the listed codes), position-mode (added 2026-12-23: the order names a position side the account's one-way or hedge mode does not have), key (added 2026-12-24: the exchange calls the account's key invalid, which says nothing of the order; an older build reads it as other), other. Absent on events journaled before it: their message is read as it was then." },
+        "restricted": { "const": true, "description": "Added 2026-12-21, optional: the venue's adapter states the venue said this account cannot trade the market (Kraken's futures_trading disabled, on a futures order), so a permission refusal reads as the account's (\"Kraken doesn't let this account trade this pair\"), not the key's. Absent: the refusal is read by its words alone, as every event journaled before it." },
+        "status": { "const": 401, "description": "Added 2026-12-23, optional: the HTTP status that refused the key, where the exchange's words name no code (Bybit's bare 401), so the case about a refused key can tell it. It changes nothing in the order. Absent: the refusal is read by its words alone, as every event journaled before it." },
         "at": { "$ref": "#/$defs/time" },
         "ammSlippage": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "Configured tolerance percentage on a confirmed unattended slippage rejection with no execution." },
         "ammSimulationWarning": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{64}$",
+          "oneOf": [{ "type": "string", "pattern": "^[a-f0-9]{64}$" }, { "type": "string", "pattern": "^\\[", "maxLength": 4096, "description": "The consent of a swap whose test run took more: a JSON list of {rule, account, figure, amount, coin}." }],
           "description": "Exact simulation diagnostic handle waiting for explicit retry acknowledgment; absent on older events."
         },
         "testRun": {
@@ -152,17 +183,17 @@
             "cause": { "type": "string" },
             "program": { "type": "string" },
             "code": { "type": "string" },
-            "errorName": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{1,79}$", "description": "Added 2026-12-15 (l331-solana-errors, dispatch 25), optional: the error's name from the app's own closed tables (a program's error table, or the transaction-level errors the decoder reads). Absent when neither names it, and on older rows." },
+            "errorName": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{1,79}$", "description": "Added 2026-12-15, optional: the error's name from the app's own closed tables (a program's error table, or the transaction-level errors the decoder reads). Absent when neither names it, and on older rows." },
             "words": { "type": "string", "maxLength": 300 }
           }
         },
         "why": {
           "type": "string",
-          "description": "Added 2026-12-01 (L5 item 8), optional: canonical reason key carried on the order across restart so one order never shows two reasons. Absent on older events."
+          "description": "Added 2026-12-01, optional: canonical reason key carried on the order across restart so one order never shows two reasons. Absent on older events."
         },
         "nonRetriable": {
           "const": true,
-          "description": "Added 2026-12-02 (L5 Astra r5 #4), optional: the preparation refusal is definitively non-retriable (excluded routes, a frozen account), so a Grid start does not retry it. Absent: retriable, or an event journaled before it."
+          "description": "Added 2026-12-02, optional: the preparation refusal is definitively non-retriable (excluded routes, a frozen account), so a Grid start does not retry it. Absent: retriable, or an event journaled before it."
         },
         "landedFailure": {
           "type": "string",
@@ -174,7 +205,7 @@
         },
         "posted": {
           "const": true,
-          "description": "Added 2026-12-06, optional (0013 amendment 9 d1): the exchange's refusal answered a request of this send without settling it (not the attempt's only request, or not a refusal the exchange's documentation gives as nothing executed), so the send may still be at the exchange: it stays unknown and live, its refusal kept, until reads by its client order id prove it absent; then the refusal takes its course. Written by goodcryptoX's send path, never by a venue. Absent (the default): the refusal settled the send, or the order's own end as the exchange reports it, and on every older event."
+          "description": "Added 2026-12-06, optional: the exchange's refusal answered a request of this send without settling it (not the attempt's only request, or not a refusal the exchange's documentation gives as nothing executed), so the send may still be at the exchange: it stays unknown and live, its refusal kept, until reads by its client order id prove it absent; then the refusal takes its course. Written by goodcryptoX's send path, never by a venue. Absent (the default): the refusal settled the send, or the order's own end as the exchange reports it, and on every older event."
         }
       }
     },
@@ -195,6 +226,8 @@
         "type": {
           "const": "fill-fee"
         },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "orderId": {
           "$ref": "#/$defs/id"
         },
@@ -210,6 +243,10 @@
         "feeAsset": {
           "$ref": "#/$defs/id"
         },
+        "feeIn": { "const": "base" },
+        "price": { "$ref": "#/$defs/decimal", "description": "Added 2026-12-24. The fill's own price, on a spot fee stated after its fill: a bot takes the fee's difference in the coin at it. Absent on older rows, which moved no bot." },
+        "builderFee": { "$ref": "#/$defs/decimal", "description": "Added 2026-12-24. gcx's part of the fee, in the fee's coin, for a fill booked without one." },
+        "time": { "$ref": "#/$defs/time", "description": "Added 2026-12-24. The fill's own time, beside builderFee: gcx's part counts in the month the trade was made in. Absent on older rows." },
         "executionEvidence": {
           "$ref": "#/$defs/fill/properties/executionEvidence"
         },
@@ -234,6 +271,8 @@
         "type": {
           "const": "fill-side"
         },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "orderId": {
           "$ref": "#/$defs/id"
         },
@@ -279,17 +318,21 @@
       "description": "One fill. Counted once by fillId, at any time, also after a cancel or after the order closed. Only real fills with the venue's id (Hyperliquid: tid from userFills); the send reply's provisional filled {totalSz, avgPx} has no id and is never a fill.",
       "properties": {
         "type": { "const": "fill" },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "fillId": { "$ref": "#/$defs/id" },
         "size": { "$ref": "#/$defs/decimal" },
         "price": { "$ref": "#/$defs/decimal" },
-        "marketPx": { "$ref": "#/$defs/decimal", "description": "Added 2026-12-07 (0087 Amendment 1): unshifted market swap price before Token-2022 transfer fees, used to anchor bracket and DCA levels without shifting triggers. Absent when no transfer fee applies or on older rows." },
+        "marketPx": { "$ref": "#/$defs/decimal", "description": "Added 2026-12-07: unshifted market swap price before Token-2022 transfer fees, used to anchor bracket and DCA levels without shifting triggers. Absent when no transfer fee applies or on older rows." },
+        "routeFeePercent": { "$ref": "#/$defs/decimal", "description": "Added 2026-12-26: the fee a swap's route took for itself, a percent, on a swap that carries none of ours. Absent elsewhere and on older rows." },
         "outsideSignedTerms": { "const": true, "description": "Finalized native economics contradicted the signed amount bounds. Book the actual fill and retain the attempt in repair." },
         "executionSide": { "enum": ["buy", "sell"], "description": "Actual venue execution direction. Older fills use the order side." },
         "executionSideUnknown": { "const": true, "description": "The venue has not established the execution direction." },
         "executionSideConflict": { "enum": ["buy", "sell"], "description": "Contradictory authoritative generated-order direction." },
         "instrumentAccounting": { "const": true, "description": "Confines DCA accounting to the order's cycle instrument." },
+        "extraCloses": { "type": "string", "description": "The old and the new stop of an opening order both filled: what is over the order's size is closed at market. The market's size step." },
         "executionEvidence": {
           "type": "object",
           "additionalProperties": false,
@@ -324,14 +367,14 @@
         },
         "dcaAveragingReference": { "$ref": "#/$defs/dcaAveragingReference" },
         "fee": { "$ref": "#/$defs/signedDecimal", "description": "In the contract’s settlement currency; negative for a maker rebate. In the base coin when feeIn is base." },
-        "feeIn": { "const": "base", "description": "Added in 0016 L6. The fee was charged in the instrument's base coin (a spot buy on a venue that charges the coin received: the account got size minus fee). Absent: the fee is in the contract’s settlement currency." },
+        "feeIn": { "const": "base", "description": "The fee was charged in the instrument's base coin (a spot buy on a venue that charges the coin received: the account got size minus fee). Absent: the fee is in the contract’s settlement currency." },
         "feeAsset": { "type": "string", "minLength": 1, "description": "Optional native commission asset, preserved beside its valued fee." },
         "nativeFee": { "$ref": "#/$defs/signedDecimal", "description": "Optional exact commission in feeAsset; fee remains in the contract's settlement currency (or base under feeIn)." },
-        "rate": { "type": "object", "additionalProperties": false, "required": ["price", "usd"], "description": "Added 2026-11-23 (0071 S1b, MH: the price at the moment of the fill, if the app holds one then): on a fill of an order on a pair not paid in dollars whose level (row 173), or whose take-profit or stop-loss distance, is set by market cap, or of a Grid set by market cap, the rate the runtime held at that moment, the pair's price and the coin's dollar price, from memory; absent elsewhere and when no rate is held.", "properties": { "price": { "$ref": "#/$defs/decimal" }, "usd": { "$ref": "#/$defs/decimal" } } },
-        "feeParts": { "type": "array", "minItems": 2, "description": "Added in 0045 BY4 (D26). A fill's several charges, each in its own asset, signed (negative is a rebate): the commission first, then each extra fee (Bybit EU fiat). fee, feeAsset and nativeFee keep their meaning; absent with a single charge.", "items": { "type": "object", "additionalProperties": false, "required": ["asset", "amount"], "properties": { "asset": { "type": "string", "minLength": 1 }, "amount": { "$ref": "#/$defs/signedDecimal" } } } },
-        "builderFee": { "$ref": "#/$defs/decimal", "description": "Added in A46. The part of fee that is gcx's platform fee (Hyperliquid's builderFee, in the same coin as fee; the venue's fee includes it). Absent: zero (Hyperliquid leaves it out when zero; a journal from before A46 never carried it)." },
-        "time": { "$ref": "#/$defs/time", "description": "Added in 0016 amendment 5. The exchange's time of the fill (ms; Hyperliquid's time). Absent: a fill recorded before it; at is then the only time." },
-        "oid": { "type": "string", "minLength": 1, "description": "Added 2026-12-05 (money-leftovers B, J1). The venue order id the fill carried (Hyperliquid). What an order executed at a cancelled row is the fills that carried its own id. Absent elsewhere and on older rows: the attempt's bound id's." },
+        "rate": { "type": "object", "additionalProperties": false, "required": ["price", "usd"], "description": "Added 2026-11-23: on a fill of an order on a pair not paid in dollars whose level, or whose take-profit or stop-loss distance, is set by market cap, or of a Grid set by market cap, the rate the runtime held at that moment, the pair's price and the coin's dollar price, from memory; absent elsewhere and when no rate is held.", "properties": { "price": { "$ref": "#/$defs/decimal" }, "usd": { "$ref": "#/$defs/decimal" } } },
+        "feeParts": { "type": "array", "minItems": 2, "description": "A fill's several charges, each in its own asset, signed (negative is a rebate): the commission first, then each extra fee (Bybit EU fiat). fee, feeAsset and nativeFee keep their meaning; absent with a single charge.", "items": { "type": "object", "additionalProperties": false, "required": ["asset", "amount"], "properties": { "asset": { "type": "string", "minLength": 1 }, "amount": { "$ref": "#/$defs/signedDecimal" } } } },
+        "builderFee": { "$ref": "#/$defs/decimal", "description": "The part of fee that is gcx's platform fee (Hyperliquid's builderFee, in the same coin as fee; the venue's fee includes it). Absent: zero (Hyperliquid leaves it out when zero; an old journal never carried it)." },
+        "time": { "$ref": "#/$defs/time", "description": "The exchange's time of the fill (ms; Hyperliquid's time). Absent: a fill recorded before it; at is then the only time." },
+        "oid": { "type": "string", "minLength": 1, "description": "Added 2026-12-05. The venue order id the fill carried (Hyperliquid). What an order executed at a cancelled row is the fills that carried its own id. Absent elsewhere and on older rows: the attempt's bound id's." },
         "at": { "$ref": "#/$defs/time" }
       }
     },
@@ -349,14 +392,22 @@
       "properties": {
         "dcaAveragingReference": { "$ref": "#/$defs/dcaAveragingReference" },
         "type": { "const": "cancelled" },
+        "held": { "$ref": "#/$defs/decimal", "description": "Added 2026-12-26, beside unsent: how much of the position is the person's own to close beside the account's bots, the most the fired exit sells from here on; 0: nothing says that any of it is, and the exit waits for a read. Absent: planned again as it was, as an older build does." },
+        "time": { "$ref": "#/$defs/time", "description": "Added 2026-12-26: the exchange's own time of the end, where its word is ahead of its trades (executed is more than is booked). Older events omit it; an older build skips it and loses nothing." },
+        "oid": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Added 2026-12-26: the exchange's order id, on the end of a send that no acceptance named. Older events omit it." },
+        "pastSells": { "const": true, "description": "Optional: the end of a stop on the exchange that protects something. goodcryptoX takes it over, and with its price already past it sells at once. Absent (every row of an earlier build): it waits in repair for the person." },
+        "setStays": { "const": true, "description": "Added 2026-12-25, optional: the end of a take profit or stop loss of a position's own TP/SL, or of an order's when the exchange canceled it in a liquidation. A liquidation of part of the position leaves the rest protected, and after a refused change an adopted stop goes back to the price Follow TPs had moved it to. Absent (every row of an earlier build): the TP/SL ended with the liquidation, and the stop went back to its plan's price." },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
-        "reason": { "enum": ["requested", "ioc-remainder", "reduce-only", "margin", "liquidation", "venue", "gone", "funds", "self-trade", "expired"], "description": "expired: the venue reports the order's expiry. self-trade (added 2026-11-20, 0004 amendment 5 d12 row h): the exchange's self-trade prevention, where it states it (Hyperliquid selfTradeCanceled, Binance EXPIRED_IN_MATCH); an older journal holds venue for that end. funds (added 2026-11-11, 0040 amendment 8): a resting order the venue removed for money (Hyperliquid insufficientWeiCanceled). gone (added 2026-11-08, ORDER-ENDS O5): the venue answered 'no such order' for an order it had accepted, and its order read, its open orders and the order's own trades all answered without it. requested: our cancel confirmed. ioc-remainder: the unfilled rest of an Ioc, which the venue does not report; the adapter emits it from its classification of 'filled x of y'. reduce-only: the venue removed a resting reduce-only order because the position closed (reduceOnlyCanceled). margin, liquidation: marginCanceled, liquidatedCanceled. venue: any other removal by the venue." },
+        "reason": { "enum": ["requested", "ioc-remainder", "reduce-only", "margin", "liquidation", "venue", "gone", "funds", "self-trade", "expired"], "description": "expired: the venue reports the order's expiry. self-trade (added 2026-11-20): the exchange's self-trade prevention, where it states it (Hyperliquid selfTradeCanceled, Binance EXPIRED_IN_MATCH); an older journal holds venue for that end. funds (added 2026-11-11): a resting order the venue removed for money (Hyperliquid insufficientWeiCanceled). gone (added 2026-11-08): the venue answered 'no such order' for an order it had accepted, and its order read, its open orders and the order's own trades all answered without it. requested: our cancel confirmed. ioc-remainder: the unfilled rest of an Ioc, which the venue does not report; the adapter emits it from its classification of 'filled x of y'. reduce-only: the venue removed a resting reduce-only order because the position closed (reduceOnlyCanceled). margin, liquidation: marginCanceled, liquidatedCanceled. venue: any other removal by the venue." },
         "executed": { "$ref": "#/$defs/decimal", "description": "ioc-remainder only: the size the send's reply said executed (Hyperliquid filled.totalSz). Evidence, never a fill: the fills arrive as fill events, and the reducer re-sends the rest only once they account for this size." },
-        "atTrigger": { "enum": [true, "unknown"], "description": "Added 2026-11-20 (0004 amendment 5 d12): true, the exchange ended it as it fired; unknown (added the same day, slice S2c), the exchange does not say whether the end came as it fired (Hyperliquid states a trigger only as a status before the end). Absent: before its trigger, or not stated." },
-        "message": { "type": "string", "description": "Added 2026-11-23 (0004 amendment 5, finding 3 of the whole-branch verdict): the exchange's own code or words for this end, where it states any (Bybit's rejectReason of a stop refused as it fired). Shown behind the row's sentence, never as the line. Absent: not stated, and every older journal." },
-        "failsLevel": { "const": true, "description": "Added 2026-11-26 (row 215): the supervisor stamps new cancelled inputs before journaling. A DCA bot's averaging order the exchange cancelled by itself for a reason it states (margin, funds, self-trade, venue) fails its level with its rest, and the bot keeps trading. Absent on older journaled inputs: such an order stays held in REPAIR on replay, as it ran." },
-        "unsent": { "const": true, "description": "Added 2026-11-27 (row 253): the supervisor's last check before signing refused a send that never left because it asked more than the exchange says is left; the send is dropped and its order plans it again at what is left. Written by the supervisor, never by a venue. Absent on every exchange's word and on every older journaled input." },
+        "atTrigger": { "enum": [true, "unknown"], "description": "Added 2026-11-20: true, the exchange ended it as it fired; unknown (added the same day), the exchange does not say whether the end came as it fired (Hyperliquid states a trigger only as a status before the end). Absent: before its trigger, or not stated." },
+        "message": { "type": "string", "description": "Added 2026-11-23: the exchange's own code or words for this end, where it states any (Bybit's rejectReason of a stop refused as it fired). Shown behind the row's sentence, never as the line. Absent: not stated, and every older journal." },
+        "failsLevel": { "const": true, "description": "Added 2026-11-26: the supervisor stamps new cancelled inputs before journaling. A DCA bot's averaging order the exchange cancelled by itself for a reason it states (margin, funds, self-trade, venue) fails its level with its rest, and the bot keeps trading. Absent on older journaled inputs: such an order stays held in REPAIR on replay, as it ran." },
+        "inferred": { "const": true, "description": "Added 2026-12-24: executed is what the exchange's row says left a reduce-only market send (its size less what is left, Hyperliquid), more than its trades booked so far show. It counts as sold until the trades show it or a fills-due with shrunk ends the doubt. Absent: the figure is stated, or the trades agree; and on every older row." },
+        "unsent": { "const": true, "description": "Added 2026-11-27: the supervisor's last check before signing refused a send that never left because it asked more than the exchange says is left; the send is dropped and its order plans it again at what is left. Written by the supervisor, never by a venue. Absent on every exchange's word and on every older journaled input." },
         "at": { "$ref": "#/$defs/time" }
       }
     },
@@ -367,18 +418,21 @@
       "description": "The send (or the cancel) has no known outcome: a timeout, a transport failure, a restart with a journaled send and no answer. Never taken as 'not placed'.",
       "properties": {
         "type": { "const": "unknown" },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "dcaRepairRestore": { "const": true, "description": "3.3.1 schema 93 additive opt-in: DCA records levels canceled solely by temporary unknown repair and restores them after clean settlement. Absent: historical cancellation behavior." },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "action": { "enum": ["place", "cancel"] },
-        "expiresAfter": { "anyOf": [ { "$ref": "#/$defs/time" }, { "type": "null" } ], "description": "After this time the venue refuses the action (0003 §2.7)." },
-        "resigned": { "type": "boolean", "description": "Its cloid was signed again (0013 d1 step 6)." },
+        "expiresAfter": { "anyOf": [ { "$ref": "#/$defs/time" }, { "type": "null" } ], "description": "After this time the venue refuses the action." },
+        "resigned": { "type": "boolean", "description": "Its cloid was signed again." },
         "reason": { "const": "bybit-10002", "description": "Bybit rejected the request timestamp. The placement is being reconciled by orderLinkId." },
         "cancelAcknowledged": { "const": true, "description": "The venue acknowledged an imported order's cancel. Confirmation is read by venue order id." },
         "restoreCreateAbsence": { "type": "array", "items": { "$ref": "#/$defs/attempt" }, "description": "Reopen observation of a legacy Spot absence and retire these never-dispatched successors together. Omitted on ordinary unknown placement and cancel events." },
-        "proof": { "const": true, "description": "The send path runs the venue's proof for this send (0013 Amendment 1 d14): no repair before two minutes from when it was due. Absent (every journal before it): the order goes to repair at once and is never sent again by itself." },
-        "holdUntil": { "$ref": "#/$defs/time", "description": "0013 Amendment 8 (added 2026-11-23): the bound waits until this time at least, for a send turned away as too busy or unanswered at a start, whose proof waits longer. Absent (every journal before it): two minutes from when it was due." },
-        "busy": { "const": true, "description": "0013 Amendment 8 ruling 6 (added 2026-11-23): Hyperliquid answered this place too busy. Nothing more is signed or posted for the attempt until its proof of absence passes or the exchange shows the order. Absent (every journal before it): not known." },
+        "proof": { "const": true, "description": "The send path runs the venue's proof for this send: no repair before two minutes from when it was due. Absent (every journal before it): the order goes to repair at once and is never sent again by itself." },
+        "holdUntil": { "$ref": "#/$defs/time", "description": "Added 2026-11-23: the bound waits until this time at least, for a send turned away as too busy or unanswered at a start, whose proof waits longer. Absent (every journal before it): two minutes from when it was due." },
+        "busy": { "const": true, "description": "Added 2026-11-23: Hyperliquid answered this place too busy. Nothing more is signed or posted for the attempt until its proof of absence passes or the exchange shows the order. Absent (every journal before it): not known." },
+        "message": { "type": "string", "description": "Added 2026-12-24: the exchange's own code and words of this place, refused under a code goodcryptoX does not know. They prove nothing about the order, which is proven as any unknown; shown behind its row's sentence if it goes to repair. Absent: the exchange said nothing, and every journal before it." },
         "at": { "$ref": "#/$defs/time" }
       }
     },
@@ -389,6 +443,8 @@
       "description": "The venue accepted this imported order's cancel. Later retries and restart confirm its outcome by venue order id.",
       "properties": {
         "type": { "const": "cancel-acknowledged" },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "oid": { "$ref": "#/$defs/id" },
@@ -402,6 +458,8 @@
       "description": "A positive exchange witness for a Hyperliquid order an older build rejected on a busy answer. The venue order id survives restart, including when a trade is the only witness.",
       "properties": {
         "type": { "const": "busy-found" },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "oid": { "$ref": "#/$defs/id" },
@@ -415,9 +473,11 @@
       "allOf": [
         { "if": { "properties": { "settlement": {} }, "required": ["settlement"] }, "then": { "properties": { "found": { "const": true }, "healthy": { "const": true } } } }
       ],
-      "description": "One resolution read by cloid (0003 §2.8) for an unknown attempt, or, after a restart, for a recorded one without an outcome (no unknown event needed): found on the venue, or not; healthy false for a read that failed.",
+      "description": "One resolution read by cloid for an unknown attempt, or, after a restart, for a recorded one without an outcome (no unknown event needed): found on the venue, or not; healthy false for a read that failed.",
       "properties": {
         "type": { "const": "lookup" },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "absenceRetry": { "const": true, "description": "3.3.1 additive opt-in for managed averaging absence retries and restart proof capability. Absent: historical first-proof averaging close and lookup proof flag." },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
@@ -440,7 +500,7 @@
           ]
         },
         "healthy": { "type": "boolean" },
-        "proofRead": { "const": true, "description": "Order 167 (c) (added 2026-12-16): a read of the send path's proof round. While these answer healthy, an entry's bound looks again 35 s later instead of repair, at most until five minutes from when it was due. Absent (every journal before it): repair at two minutes." },
+        "proofRead": { "const": true, "description": "Added 2026-12-16: a read of the send path's proof round. While these answer healthy, an entry's bound looks again 35 s later instead of repair, at most until five minutes from when it was due. Absent (every journal before it): repair at two minutes." },
         "oid": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Positive matching-engine identity evidence before status or final size is known. This records identity alone." },
         "executed": { "$ref": "#/$defs/decimal", "description": "Cumulative execution observed on an identified attempt. Its trades are booked separately." },
         "settlement": {
@@ -478,25 +538,32 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "orderId", "attempt", "evidence", "at"],
-      "description": "The venue's proof that this send never reached it (0013 Amendment 1 d2, d3), journaled once: the only way an unknown send ends 'never placed'. Whenever it comes, the order still wanted is sent again as a new attempt under a new cloid (at most three times, then repair); a send not flagged for a proof, or one while another send of the order lives, waits in repair (never-placed) for Re-place (0013 Amendment 3 d4).",
+      "description": "The venue's proof that this send never reached it, journaled once: the only way an unknown send ends 'never placed'. Whenever it comes, the order still wanted is sent again as a new attempt under a new cloid (at most three times, then repair); a send not flagged for a proof, or one while another send of the order lives, waits in repair (never-placed) for Re-place.",
       "properties": {
         "dcaAveragingReference": { "$ref": "#/$defs/dcaAveragingReference" },
         "type": { "const": "not-placed" },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "dcaSequence": { "const": true, "description": "Supervisor-confirmed DCA one-at-a-time averaging stop-limit whose limit fits the current venue band. With absenceRetry, its fired passive limit may resend after a sequencing-trigger bounce. Absent on older rows: preserve trigger rearm." },
+        "trailOurs": { "const": true, "description": "Added 2026-12-24, optional: a trailing stop that had started and never reached the exchange is held by goodcryptoX from here, with its best price. Absent: every row of an earlier build, which sent it to the exchange again." },
         "keeps": { "const": true, "description": "Added 2026-12-22, optional: as on a refusal: a bot's level whose new size was not taken, put back as it was, keeps its order. Absent: every row of an earlier build, which folds as it ran." },
         "absenceRetry": { "const": true, "description": "3.3.1 additive opt-in for managed averaging absence retries and restart proof capability. Absent: historical first-proof averaging close and lookup proof flag." },
         "refusedRestore": { "const": true, "description": "A verified absence of a managed swap whose saved terms were refused. Settles the attempt without authorizing another send." },
-        "keepOne": { "const": true, "description": "Added 2026-12-14 (0013 amendment 10): proven by amendment 10's rule, so a send of it that turns up beside another live send of its order keeps exactly one of them, with no repair (point 4). Absent (every proof before it): the one that turned up is kept, every other send cancelled, repair proof-failed, as before." },
+        "keepOne": { "const": true, "description": "Added 2026-12-14: true when a send that turns up after this proof, beside another live send of its order, is settled by keeping exactly one of them, with no repair. Absent (every proof before it): the one that turned up is kept, every other send cancelled, repair proof-failed, as before." },
+        "pastSells": { "const": true, "description": "Optional: the end of a stop on the exchange that protects something. goodcryptoX takes it over, and with its price already past it sells at once. Absent (every row of an earlier build): it waits in repair for the person." },
+        "setStays": { "const": true, "description": "Added 2026-12-25, optional: the end of a take profit or stop loss of a position's own TP/SL, or of an order's when the exchange canceled it in a liquidation. A liquidation of part of the position leaves the rest protected, and after a refused change an adopted stop goes back to the price Follow TPs had moved it to. Absent (every row of an earlier build): the TP/SL ended with the liquidation, and the stop went back to its plan's price." },
+        "takesOver": { "const": true, "description": "Added 2026-12-24, optional: the exchange had answered this stop with a refusal goodcryptoX has not classed, and its own lists show it nowhere since. It is not sent again: goodcryptoX watches its price. Since 2026-12-25 also a stop moved there from goodcryptoX whose send got no answer. Absent (every row of an earlier build, and any other send that got no answer): it is sent again, up to three times." },
+        "takesBack": { "const": true, "description": "Added 2026-12-25, optional: as the refusal's `takesBack`." },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
-        "measured": { "type": "boolean", "description": "The proof's wait comes from a recorded measurement of the venue (pin U1). Kept for the audit; it decides nothing (ruling 179 (b), MH 2026-10-05)." },
-        "retry": { "const": true, "description": "Added 2026-12-01 (row 908): the venue sends the order again on another route (a route that failed its test run or on chain, excluded). A planned state: it opens no case; the reducer never reads it. Absent: a proof that the send never arrived." },
-        "retryReason": { "enum": ["amm-exclusion-retry", "transaction-shape-retry", "pre-send-backoff", "route-fallback", "requote-resend", "requote", "read-retry", "unknown-retry", "unknown-fallback"], "description": "unknown-retry and unknown-fallback added 2026-12-11 (MH): an on-chain failure no table recognises goes again the same way, then once on the backup route. Additive; an older build ends such an order." },
+        "measured": { "type": "boolean", "description": "The proof's wait comes from a recorded measurement of the venue. Kept for the audit; it decides nothing." },
+        "retry": { "const": true, "description": "Added 2026-12-01: the venue sends the order again on another route (a route that failed its test run or on chain, excluded). A planned state: it opens no case; the reducer never reads it. Absent: a proof that the send never arrived." },
+        "retryReason": { "enum": ["amm-exclusion-retry", "transaction-shape-retry", "pre-send-backoff", "route-fallback", "requote-resend", "requote", "read-retry", "unknown-retry", "unknown-fallback"], "description": "unknown-retry and unknown-fallback added 2026-12-11: an on-chain failure no table recognises goes again the same way, then once on the backup route. Additive; an older build ends such an order." },
         "landing": {
           "type": "object",
           "additionalProperties": false,
-          "properties": { "busy": { "const": true, "description": "Nothing is left to try: an attempt signed at the person's Maximum priority fee missed, and so did the attempt handed to the venue's other route after it (or there was none to hand it to). The one cause of the busy alert." } },
-          "description": "Added 2026-12-06 (solana-landing-1205): the venue sends a missed send again on its own priority ladder, past the three re-sends, with a growing wait. Absent (every row before it, every other venue): repair resend-limit after three re-sends, as before."
+          "properties": { "busy": { "const": true, "description": "Nothing is left to try: an attempt signed at the person's Maximum priority fee missed, and so did the attempt handed to the venue's other route after it (or there was none to hand it to). The one cause of the busy alert." }, "jito": { "const": true, "description": "Added 2026-12-23: the send went through Jito, which did not take it. It goes again through Jito only, with the same tip setting." } },
+          "description": "Added 2026-12-06: the venue sends a missed send again on its own priority ladder, past the three re-sends, with a growing wait. Absent (every row before it, every other venue): repair resend-limit after three re-sends, as before."
         },
         "tick": {
           "type": "object",
@@ -523,13 +590,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "orderId", "attempt", "origSz", "sz", "at"],
-      "description": "An imported send's figure as the venue reports it (an order update, an open-orders row, a lookup by its order id; 0004 amendment 3 d5): its size when placed and what is left. The send's filled amount becomes the larger of what it counted and origSz − sz; its fills are never the engine's (they stay on the outside path). How it ended comes as the other events (cancelled). Added 2026-10-18; an older build skips the row.",
+      "description": "An imported send's figure as the venue reports it (an order update, an open-orders row, a lookup by its order id): its size when placed and what is left. The send's filled amount becomes the larger of what it counted and origSz − sz; its fills are never the engine's (they stay on the outside path). How it ended comes as the other events (cancelled). Added 2026-10-18; an older build skips the row.",
       "properties": {
         "type": { "const": "reported" },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "origSz": { "$ref": "#/$defs/decimal" },
         "sz": { "$ref": "#/$defs/decimal" },
+        "extraCloses": { "type": "string", "description": "The old and the new stop of an opening order both filled: what is over the order's size is closed at market. The market's size step." },
         "at": { "$ref": "#/$defs/time" }
       }
     },
@@ -537,9 +607,13 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "orderId", "attempt", "executed", "at"],
-      "description": "The venue says this send is over and filled (0004 amendment 4 d2): Hyperliquid's filled reply, row or found order, Binance's FILLED, Bybit's Filled. executed is its figure, the size the send's fills must reach (origSz − sz when 0 ≤ sz < origSz, else origSz; a reply's totalSz when 0 < totalSz ≤ the size signed, else that size; an imported order's origSz − sz); never a fill. The order holds until its fills reach it, then closes; fills that never come go to repair (fills-missing) 180 s after the word. Added 2026-11-20; an older build does not read it (ruling 164).",
+      "description": "The venue says this send is over and filled: Hyperliquid's filled reply, row or found order, Binance's FILLED, Bybit's Filled. executed is its figure, the size the send's fills must reach (origSz − sz when 0 ≤ sz < origSz, else origSz; a reply's totalSz when 0 < totalSz ≤ the size signed, else that size; an imported order's origSz − sz); never a fill. The order holds until its fills reach it, then closes; fills that never come go to repair (fills-missing) 180 s after the word. Added 2026-11-20; an older build does not read it.",
       "properties": {
         "type": { "const": "filled-end" },
+        "time": { "$ref": "#/$defs/time", "description": "Added 2026-12-26: the exchange's own time of the end, where its word is ahead of its trades (executed is more than is booked). Older events omit it; an older build skips it and loses nothing." },
+        "oid": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Added 2026-12-26: the exchange's order id, on the end of a send that no acceptance named (a market order answered filled at once). Older events omit it." },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "zeroReceipt": { "type": "object", "additionalProperties": false, "required": ["fillId", "spentQuote"],
           "properties": { "fillId": { "type": "string" }, "spentQuote": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" } } },
         "dcaAveragingReference": { "$ref": "#/$defs/dcaAveragingReference" },
@@ -553,13 +627,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "orderId", "attempt", "at"],
-      "description": "A send that ended as gone (the exchange said, over at least three rounds and a minute, that it had no such order) turned up: a read, a stream message or a list named it open (executed: what that row says it executed), or a fill of it arrived (byFill). The order reducer keeps it when nothing happened to its order since that end, and cancels it otherwise (decision 0003 amendment 5 d5). Journaled by the runtime only. Added 2026-12-01 (row 861); an older build skips the row.",
+      "description": "A send that ended as gone (the exchange said, over at least three rounds and a minute, that it had no such order) turned up: a read, a stream message or a list named it open (executed: what that row says it executed), or a fill of it arrived (byFill). The order reducer keeps it when nothing happened to its order since that end, and cancels it otherwise. Journaled by the runtime only. Added 2026-12-01; an older build skips the row.",
       "properties": {
         "type": { "const": "reopened" },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "executed": { "$ref": "#/$defs/decimal" },
         "byFill": { "const": true },
+        "unlisted": { "const": true, "description": "Added 2026-12-24: an exit that an edit took out of its bracket. It protects nothing, so it is cancelled and never kept. Absent: in its bracket, or no exit; and on every older row." },
         "at": { "$ref": "#/$defs/time" }
       }
     },
@@ -567,13 +644,16 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "orderId", "attempt", "at"],
-      "description": "An accepted market send whose fills the runtime read for 3 s after its reply, then 5 s and 15 s after that, without finding them all (ORDER-ENDS O1). The order waits for them until 180 s after the send, then goes to repair (fills-missing); a fill that comes meanwhile ends it as before. Journaled only on that failure path. Added 2026-11-08; an older build skips the row.",
+      "description": "An accepted market send whose fills the runtime read for 3 s after its reply, then 5 s and 15 s after that, without finding them all. The order waits for them until 180 s after the send, then goes to repair (fills-missing); a fill that comes meanwhile ends it as before. Journaled only on that failure path. Added 2026-11-08; an older build skips the row.",
       "properties": {
         "type": { "const": "fills-due" },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "executed": { "$ref": "#/$defs/decimal" },
-        "recoveryAt": { "$ref": "#/$defs/time", "description": "Durable first order SendEntry.at. Added B1 round 2; older rows retain their existing recovery window. Never reset by status, retry or restart." },
+        "recoveryAt": { "$ref": "#/$defs/time", "description": "Durable first order SendEntry.at. Older rows retain their existing recovery window. Never reset by status, retry or restart." },
+        "shrunk": { "const": true, "description": "Added 2026-12-24: the last of those reads was whole and shows no more of a figure that was inferred: the exchange cut the send, that part was never sold. Absent on every older row." },
         "at": { "$ref": "#/$defs/time" }
       }
     },
@@ -595,6 +675,8 @@
         "type": {
           "const": "fill.corrected"
         },
+        "soldOnly": { "$ref": "#/$defs/soldOnly" },
+        "oneGoes": { "$ref": "#/$defs/oneGoes" },
         "orderId": {
           "$ref": "#/$defs/id"
         },

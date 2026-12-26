@@ -879,7 +879,7 @@
           "type": "boolean"
         }
       },
-      "description": "A save (key, with anyway after a limited or unanswered check) or a removal (remove true with an empty key and no anyway), one a request (the second judge's finding 7).",
+      "description": "A save (key, with anyway after a limited or unanswered check) or a removal (remove true with an empty key and no anyway), one a request.",
       "if": {
         "required": [
           "remove"
@@ -917,7 +917,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["plan", "renewalDay"],
-      "description": "Additive (lane b7-provider-plans): a provider's plan, as its pricing page names it, and the day of the month it renews. Titan: sandbox, build, scale, growth. Jupiter: free, developer, launch, pro. Birdeye: standard, lite, starter, starter-plus, premium, business, b-15, b-30, b-50. Solana Tracker: free, advanced, pro, premium, business, enterprise. Alchemy: free, payg. A saved key starts on the first, renewing on the day it was saved",
+      "description": "Additive: a provider's plan, as its pricing page names it, and the day of the month it renews. Titan: sandbox, build, scale, growth. Jupiter: free, developer, launch, pro. Birdeye: standard, lite, starter, starter-plus, premium, business, b-15, b-30, b-50. Solana Tracker: free, advanced, pro, premium, business, enterprise. Alchemy: free, payg. A saved key starts on the first, renewing on the day it was saved",
       "properties": {
         "plan": { "type": "string", "pattern": "^[a-z0-9-]{1,24}$" },
         "renewalDay": { "type": "integer", "minimum": 1, "maximum": 31 },
@@ -925,7 +925,7 @@
       }
     },
     "planChange": {
-      "description": "A provider's plan, one of its own, and the day of the month it renews (the plan table of src/shared/provider-plans.ts, pinned against this list)",
+      "description": "A provider's plan, one of its own, and the day of the month it renews",
       "oneOf": [
         { "type": "object", "additionalProperties": false, "required": ["provider", "plan", "renewalDay"], "properties": { "provider": { "const": "titan" }, "plan": { "enum": ["sandbox", "build", "scale", "growth"] }, "renewalDay": { "type": "integer", "minimum": 1, "maximum": 31 } } },
         { "type": "object", "additionalProperties": false, "required": ["provider", "plan", "renewalDay"], "properties": { "provider": { "const": "jupiter" }, "plan": { "enum": ["free", "developer", "launch", "pro"] }, "renewalDay": { "type": "integer", "minimum": 1, "maximum": 31 } } },
@@ -1009,7 +1009,7 @@
               ]
             }
           },
-          "description": "Additive (0042 amendment 9 d3): state is the Helius key's node state (working, limit, key, silent or checking), absent from an older runtime and before the node list is written. Never the key"
+          "description": "Additive: state is the Helius key's node state (working, limit, key, silent or checking), absent from an older runtime and before the node list is written. Never the key"
         },
         "jupiter": {
           "type": "object",
@@ -1098,13 +1098,13 @@
         "alchemy": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Additive (lane b7-provider-plans): present while an Alchemy node is in the list; plan is the Alchemy account's, one for all its nodes",
+          "description": "Additive: present while an Alchemy node is in the list; plan is the Alchemy account's, one for all its nodes",
           "properties": { "plan": { "$ref": "#/$defs/planChoice" } }
         },
         "coingecko": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Additive (0042 amendment 8 §16): the CoinGecko key that GeckoTerminal's charts and pool reads take. plan: demo (the free key) or paid, as its check found it; null when saved without a check. refused: CoinGecko refused the saved key (invalid) or said its allowance is used up (limited) since the app started; the charts read keyless meanwhile and the key is tried again after an hour. Never the key",
+          "description": "Additive: the CoinGecko key that GeckoTerminal's charts and pool reads take. plan: demo (the free key) or paid, as its check found it; null when saved without a check. refused: CoinGecko refused the saved key (invalid) or said its allowance is used up (limited) since the app started; the charts read keyless meanwhile and the key is tried again after an hour. Never the key",
           "required": [
             "saved",
             "checked",
@@ -1142,7 +1142,7 @@
         "birdeye": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Additive (0042 amendment 12 d15): the Birdeye key the chart's older history takes, past GeckoTerminal's six months. state, absent until the key has answered since the app started: working (it served candles), limit (its allowance is used up: set aside an hour, the chart ends where the last answer ended), key (Birdeye refused the key), plan (saved anyway after its check said its plan has no charts). Never the key",
+          "description": "Additive: the Birdeye key the chart's older history takes, past GeckoTerminal's six months. state, absent until the key has answered since the app started: working (it served candles), limit (its allowance is used up: set aside an hour, the chart ends where the last answer ended), key (Birdeye refused the key), plan (saved anyway after its check said its plan has no charts). Never the key",
           "required": [
             "saved",
             "checked"
@@ -1168,7 +1168,7 @@
         "solanatracker": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Additive (0042 amendment 12 d15): the Solana Tracker key the chart's older history takes, after the services before it in the card's order. state as birdeye's. Never the key",
+          "description": "Additive: the Solana Tracker key the chart's older history takes, after the services before it in the card's order. state as birdeye's. Never the key",
           "required": [
             "saved",
             "checked"
@@ -1194,7 +1194,7 @@
         "codex": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Additive (0042 amendment 12 d15): the Codex key the chart's older history takes, after the services before it in the card's order. state as birdeye's. Never the key",
+          "description": "Additive: the Codex key the chart's older history takes, after the services before it in the card's order. state as birdeye's. Never the key",
           "required": [
             "saved",
             "checked"
@@ -1219,7 +1219,7 @@
         "mobula": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Additive (0042 amendment 12 d15): the Mobula key the chart's older history takes, after the services before it in the card's order. state as birdeye's. Never the key",
+          "description": "Additive: the Mobula key the chart's older history takes, after the services before it in the card's order. state as birdeye's. Never the key",
           "required": [
             "saved",
             "checked"
@@ -1245,7 +1245,7 @@
           "anyOf": [
             { "$ref": "account-limit.schema.json" },
             {
-              "description": "Additive (0042 amendment 12 d12): while a saved history key is used up, the first history service in the card's order with no key saved (the one to add next); null otherwise",
+              "description": "Additive: while a saved history key is used up, the first history service in the card's order with no key saved (the one to add next); null otherwise",
               "enum": [
                 "birdeye",
                 "solanatracker",
@@ -1261,7 +1261,7 @@
           "description": "Current late price work attributable to the only eligible Helius account's effective credit budget or rate limit. Visible only with access to all accounts and markets."
         },
         "toAdd": {
-          "description": "0075 d9: up to three choices from the original five providers for older panels. Current panels choose the next history provider from the individual provider rows.",
+          "description": "Up to three choices from the original five providers for older panels. Current panels choose the next history provider from the individual provider rows.",
           "type": "array",
           "maxItems": 3,
           "uniqueItems": true,
@@ -1276,7 +1276,7 @@
           }
         },
         "suggest": {
-          "description": "Additive (0075 d8, d9), absent from an older runtime: the key a real wait asks for (an order, a bot's price, a trading wallet's read or a chart's first frame held on the provider's own limit, or on its documented free limit while no key of it is saved), with what it waited on and when that was last seen; it stands until that key is saved or 24 hours after lastSeen; null otherwise",
+          "description": "Additive, absent from an older runtime: the key a real wait asks for (an order, a bot's price, a trading wallet's read or a chart's first frame held on the provider's own limit, or on its documented free limit while no key of it is saved), with what it waited on and when that was last seen; it stands until that key is saved or 24 hours after lastSeen; null otherwise",
           "oneOf": [
             {
               "type": "object",

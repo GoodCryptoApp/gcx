@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/portfolio-history.schema.json",
   "title": "Portfolio history",
-  "description": "GET /api/v1/portfolio/history and GET /api/v1/portfolio/history/point (decision 0066 §7, amendment 1): the value of the portfolio, of one account (`sourceId`), of one coin on it (`sourceId` and `token`) or of one coin across the accounts (`coin`) over time, recorded on this computer every five minutes while an account is connected, from the day the app was updated to the version that records it. `usd` is the stored fact; `value` is in today's base currency at the point's own rate, so it can change between reads (a rate arriving, an account switched in or out). Coin IDs identify the listing at its stored row's timestamp. Money is a decimal string. Additions to /api/v1.",
+  "description": "GET /api/v1/portfolio/history and GET /api/v1/portfolio/history/point: the value of the portfolio, of one account (`sourceId`), of one coin on it (`sourceId` and `token`) or of one coin across the accounts (`coin`) over time, recorded on this computer every five minutes while an account is connected, from the day the app was updated to the version that records it. `usd` is the stored fact; `value` is in today's base currency at the point's own rate, so it can change between reads (a rate arriving, an account switched in or out). Coin IDs identify the listing at its stored row's timestamp. Money is a decimal string. Additions to /api/v1.",
   "$defs": {
     "money": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$" },
     "moneyOrNull": { "oneOf": [{ "$ref": "#/$defs/money" }, { "type": "null" }] },
@@ -60,7 +60,7 @@
         "profit": { "$ref": "#/$defs/moneyOrNull", "description": "Profit in the base currency over the selected span. Accounts counted by balance change include deposits and withdrawals. Null when the span cannot be measured." },
         "profitPercent": { "$ref": "#/$defs/moneyOrNull", "description": "Profit as a percent of your own money, weighted by the time it was in the account. Money out counts as profit first. An emptied level keeps the percentage at its last withdrawal until funds come in. Null when profit is null or there is no positive base for the percentage." },
         "balanceOnly": { "type": "integer", "minimum": 0, "description": "The number of accounts whose PnL includes deposits and withdrawals because it uses their balance change." },
-        "flowsKnown": { "const": false, "description": "Present and false when every counted account's PnL uses its balance change: flows then measures none of their deposits and withdrawals. Absent otherwise (the default, and from older runtimes)." },
+        "flowsKnown": { "const": false, "description": "Present and false when every counted account's PnL uses its balance change: flows then measures none of their deposits and withdrawals. Also present and false when the window holds a stretch of an account whose income goodcryptoX could not tell from money moved: what that stretch changed is then part of flows, and nobody deposited or withdrew it. Absent otherwise (the default, and from older runtimes)." },
         "flows": { "$ref": "#/$defs/moneyOrNull", "description": "Money in less money out in the base currency. Transfers between counted accounts cancel when both ends have the same value. Null when unmeasured." },
         "closed": { "$ref": "#/$defs/moneyOrNull", "description": "Closed trades and funding in the base currency. Null unless every counted account has a complete closed record for the span." },
         "rest": { "$ref": "#/$defs/moneyOrNull", "description": "Profit less closed trades and funding in the base currency. Null when closed is null." }
@@ -104,11 +104,11 @@
                   "additionalProperties": false,
                   "required": ["coin", "venue", "value"],
                   "properties": {
-                    "id": { "type": "string", "description": "0068 (additive): the coin's assetId, as the portfolio read serves it; absent from older runtimes and for a coin the runtime has not named." },
-                    "name": { "type": "string", "description": "0068 (additive): the coin's one name, as By coin shows it (its ticker; \"{ticker} · {Exchange}\" when two different coins share it); absent as id is." },
-                    "unverified": { "type": "string", "description": "0068 (additive): the ticker an on-chain token its chain does not verify wears; `name` then ends \"· unverified\" in English, and a page says that word in its own language. Absent otherwise." },
-                    "kind": { "enum": ["stock", "ETF", "pre-IPO company", "index", "yield", "currency pair", "commodity"], "description": "0068 amendment 1 d4.4 (additive): what a company's or a fund's tokens follow; absent for a crypto coin." },
-                    "clash": { "type": "string", "description": "0068 amendment 1 d4.2 (additive): the ticker a stock's or a fund's coin wears beside a crypto coin that keeps it; `name` then reads \"{ticker} · stock\" or \"{ticker} · ETF\" in English, and a page says the word in its own language. Absent otherwise." },
+                    "id": { "type": "string", "description": "The coin's assetId, as the portfolio read serves it; absent from older runtimes and for a coin the runtime has not named." },
+                    "name": { "type": "string", "description": "The coin's one name, as By coin shows it (its ticker; \"{ticker} · {Exchange}\" when two different coins share it); absent as id is." },
+                    "unverified": { "type": "string", "description": "The ticker an on-chain token its chain does not verify wears; `name` then ends \"· unverified\" in English, and a page says that word in its own language. Absent otherwise." },
+                    "kind": { "enum": ["stock", "ETF", "pre-IPO company", "index", "yield", "currency pair", "commodity"], "description": "What a company's or a fund's tokens follow; absent for a crypto coin." },
+                    "clash": { "type": "string", "description": "The ticker a stock's or a fund's coin wears beside a crypto coin that keeps it; `name` then reads \"{ticker} · stock\" or \"{ticker} · ETF\" in English, and a page says the word in its own language. Absent otherwise." },
                     "coin": { "type": "string", "description": "The coin's code on its exchange (of its largest holdingwhere it is held on several)." },
                     "venue": { "type": "string", "description": "That holding's exchange." },
                     "value": { "$ref": "#/$defs/money", "description": "Its value in `currency` at the point's rate." }
@@ -116,8 +116,8 @@
                 }
               },
               "more": { "type": "integer", "minimum": 0, "description": "How many other coins were held then: the rest above one dollar, and those under one dollar or with no price. Added 2026-11-17. On a coin's chart across accounts (`coin`): how many other accounts held it." },
-              "amount": { "$ref": "#/$defs/money", "description": "A coin's chart only (`token` or `coin`): how many of the coin were held then, summed over the accounts and codes; absent where `dust` is true. Added 2026-11-18 (0066 amendment 1)." },
-              "mixed": { "const": true, "description": "Present only when these holdings are not one-for-one: among those worth at least one dollar, the highest price of one unit of the coin (each code's price over its units per coin) is more than twice the lowest. `amount` is then their plain sum and is not a count of the coin; the values are right. Added 2026-11-24 (0068 amendment 1 d4.1)." },
+              "amount": { "$ref": "#/$defs/money", "description": "A coin's chart only (`token` or `coin`): how many of the coin were held then, summed over the accounts and codes; absent where `dust` is true. Added 2026-11-18." },
+              "mixed": { "const": true, "description": "Present only when these holdings are not one-for-one: among those worth at least one dollar, the highest price of one unit of the coin (each code's price over its units per coin) is more than twice the lowest. `amount` is then their plain sum and is not a count of the coin; the values are right. Added 2026-11-24." },
               "dust": { "const": true, "description": "A coin's chart only: the account was read then and the coin was under one dollar, had no price or was not held; `usd` is 0. Added 2026-11-18." },
               "accounts": {
                 "type": "array",
@@ -130,7 +130,7 @@
                   "properties": {
                     "sourceId": { "type": "string" },
                     "amount": { "$ref": "#/$defs/money", "description": "How many of the coin that account held, in its own codes." },
-                    "mixed": { "const": true, "description": "As on the point, for that account's own holdings. Added 2026-11-24 (0068 amendment 1 d4.1)." },
+                    "mixed": { "const": true, "description": "As on the point, for that account's own holdings. Added 2026-11-24." },
                     "usd": { "$ref": "#/$defs/money" },
                     "value": { "$ref": "#/$defs/money", "description": "`usd` in `currency` at the point's rate." }
                   }
@@ -165,15 +165,15 @@
             "additionalProperties": false,
             "required": ["coin", "venue", "amount", "usd", "value"],
             "properties": {
-              "id": { "type": "string", "description": "0068 (additive): the coin's assetId, as the portfolio read serves it; absent from older runtimes and for a coin the runtime has not named." },
-              "name": { "type": "string", "description": "0068 (additive): the coin's one name, as By coin shows it (its ticker; \"{ticker} · {Exchange}\" when two different coins share it); absent as id is." },
-              "unverified": { "type": "string", "description": "0068 (additive): the ticker an on-chain token its chain does not verify wears; `name` then ends \"· unverified\" in English, and a page says that word in its own language. Absent otherwise." },
-              "kind": { "enum": ["stock", "ETF", "pre-IPO company", "index", "yield", "currency pair", "commodity"], "description": "0068 amendment 1 d4.4 (additive): what a company's or a fund's tokens follow; absent for a crypto coin." },
-              "clash": { "type": "string", "description": "0068 amendment 1 d4.2 (additive): the ticker a stock's or a fund's coin wears beside a crypto coin that keeps it; `name` then reads \"{ticker} · stock\" or \"{ticker} · ETF\" in English, and a page says the word in its own language. Absent otherwise." },
+              "id": { "type": "string", "description": "The coin's assetId, as the portfolio read serves it; absent from older runtimes and for a coin the runtime has not named." },
+              "name": { "type": "string", "description": "The coin's one name, as By coin shows it (its ticker; \"{ticker} · {Exchange}\" when two different coins share it); absent as id is." },
+              "unverified": { "type": "string", "description": "The ticker an on-chain token its chain does not verify wears; `name` then ends \"· unverified\" in English, and a page says that word in its own language. Absent otherwise." },
+              "kind": { "enum": ["stock", "ETF", "pre-IPO company", "index", "yield", "currency pair", "commodity"], "description": "What a company's or a fund's tokens follow; absent for a crypto coin." },
+              "clash": { "type": "string", "description": "The ticker a stock's or a fund's coin wears beside a crypto coin that keeps it; `name` then reads \"{ticker} · stock\" or \"{ticker} · ETF\" in English, and a page says the word in its own language. Absent otherwise." },
               "coin": { "type": "string", "description": "The coin as the account's exchange names it (of its largest holding where it is held on several)." },
               "venue": { "type": "string", "description": "That holding's exchange. Added 2026-11-17." },
               "amount": { "$ref": "#/$defs/money" },
-              "mixed": { "const": true, "description": "Present only when these holdings are not one-for-one: among those worth at least one dollar, the highest price of one unit of the coin (each code's price over its units per coin) is more than twice the lowest. `amount` is then their plain sum and is not a count of the coin; the values are right. Added 2026-11-24 (0068 amendment 1 d4.1)." },
+              "mixed": { "const": true, "description": "Present only when these holdings are not one-for-one: among those worth at least one dollar, the highest price of one unit of the coin (each code's price over its units per coin) is more than twice the lowest. `amount` is then their plain sum and is not a count of the coin; the values are right. Added 2026-11-24." },
               "usd": { "oneOf": [{ "$ref": "#/$defs/money" }, { "type": "null" }], "description": "Its value in USD then; null for a coin with no price." },
               "value": { "oneOf": [{ "$ref": "#/$defs/money" }, { "type": "null" }] }
             }

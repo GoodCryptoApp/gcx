@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/mids-frame.schema.json",
   "title": "Mids frame",
-  "description": "Mid prices of one venue dex, from Hyperliquid's `allMids` stream (the liveness canary of decision 0006 §2.2). The venue stamps no time on it: its age is our receipt time. Mirrors src/domain/marketdata/frames.ts (MidsFrame).",
+  "description": "Mid prices of one venue dex, from Hyperliquid's `allMids` stream (which also tells that the exchange answers). The venue stamps no time on it: its age is our receipt time.",
   "type": "object",
   "additionalProperties": false,
   "required": ["venue", "dex", "mids"],

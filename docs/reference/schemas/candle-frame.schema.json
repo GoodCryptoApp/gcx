@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/candle-frame.schema.json",
   "title": "Candle frame",
-  "description": "One bar as the venue serves it on its `candle` stream: the forming bar is re-sent as trades arrive; sealing is the runtime's (0006 §2.4). Mirrors src/domain/marketdata/frames.ts (CandleFrame).",
+  "description": "One bar as the venue serves it on its `candle` stream: the forming bar is re-sent as trades arrive; sealing is the runtime's.",
   "type": "object",
   "additionalProperties": false,
   "required": ["venue", "instrument", "interval", "t", "T", "o", "h", "l", "c", "v", "n"],

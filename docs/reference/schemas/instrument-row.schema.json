@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/instrument-row.schema.json",
   "title": "Instrument row",
-  "description": "One instrument as GET /api/v1/instruments?venue serves it: the domain Instrument record (its trading rules) as strings, plus display fields and the 24-hour stats. The whole response is $defs/list, with a version so the panel does not refetch on every open. Mirrors src/panel/model/instruments.ts (InstrumentRow, InstrumentList). See decision 0007 part 3 decision 9.",
+  "description": "One instrument as GET /api/v1/instruments?venue serves it: the domain Instrument record (its trading rules) as strings, plus display fields and the 24-hour stats. The whole response is $defs/list, with a version so the panel does not refetch on every open.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "kind", "venue", "pair", "base", "quote", "baseId", "quoteId", "szDecimals", "minNotional", "maxLeverage", "marginModes", "isDelisted", "priceRule", "rungs", "volume24h", "change24h"],
@@ -10,13 +10,16 @@
     "iconKey": { "type": ["string", "null"], "description": "Catalogue-prepared shared icon key; null uses letters. Visual only, never asset identity." },
     "baseArtwork": { "$ref": "#/$defs/artwork", "description": "Resolved local artwork for the base coin. Absent on older rows." },
     "quoteArtwork": { "$ref": "#/$defs/artwork", "description": "Resolved local artwork for the quote coin. Absent on older rows." },
-    "coinName": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Added 2026-11-18 (0068 d8, amended): the base coin's name, the line the panel's selector shows under the ticker and its search finds: our reviewed line for the coin, the stock's or fund's own name, or the name CoinGecko's public list gives the ticker on an exchange that chooses what it lists. Absent: no name is known. For showing and finding a market only, never an identity: compare ids, never names." },
+    "coinName": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Added 2026-11-18: the base coin's name, the line the panel's selector shows under the ticker and its search finds: our reviewed line for the coin, the stock's or fund's own name, or the name CoinGecko's public list gives the ticker on an exchange that chooses what it lists. Absent: no name is known. For showing and finding a market only, never an identity: compare ids, never names." },
     "underlying": { "type": "string", "description": "Underlying ticker stated by the venue catalogue." },
-    "nativeStops": { "type": "null", "description": "Added 2026-11-23 (0004 amendment 5, finding 9 of the whole-branch verdict): on an account's list, the exchange holds no stop of ours on this market for that account (Binance Portfolio Margin's COIN-M, an account whose mode is not read yet), whatever the list's caps say for the kind. Absent: the caps of the kind." },
+    "nativeStops": { "type": "null", "description": "Added 2026-11-23: on an account's list, the exchange holds no stop of ours on this market for that account (Binance Portfolio Margin's COIN-M, an account whose mode is not read yet), whatever the list's caps say for the kind. Absent: the caps of the kind." },
     "hedgeSupported": { "type": "boolean", "description": "Account/market support for the Position mode cog. Absent retains the existing contract control; false hides it." },
     "underlyingSchedule": { "type": "object", "required": ["updateTime", "stale", "sessions"], "additionalProperties": false, "properties": { "updateTime": {"type":"integer"}, "stale":{"type":"boolean"}, "sessions":{"type":"array", "items":{"type":"object", "additionalProperties":false, "required":["startTime","endTime","type"], "properties":{"startTime":{"type":"integer"},"endTime":{"type":"integer"},"type":{"type":"string"}}}} } },
-    "dailyStats": { "const": false, "description": "false: the venue states no 24h volume or change for this market at all; absent: it does, and a figure that has not arrived yet counts as zero." },
-    "selectorKind": { "enum": ["tradfi", "stocks"], "description": "Effective selector kind is selectorKind ?? kind; absent retains the execution classification. tradfi covers classified stock, ETF, commodity and currency contracts, Bybit stock tokens, Binance Spot tokenised stocks marked by Binance, and Hyperliquid perps linked by their full venue code in the release table (including indices, yields and pre-IPO companies). stocks denotes shares. Old requests exclude Stocks unless selectorKinds opts in." },
+    "dailyStats": { "const": false, "description": "false: the venue states no 24h volume or change for this market at all; absent: it does, and a figure nobody has read is null, never zero." },
+    "selectorKind": { "enum": ["tradfi", "stocks"], "description": "Effective selector kind is selectorKind ?? kind; absent retains the execution classification. tradfi covers classified stock, ETF, commodity and currency contracts, tokenised stocks on spot (Kraken's under stocks), and Hyperliquid perps linked by their full venue code in the release table (including indices, yields and pre-IPO companies). stocks denotes shares. Old requests exclude Stocks unless selectorKinds opts in." },
+    "venueCodes": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Added 2026-12-21: the exchange's own names for the market that its id does not carry (Kraken's REST names XXRPXETH and XRPETH, a futures symbol's XBTUSD). The search finds the market typed by any of them from its start; never shown. Absent: its id is its only name." },
+    "selectorTab": { "const": "spot", "description": "\"spot\": the list shows it under Spot though it trades with leverage (Kraken's margin pairs); absent: its tab is its execution kind's." },
+    "minSize": { "$ref": "#/$defs/decimal", "description": "Smallest order quantity in the same unit as sizeStep, independent of the lot increment and minimum quote value." },
     "sizeStep": { "$ref": "#/$defs/decimal", "not": { "type": "string", "pattern": "^0+(\\.0+)?$" }, "description": "Exact lot step, including non-power-of-ten share lots. Absent: 10^-szDecimals." },
     "fractionable": { "type": "boolean", "description": "Venue fractional-share support; absent unknown." },
     "fractionableEh": { "type": "boolean", "description": "Venue fractional-share support outside regular hours; absent unknown." },
@@ -24,7 +27,7 @@
     "overnightSupported": { "type": "boolean", "description": "Venue overnight support; absent unknown." },
     "contractType": { "type": "string", "description": "Native contract type; TRADIFI_PERPETUAL selects the TradFi picker kind while arithmetic remains perpetual." },
     "underlyingType": { "type": "string", "description": "Native underlying category, when supplied by the venue." },
-    "xstockMultiplier": { "type": "string", "pattern": "^(?=.*[1-9])[0-9]{1,20}(?:\\.[0-9]{1,12})?$", "description": "0088 d1: Bybit Spot xStock multiplier on this catalogue revision (price per share = token price / xstockMultiplier)." },
+    "xstockMultiplier": { "type": "string", "pattern": "^(?=.*[1-9])[0-9]{1,20}(?:\\.[0-9]{1,12})?$", "description": "Bybit Spot xStock multiplier on this catalogue revision (price per share = token price / xstockMultiplier)." },
     "marginAsset": { "type": "string", "description": "Native margin currency; not inferred from the market name." },
     "deliveryDate": { "type": "integer", "minimum": 0, "description": "Dated contract settlement time, UTC epoch milliseconds. Omitted for perpetuals." },
     "markPriceAvailable": {
@@ -86,7 +89,13 @@
     "maxLeverage": { "anyOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }], "description": "Maximum leverage from venue facts; null until known, never an invented 1x." },
     "marginModes": { "type": "array", "uniqueItems": true, "items": { "enum": ["cross", "isolated"] }, "description": "[\"isolated\"] on an isolated-only instrument; [] on spot." },
     "isDelisted": { "type": "boolean" },
-    "limitBandPct": { "$ref": "#/$defs/decimal", "description": "Added 2026-10-04 (ruling 158): the exchange refuses a limit order priced further than this percent from its reference price (Hyperliquid perpetuals: 80; venue-caps.schema.json limitBandPct). The DCA form warns of a planned order beyond it, less a 1% cushion, before Launch; the runtime refuses such a bot. Absent: no bound (spot)." },
+    "limitBandPct": { "$ref": "#/$defs/decimal", "description": "Added 2026-10-04: the exchange refuses a limit order priced further than this percent from its reference price (Hyperliquid perpetuals: 80; venue-caps.schema.json limitBandPct). The DCA form warns of a planned order beyond it, less a 1% cushion, before Launch; the runtime refuses such a bot. Absent: no bound (spot)." },
+    "priceBand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "buy": { "$ref": "#/$defs/decimal" }, "sell": { "$ref": "#/$defs/decimal" }, "moves": { "const": true } },
+      "description": "Added 2026-12-24: how far through its own price, in percent, the exchange takes a limit buy (above) and a limit sell (below); a side it doesn't state is absent. moves: it states no figure and brings a Grid's start past its limit to the nearest price it takes itself (OKX). A Grid's start is priced inside it. Absent: none known."
+    },
     "priceRule": {
       "type": "object",
       "additionalProperties": false,
@@ -96,7 +105,7 @@
     },
     "rungs": {
       "type": "array",
-      "description": "The orderbook's aggregation rungs (0007 part 1).",
+      "description": "The orderbook's aggregation rungs.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -106,7 +115,7 @@
     },
     "lastPrice": { "anyOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }], "description": "Last traded price in quote; Binance fills it while statistics are read, and Hyperliquid rows omit it. Absent/null until known. Used to value 24h volume in the base currency on display." },
     "volume24h": { "anyOf": [{ "$ref": "#/$defs/decimal" }, { "type": "null" }], "description": "24-hour volume, a quote notional; null until read. Solana stats24h.volumeUnit explicitly names quote tokens or USD for the selected pool; 0 stays served zero, null stays unknown." },
-    "change24h": { "type": ["string", "null"], "pattern": "^-?\\d+(\\.\\d+)?$", "description": "24-hour change, percent; Hyperliquid mark-price change versus prevDayPx. Null until read; never an invented zero. Used by the selector column, sorts and Gainers/Losers (MH ruling 373)." },
+    "change24h": { "type": ["string", "null"], "pattern": "^-?\\d+(\\.\\d+)?$", "description": "24-hour change, percent; Hyperliquid mark-price change versus prevDayPx. Null until read; never an invented zero. Used by the selector column, sorts and Gainers/Losers." },
     "tradingSession": {
       "type": "object",
       "additionalProperties": false,
@@ -186,7 +195,7 @@
     },
     "baseName": {
       "const": "unknown",
-      "description": "A Solana base coin that no coin list, registry or name search has named (the search ended without a name): the panel says \"Unknown coin\". Absent while the name is still being read and for a named coin. Added with 0065 d19; the row's `base` then holds the coin's short address."
+      "description": "A Solana base coin that no coin list, registry or name search has named (the search ended without a name): the panel says \"Unknown coin\". Absent while the name is still being read and for a named coin. The row's `base` then holds the coin's short address."
     },
     "quoteName": {
       "const": "unknown",
@@ -238,7 +247,7 @@
     },
     "dailyChange": {
       "const": false,
-      "description": "false: the venue states no 24h change; absent: it supplies change, and a figure that has not arrived yet counts as zero."
+      "description": "false: the venue states no 24h change; absent: it supplies change, and one nobody has read is null, never zero."
     }
   },
   "$defs": {
@@ -253,6 +262,20 @@
       "properties": {
         "viewOnly": {
           "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "searchOnly": {
+          "type": "object",
+          "description": "Markets the venue states this account cannot trade (Kraken's futures_trading disabled): served, listed only by a search. Absent: none.",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "unlisted": {
+          "type": "object",
+          "description": "Added 2026-12-22: markets in no tab and no search. A pair of a kind gcx does not offer yet (Kraken's margin pairs, for every account): served to the page for what stands on it (an order, a position, a bot), and nothing new is opened on it; a key's list leaves it out, but for the market whose full id it asks for. A spot pair Kraken does not offer in the account's country: listed while the page keeps it (on screen, an order, a position, a bot, its coin held); a key's list holds it, marked here. Absent: none.",
           "additionalProperties": {
             "type": "boolean"
           }
@@ -297,9 +320,13 @@
       "required": ["venue", "version", "caps", "rows"],
       "properties": {
         "accountProducts": { "$ref": "#/$defs/accountProducts" },
+        "withoutAccount": { "$ref": "#/$defs/accountProducts", "description": "Added 2026-12-22: what the list offers when no account is chosen (Kraken: its margin pairs are unlisted). Not in a key's list. Absent: every market." },
         "venue": { "type": "string" },
         "version": { "type": "string", "minLength": 1, "description": "Changes when any row changes." },
-        "coinNamesReadAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z)?$", "description": "Added 2026-11-18 (0068 d8, amended): when the list the rows' coinName comes from was read: the list that ships with the app (a date) or the app's own daily read of CoinGecko's coin list (a time)." },
+        "coinNamesReadAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z)?$", "description": "Added 2026-11-18: when the list the rows' coinName comes from was read: the list that ships with the app (a date) or the app's own daily read of CoinGecko's coin list (a time)." },
+        "whole": { "const": true, "description": "Added 2026-12-23: on `part=head` and on `coins` only. With `coins`, the rows are cut out of the exchange's whole list, so a coin without one has no market that prices it. The app has read this exchange's whole list since it started, and this is that list as held now: the read without `part` adds only what the exchange listed since. Absent: this may be a part of the list, so ask without `part` for all of it. Never on Solana." },
+        "contractsUnread": { "const": true, "description": "Added 2026-12-24: on an account whose own list says whether it has contracts (OKX US), that list has not answered yet, so the spot markets here are no answer that there are none; read the list again when account-state's catalogueRevision moves. Absent: the list is complete." },
+        "iconsMatched": { "const": false, "description": "Added 2026-12-21: false while the app is still storing coin pictures this list's markets can take, or the list was matched before the last one was stored; read the list again for its final pictures. Absent: every market's picture is matched." },
         "caps": {
           "type": "object",
           "additionalProperties": false,
@@ -307,8 +334,8 @@
           "description": "What the venue offers the form. The first order type is the venue's default, used when a carried type is not offered.",
           "properties": {
             "uncoveredCancelsIn": {"type": "object", "additionalProperties": false, "properties": {"spot": {"type": "array", "items": {"enum": ["standard", "unified", "portfolio", "dexAbstraction", "unknown"]}, "uniqueItems": true}, "perp": {"type": "array", "items": {"enum": ["standard", "unified", "portfolio", "dexAbstraction", "unknown"]}, "uniqueItems": true}}, "description": "Added 2026-11-11: account modes in which an uncovered order cancels other orders, per market kind. Empty or absent lists mean refusal in every mode; an unread mode counts as unknown. Used only for the manual order form’s informational warning."},
-            "venueKind": { "enum": ["amm"], "description": "Added 2026-11-16 (0065 d2): `amm` for a venue that trades by swaps against pools (Solana): it has no orderbook and no trade tape, and the Trade page draws no Orderbook or Trades. Absent: a venue with a book." },
-            "spot": { "type": "boolean", "description": "Spot orders can be sent (true under `gcx run` since E15). When false, the form still shows Buy and Sell on a spot market and the runtime refuses the order." },
+            "venueKind": { "enum": ["amm"], "description": "Added 2026-11-16: `amm` for a venue that trades by swaps against pools (Solana): it has no orderbook and no trade tape, and the Trade page draws no Orderbook or Trades. Absent: a venue with a book." },
+            "spot": { "type": "boolean", "description": "Spot orders can be sent (true under `gcx run`). When false, the form still shows Buy and Sell on a spot market and the runtime refuses the order." },
             "spotListed": { "type": "boolean", "description": "Spot markets are listed: the selector's Spot tab, their chart, book and trades. Optional; when absent it is the value of `spot`. Kept for compatibility; under `gcx run` it equals `spot`." },
             "types": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["market", "gc-market", "limit", "stop-market", "stop-limit", "trailing-stop", "trailing-stop-limit", "trailing-reverse", "trailing-reverse-limit"] } },
             "flags": { "type": "array", "uniqueItems": true, "items": { "enum": ["postOnly", "reduceOnly", "improveOnly"] } },
@@ -317,8 +344,8 @@
             "marketClose": {
               "const": "close-position"
             },
-            "builderFee": { "type": "boolean", "description": "Added 2026-10-26 (0037 §10 d1): our fee is taken on each order as the exchange's builder fee (Hyperliquid: true); false where the exchange has none; feeCollection determines credits versus in-swap collection. Optional; when absent it is true." },
-            "defaultMarket": { "type": "string", "minLength": 1, "description": "Added 2026-11-07 (FIRST-MARKET): the instrument id the Trade page opens on when nothing is remembered for the venue or the remembered market is no longer listed (goodcryptoX's default_symbol), for example, Hyperliquid `BTC` (the main dex's BTC perpetual), Binance `binance:spot:BTCUSDT`. Optional; when absent, or not in the list, the list's first row. Solana declares canonical mainnet SOL/USDC. A Solana default absent from the resolved rows never chooses an arbitrary first row." },
+            "builderFee": { "type": "boolean", "description": "Added 2026-10-26: our fee is taken on each order as the exchange's builder fee (Hyperliquid: true); false where the exchange has none; feeCollection determines credits versus in-swap collection. Optional; when absent it is true." },
+            "defaultMarket": { "type": "string", "minLength": 1, "description": "Added 2026-11-07: the instrument id the Trade page opens on when nothing is remembered for the venue or the remembered market is no longer listed (goodcryptoX's default_symbol), for example, Hyperliquid `BTC` (the main dex's BTC perpetual), Binance `binance:spot:BTCUSDT`. Optional; when absent, or not in the list, the list's first row. Solana declares canonical mainnet SOL/USDC. A Solana default absent from the resolved rows never chooses an arbitrary first row." },
             "nativeStops": {
               "type": "object",
               "additionalProperties": false,
@@ -329,15 +356,15 @@
               },
               "description": "The venue's native stop capabilities by market kind, as stated by its port. A kind with no native stops is omitted. If both kinds have none, nativeStops is omitted. An empty types array means no order types are offered yet."
             },
-            "margin": { "type": "object", "additionalProperties": false, "properties": { "perp": { "$ref": "venue-caps.schema.json#/properties/margin" }, "spot": { "$ref": "venue-caps.schema.json#/properties/margin" } }, "description": "Added 2026-11-14 (0064 d7): the exchange's margin rules per instrument kind, read from the venue's port, from which the forms work out what a bot needs from the account. Absent for a venue or kind: market orders margined at the last price, no fee held at placement, no maintenance on resting orders, no check at a fill, and a fallback maintenance of 1/max leverage." },
-            "feeRates": { "type": "object", "additionalProperties": false, "properties": { "spot": { "type": "object", "additionalProperties": false, "required": ["maker", "taker"], "properties": { "maker": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }, "taker": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" } } }, "perp": { "type": "object", "additionalProperties": false, "required": ["maker", "taker"], "properties": { "maker": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }, "taker": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" } } } }, "description": "Added 2026-10-26 (0040 amendment d28.4): the exchange's published base maker and taker fee rates per market kind, fractions, shown until the account's own rates are read. Optional; absent where the exchange serves none." },
+            "margin": { "type": "object", "additionalProperties": false, "properties": { "perp": { "$ref": "venue-caps.schema.json#/properties/margin" }, "spot": { "$ref": "venue-caps.schema.json#/properties/margin" } }, "description": "Added 2026-11-14: the exchange's margin rules per instrument kind, read from the venue's port, from which the forms work out what a bot needs from the account. Absent for a venue or kind: market orders margined at the last price, no fee held at placement, no maintenance on resting orders, no check at a fill, and a fallback maintenance of 1/max leverage." },
+            "feeRates": { "type": "object", "additionalProperties": false, "properties": { "spot": { "type": "object", "additionalProperties": false, "required": ["maker", "taker"], "properties": { "maker": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }, "taker": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" } } }, "perp": { "type": "object", "additionalProperties": false, "required": ["maker", "taker"], "properties": { "maker": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }, "taker": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" } } } }, "description": "Added 2026-10-26: the exchange's published base maker and taker fee rates per market kind, fractions, shown until the account's own rates are read. Optional; absent where the exchange serves none." },
             "feeCollection": {
               "enum": [
                 "credits",
                 "venue",
                 "swap"
               ],
-              "description": "Added 2026-11-09 (0042 amendment 1 A7). How goodcryptoX collects its trading fee. Optional; absent derives from the effective builderFee (including its existing default of true when omitted): true means venue, false means credits. Explicit swap never uses credits or free CEX volume, including a waived fee or a missing company receiving wallet. This is a venue capability, never an account setting."
+              "description": "Added 2026-11-09. How goodcryptoX collects its trading fee. Optional; absent derives from the effective builderFee (including its existing default of true when omitted): true means venue, false means credits. Explicit swap never uses credits or free CEX volume, including a waived fee or a missing company receiving wallet. This is a venue capability, never an account setting."
             }
           }
         },

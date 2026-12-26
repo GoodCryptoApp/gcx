@@ -9,7 +9,8 @@
  *
  * Plaintext: u16 count, then per entry: u8 id length, id (UTF-8), u8 flags (1 = a pending rotation key follows;
  * 2 was the same-key hold of builds before 0024 amendment 3: read and ignored, never written; 4 = an access key's value, its id
- * the key's id, never an agent: MH 3.1.1 item 25), the 32 bytes, the 32-byte pending key if flagged. Binary, so a key is never a string.
+ * the key's id, never an agent: MH 3.1.1 item 25; 8 = the last resort's key, not approved yet: a build before 0008 amendment 4's
+ * 24 Dec 2026 part passes over it and opens the file, and drops it at its next write), the 32 bytes, the 32-byte pending key if flagged. Binary, so a key is never a string.
  *
  * Writes are atomic (`writeAtomic`, src/runtime/fs/atomic.ts): temp file (mode 600), fsync, read back and decrypt, rename, fsync the directory. The previous file
  * stays in place until the new one has been read back.
@@ -25,7 +26,7 @@
  * streams (0037 §3 d3). A build before B0 opens neither.
  */
 import { argon2, createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { createReadStream, createWriteStream, rmSync } from "node:fs";
+import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync, rmSync } from "node:fs";
 import { open, rm } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
 import { join } from "node:path";
@@ -51,22 +52,64 @@ export const OLD_MOVED_FILE = "keystore.moved";
  * key. Needs no unlock source, so the next start finishes what a cut export left (`resumeMoved`). Called only on a marked folder.
  */
 export function removeKeyFiles(dir: string): void {
-  for (const f of [KEYSTORE_FILE, ADDRESSES_FILE, CEX_FILE, CEX_KEYS_FILE, COINBASE_FILE]) rmSync(join(dir, f), { force: true });
+  for (const f of KEY_FILES) rmSync(join(dir, f), { force: true });
+}
+const KEY_FILES = [KEYSTORE_FILE, ADDRESSES_FILE, CEX_FILE, CEX_KEYS_FILE, COINBASE_FILE] as const;
+
+/** The key files `dir` holds. */
+export const keyFilesIn = (dir: string): string[] => KEY_FILES.filter((f) => existsSync(join(dir, f)));
+
+/** Keys kept beside the ones in use: the folders `setAsideKeys` makes, and the files a new secret put aside (`keepOld`). */
+export const ASIDE_KEYS = /^(?:keys-\d{4}-\d{2}-\d{2}|keystore\..+\.old)(?:-\d+)?$/;
+/**
+ * Whether a file of this name is a data folder's keys or its marker, in any folder: an export written there would take its place, and one
+ * under a key file's name would be deleted with the keys (Astra, 24 Dec 2026). A Mac's and a Windows disk read a name in any case.
+ */
+export const isKeyFile = (name: string): boolean => ASIDE_KEYS.test(name.toLowerCase()) || [...KEY_FILES, MOVED_FILE, OLD_MOVED_FILE].some((f) => f === name.toLowerCase());
+/**
+ * Keys an import found that are not its file's (0024 amendment 6 d3): every key file renamed as it is, sealed, into the first free
+ * `keys-<date>/` of the folder. Nothing is opened, copied or deleted. The folder's name; null where there was none. A cut leaves each
+ * file whole in one of the two places, and the next import finds what is left.
+ */
+export function setAsideKeys(dir: string, at: number): string | null {
+  const there = keyFilesIn(dir);
+  if (there.length === 0) return null;
+  const base = `keys-${new Date(at).toISOString().slice(0, 10)}`;
+  let to = base;
+  for (let n = 2; existsSync(join(dir, to)); n++) to = `${base}-${String(n)}`;
+  mkdirSync(join(dir, to), { mode: 0o700 });
+  for (const f of there) renameSync(join(dir, f), join(dir, to, f));
+  return to;
 }
 
-export type KeystoreErrorCode = "unavailable" | "bad-secret" | "damaged" | "cex-unreadable" | "invalid-key" | "coinbase-unreadable" | "coinbase-newer" | "exists" | "unknown-source" | "no-rotation";
-/** Messages name the failure, never a secret, a key, or a tool's output. */
+/**
+ * `none`: the unlock source's own answer that it holds no secret; `refused`: Windows' own refusal to open the one that is there; `declined`:
+ * another answer of Windows to the same question, which may pass. A silence, a missing tool and every other fault are `unavailable`: nothing
+ * is known of the secret (0008 amendment 4, 24 Dec 2026).
+ */
+export type KeystoreErrorCode = "unavailable" | "none" | "refused" | "declined" | "bad-secret" | "damaged" | "cex-unreadable" | "invalid-key" | "coinbase-unreadable" | "coinbase-newer" | "exists" | "unknown-source" | "no-rotation";
+/**
+ * What an unlock source's failure means for the person: the tool took too long, refused, ran before the Windows account was loaded (DPAPI's exit
+ * 3), could not be started; `unsafe`: it answers, and cannot keep a secret here. Absent for anything else (a wrong secret, a disk's fault).
+ */
+export type KeystoreFault = "timeout" | "refused" | "profile" | "blocked" | "unsafe";
+/** Messages name the failure, never a secret, a key, a path, or a tool's output. */
 export class KeystoreError extends Error {
-  constructor(readonly code: KeystoreErrorCode, message: string) {
+  constructor(readonly code: KeystoreErrorCode, message: string, readonly fault?: KeystoreFault) {
     super(message);
     this.name = "KeystoreError";
   }
+  /**
+   * No press gets past it (the page's second line, accounts.ts `notKept`): nothing here keeps a key, or Windows refuses the secret this computer holds.
+   * One that is slow, locked or answered with Cancel may do it the next time.
+   */
+  get unsafe(): boolean { return this.fault === "unsafe" || this.fault === "blocked" || this.code === "refused"; }
 }
 
 export interface Kdf { memory: number; passes: number; parallelism: number }
 /** 64 MiB, 3 passes, p = 1: 181 ms on an M1 Pro (study §1.3); re-measured on the weakest NAS before release. */
 export const KDF: Kdf = { memory: 65536, passes: 3, parallelism: 1 };
-const MAGIC = Buffer.from("GCXK", "latin1");
+export const MAGIC = Buffer.from("GCXK", "latin1");
 const VERSION = 1;
 const ARGON2ID = 1;
 const HEADER = 40;
@@ -81,7 +124,7 @@ const derive = (secret: Buffer, salt: Buffer, kdf: Kdf) =>
   new Promise<Buffer>((resolve, reject) => {
     if (secret.length === 0) { reject(new KeystoreError("bad-secret", "an empty secret is refused")); return; }
     argon2("argon2id", { message: secret, nonce: salt, tagLength: KEY, ...kdf }, (err, key) => {
-      if (err) reject(new KeystoreError("damaged", "key derivation failed"));
+      if (err) reject(new KeystoreError("unavailable", "key derivation failed")); // this computer's fault (its memory): it says nothing of the file
       else resolve(key);
     });
   });
@@ -91,7 +134,8 @@ export async function newSealer(secret: Buffer): Promise<Sealer> {
   return { key: await derive(secret, salt, KDF), kdf: KDF, salt };
 }
 
-export function seal(s: Sealer, plaintext: Buffer): Buffer {
+/** A sealed file's first bytes, a fresh nonce in them: `seal`'s own, and the export's, whose contents a thread of its own seals (cli/move.ts). */
+export function headerOf(s: Sealer): Buffer {
   const header = Buffer.alloc(HEADER);
   MAGIC.copy(header, 0);
   header[4] = VERSION;
@@ -101,6 +145,11 @@ export function seal(s: Sealer, plaintext: Buffer): Buffer {
   header[11] = s.kdf.parallelism;
   s.salt.copy(header, 12);
   randomBytes(12).copy(header, 28);
+  return header;
+}
+
+export function seal(s: Sealer, plaintext: Buffer): Buffer {
+  const header = headerOf(s);
   const c = createCipheriv("aes-256-gcm", s.key, header.subarray(28, 40)).setAAD(header);
   return Buffer.concat([header, c.update(plaintext), c.final(), c.getAuthTag()]);
 }
@@ -115,25 +164,34 @@ function parse(file: Buffer): { kdf: Kdf; salt: Buffer } {
   return { kdf, salt: Buffer.from(file.subarray(12, 28)) };
 }
 
-/** Decrypt with a known sealer (the read-back of a write). GCM's tag covers the header, the ciphertext and the key. */
+/** Decrypt with a known sealer (the read-back of a write). GCM's tag covers the header, the ciphertext and the key. The answer is the cipher's own
+ *  buffer, the only copy, for the caller to zero (GCM's `final` gives no byte of its own). */
 export function reopen(s: Sealer, file: Buffer): Buffer {
   parse(file);
   const d = createDecipheriv("aes-256-gcm", s.key, file.subarray(28, 40)).setAAD(file.subarray(0, HEADER));
   d.setAuthTag(file.subarray(file.length - TAG));
+  const plaintext = d.update(file.subarray(HEADER, file.length - TAG));
   try {
-    return Buffer.concat([d.update(file.subarray(HEADER, file.length - TAG)), d.final()]);
+    d.final();
+    return plaintext;
   } catch {
+    plaintext.fill(0);
     throw new KeystoreError("bad-secret", "wrong secret, or the file was changed");
   }
 }
 
-export async function unseal(file: Buffer, secret: Buffer): Promise<{ sealer: Sealer; plaintext: Buffer }> {
+/** `derived`: a key this same secret gave a moment ago (another file of the same unlock). A file under the same salt and parameters gives the same key,
+ *  so it is copied and the 64 MiB are not walked again; the copy is the caller's to zero, as a derived one is. */
+export async function unseal(file: Buffer, secret: Buffer, derived: Sealer | null = null): Promise<{ sealer: Sealer; plaintext: Buffer }> {
   const { kdf, salt } = parse(file);
-  const sealer = { key: await derive(secret, salt, kdf), kdf, salt };
-  return { sealer, plaintext: reopen(sealer, file) };
+  const same = derived !== null && derived.salt.equals(salt) && derived.kdf.memory === kdf.memory && derived.kdf.passes === kdf.passes && derived.kdf.parallelism === kdf.parallelism;
+  const sealer = { key: same ? Buffer.alloc(KEY, derived.key) : await derive(secret, salt, kdf), kdf, salt };
+  try { return { sealer, plaintext: reopen(sealer, file) }; } catch (e) { sealer.key.fill(0); throw e; } // nobody else holds this key to wipe it
 }
 
-export interface Entry { key: Buffer; pending: Buffer | null }
+/** `waiting`: the last resort put this key in an old one's place and its wallet has not approved it yet. */
+export interface Entry { key: Buffer; pending: Buffer | null; waiting?: true }
+const WAITING = 8;
 /** The flag of an access key's value (MH 3.1.1 item 25): read into `access`, never into the agents. */
 const ACCESS = 4;
 /** An access key's value is its 32 random bytes (auth.ts `secret`); any other length would misalign every entry after it. */
@@ -147,15 +205,29 @@ export function encodeEntries(entries: ReadonlyMap<string, Entry>, access: Reado
     return [Buffer.from([idBytes.length]), idBytes];
   };
   for (const [sourceId, e] of entries) {
-    parts.push(...id(sourceId), Buffer.from([e.pending ? 1 : 0]), e.key);
+    parts.push(...id(sourceId), Buffer.from([(e.pending ? 1 : 0) | (e.waiting ? WAITING : 0)]), e.key);
     if (e.pending) parts.push(e.pending);
   }
   for (const [keyId, value] of access) parts.push(...id(keyId), Buffer.from([ACCESS]), value);
   return Buffer.concat(parts);
 }
 
-/** Keys are copied into their own Buffers, so the caller can zero the plaintext. */
-export function decodeEntries(b: Buffer): { entries: Map<string, Entry>; access: Map<string, Buffer> } {
+/** A key's name as read, refused where the writers above and below would refuse it: an import learns it before it moves anything (Astra, 24 Dec 2026). */
+function named(bytes: Buffer): string {
+  const name = bytes.toString("utf8"), n = Buffer.byteLength(name, "utf8");
+  if (n === 0 || n > 255) throw new KeystoreError("damaged", "a key's name is 1 to 255 bytes");
+  return name;
+}
+
+/** `read` copies each key into its own Buffer, so the caller can zero the plaintext; a read that fails half way leaves none of its copies. */
+function copying<T>(read: (copy: (part: Buffer) => Buffer) => T): T {
+  const copies: Buffer[] = [];
+  try { return read((part) => { const own = Buffer.from(part); copies.push(own); return own; }); }
+  catch (e) { for (const c of copies) c.fill(0); throw e; }
+}
+
+export const decodeEntries = (b: Buffer) => copying((copy) => readEntries(b, copy));
+function readEntries(b: Buffer, copy: (part: Buffer) => Buffer): { entries: Map<string, Entry>; access: Map<string, Buffer> } {
   const out = new Map<string, Entry>(), access = new Map<string, Buffer>();
   const take = (at: number, n: number) => {
     if (at + n > b.length) throw new KeystoreError("damaged", "key store contents are truncated");
@@ -165,15 +237,16 @@ export function decodeEntries(b: Buffer): { entries: Map<string, Entry>; access:
   let at = 2;
   for (let i = 0; i < count; i++) {
     const n = take(at, 1).readUInt8(0);
-    const id = take(at + 1, n).toString("utf8");
+    const id = named(take(at + 1, n));
     const flags = take(at + 1 + n, 1).readUInt8(0);
     at += 2 + n;
-    const key = Buffer.from(take(at, KEY));
+    if ((flags & ACCESS ? access : out).has(id)) throw new KeystoreError("damaged", "a key store holds one key twice");
+    const key = copy(take(at, KEY));
     at += KEY;
     if (flags & ACCESS) { access.set(id, key); continue; }
     let pending: Buffer | null = null;
-    if (flags & 1) { pending = Buffer.from(take(at, KEY)); at += KEY; }
-    out.set(id, { key, pending });
+    if (flags & 1) { pending = copy(take(at, KEY)); at += KEY; }
+    out.set(id, { key, pending, ...(flags & WAITING ? { waiting: true as const } : {}) });
   }
   return { entries: out, access };
 }
@@ -193,8 +266,9 @@ export function encodeCex(entries: ReadonlyMap<string, CexEntry>): Buffer {
   return Buffer.concat(parts);
 }
 
-/** Keys are copied into their own Buffers, so the caller can zero the plaintext. A kind this build does not know is damage. */
-export function decodeCex(b: Buffer): Map<string, CexEntry> {
+/** A kind this build does not know is damage. */
+export const decodeCex = (b: Buffer) => copying((copy) => readCex(b, copy));
+function readCex(b: Buffer, copy: (part: Buffer) => Buffer): Map<string, CexEntry> {
   const out = new Map<string, CexEntry>();
   const take = (at: number, n: number) => {
     if (at + n > b.length) throw new KeystoreError("damaged", "the second key file's contents are truncated");
@@ -203,11 +277,12 @@ export function decodeCex(b: Buffer): Map<string, CexEntry> {
   const count = take(0, 2).readUInt16BE(0);
   let at = 2;
   for (let i = 0; i < count; i++) {
-    const n = take(at, 1).readUInt8(0), id = take(at + 1, n).toString("utf8");
+    const n = take(at, 1).readUInt8(0), id = named(take(at + 1, n));
     at += 1 + n;
     const kind = CEX_KINDS[take(at, 1).readUInt8(0) - 1], len = take(at + 1, 2).readUInt16BE(0);
     if (kind === undefined) throw new KeystoreError("damaged", "an unknown key kind in the second key file");
-    out.set(id, { kind, key: Buffer.from(take(at + 3, len)) });
+    if (out.has(id)) throw new KeystoreError("damaged", "the second key file holds one key twice");
+    out.set(id, { kind, key: copy(take(at + 3, len)) });
     at += 3 + len;
   }
   return out;
@@ -227,7 +302,7 @@ export async function unsealToFile(file: string, secret: Buffer, destination: st
     const decipher = createDecipheriv("aes-256-gcm", key, envelope.subarray(28, 40)).setAAD(envelope.subarray(0, HEADER));
     decipher.setAuthTag(envelope.subarray(HEADER));
     try {
-      await pipeline(createReadStream(file, { fd: input.fd, autoClose: false, start: HEADER, end: size - TAG - 1 }), decipher,
+      await pipeline(createReadStream(file, { fd: input, autoClose: false, start: HEADER, end: size - TAG - 1 }), decipher,
         createWriteStream(destination, { flags: "wx", mode: 0o600 }));
     } catch (error) {
       await rm(destination, { force: true });

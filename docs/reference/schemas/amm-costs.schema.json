@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/amm-costs.schema.json",
   "title": "Recorded AMM costs",
-  "description": "0044 \u00a77.3\u2013\u00a77.7: original amounts never change denomination. Valuation evidence corrects the existing signature cost snapshot, never creates a second expense. Included charges are descriptive; rent is capital, not profit or Invested.",
+  "description": "Original amounts never change denomination. Valuation evidence corrects the existing signature cost snapshot, never creates a second expense. Included charges are descriptive; rent is capital, not profit or Invested.",
   "type": "array",
   "items": {
     "type": "object",

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/position-row.schema.json",
   "title": "Position row",
-  "description": "One venue position as the `positions` topic carries it. A flat position stays with size \"0\". Where all required components are known, total PnL = realizedPnlSinceFlat + unrealizedPnl, plus funding only when realizedIncludesFunding is absent or false. Fields named in unknownFields are explicitly unread: their legacy required string placeholders are not measurements and must not be shown or counted as genuine zero. Mirrors src/panel/model/frames.ts (PositionRow). See decision 0007 part 2 §9.1.",
+  "description": "One venue position as the `positions` topic carries it. A flat position stays with size \"0\". Where all required components are known, total PnL = realizedPnlSinceFlat + unrealizedPnl, plus funding only when realizedIncludesFunding is absent or false. Fields named in unknownFields are explicitly unread: their legacy required string placeholders are not measurements and must not be shown or counted as genuine zero.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -25,6 +25,7 @@
     "updatedAt"
   ],
   "properties": {
+    "followPosition": { "type": "boolean", "readOnly": true, "description": "Saved regime of the working explicit TP/SL set for this account, instrument and direction, including false. Absent for legacy unspecified sets, no matching working set, or flat/unread size." },
     "cfm": {
       "type": "object",
       "additionalProperties": false,
@@ -114,6 +115,7 @@
       }
     },
     "contract": { "$ref": "contract.schema.json" },
+    "marginAsset": { "type": "string", "minLength": 1, "description": "Currency of the reported margin. Omitted on older rows: use the PnL settlement currency. OKX cross imr is in USD even when PnL settles in a coin." },
     "pnlAsset": {"type": "string", "minLength": 1, "description": "PnL currency: the token the venue settles the market's PnL in (a Hyperliquid row carries its dex's collateral token, such as USDC or USDH). Absent: not known; a portfolio USD total leaves the row out and marks itself as not current. Hyperliquid's dollar coins count one to one; another asset converts only at a measured price."},
     "id": { "type": "string", "description": "Includes the side in hedge mode." },
     "seq": { "type": "integer", "minimum": 0 },
@@ -121,15 +123,18 @@
     "display": { "$ref": "instrument-display.schema.json" },
     "instrumentId": { "type": "string" },
     "venue": { "type": "string" },
-    "unknownFields": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "Additive (0037 B4): names of figures not supplied by a successful read. Suppress these figures in the UI and treat them as unavailable in calculations even if the legacy required field carries \"0\". Examples include funding, realizedPnlSinceFlat, fundingSinceChange, margin and leverage. Absent: retain older row semantics; a genuine measured zero is not marked unknown." },
+    "unknownFields": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "Additive: names of figures not supplied by a successful read. Suppress these figures in the UI and treat them as unavailable in calculations even if the legacy required field carries \"0\". Examples include funding, realizedPnlSinceFlat, fundingSinceChange, margin and leverage. Absent: retain older row semantics; a genuine measured zero is not marked unknown." },
     "side": { "enum": ["long", "short"] },
     "size": { "$ref": "order-row.schema.json#/$defs/decimal" },
+    "personalSize": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "max(0, venue quantity in this direction minus signed current DCA/Grid books in this direction). Zero while flat. Opposing bot books count with their sign. Released/done books are personal. Absent on older runtimes or when size is unread. This is quantity ownership, not uncovered exit capacity or personal cost." },
+    "personalEntry": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Added 2026-12-25, optional: the average your part stands at by your own fills, where entryPrice is another because a bot's coins are in it or were. Your 6 at 80 beside a bot's 6 at 100: entryPrice 90, personalEntry 80. A TP/SL of your part counts from it. Absent: entryPrice is yours." },
+    "botShares": { "type": "array", "description": "The exact current bot books for this account and instrument/hedge side. Signed sizes (long positive, short negative), zero/released books omitted. Legacy bots remains absolute badge/Close-all claims and must not be used to derive personalSize.", "items": { "type": "object", "additionalProperties": false, "required": ["botId", "kind", "size"], "properties": { "botId": { "type": "string" }, "kind": { "enum": ["dca", "grid"] }, "size": { "$ref": "order-row.schema.json#/$defs/signed" }, "name": { "type": "string" } } } },
     "entryPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Original average entry from the venue; unchanged by session settlement. Compatibility: Bybit continues serving avgPrice (50000 in the differing-session example), never replacing it with sessionAvgPrice (55000)." },
     "markPrice": { "$ref": "order-row.schema.json#/$defs/decimal" },
     "markTime": { "type": "integer" },
     "liquidationPrice": { "$ref": "order-row.schema.json#/$defs/decimal" },
     "unrealizedPnl": { "$ref": "order-row.schema.json#/$defs/signed" },
-    "realizedPnlSinceFlat": { "$ref": "order-row.schema.json#/$defs/signed", "description": "The exchange's own realized result for the current position lifetime, retained while flat and reset on reopen. No fee or funding normalization. Listed in unknownFields while the position's opening is not known. Compatibility: the existing decimal string and optional openedAt retain their meanings." },
+    "realizedPnlSinceFlat": { "$ref": "order-row.schema.json#/$defs/signed", "description": "The realized result of the current position lifetime, every fee paid since the opening taken off (the opening order's too), retained while flat and reset on reopen. Where the exchange states its results before fees (Hyperliquid, Binance) goodcryptoX takes off the fees the exchange states with each fill; where it states them after fees (Bybit, OKX) the figure is the exchange's own. Whether funding is in it: realizedIncludesFunding. Listed in unknownFields while the position's opening is not known. Compatibility: the existing decimal string and optional openedAt retain their meanings." },
     "funding": { "$ref": "order-row.schema.json#/$defs/signed", "description": "Paid negative, received positive." },
     "fundingSinceChange": { "$ref": "order-row.schema.json#/$defs/signed", "description": "Funding since the position's last change of size, read from the exchange or summed from known venue payments; paid negative, received positive. Added 2026-10-06: absent from an older runtime's row." },
     "returnOnEquity": { "$ref": "order-row.schema.json#/$defs/signed", "description": "Optional venue ROE ratio (not percent), including zero. Older rows omit it; display/sort falls back to the margin on the row's roeBasis." },
@@ -138,15 +143,15 @@
     "leverage": { "$ref": "order-row.schema.json#/$defs/decimal" },
     "marginMode": { "enum": ["cross", "isolated"] },
     "botId": { "type": "string", "description": "The first bot of `bots`: the row's bot badge." },
-    "bots": { "type": "array", "description": "The bots that hold a part of this position and how much each holds (base units; a running bot's open cycle, its close in flight, or a bot stopped without closing that still holds it); empty for a position nobody's bot holds. The person's part is the size less their sum, never below zero (ruling 397). Absent from a runtime older than 2026-10-09.", "items": { "type": "object", "additionalProperties": false, "required": ["botId", "size"], "properties": { "botId": { "type": "string" }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "name": { "type": "string", "description": "Optional already-held bot name; absent from older runtimes or an unnamed bot. No Bots subscription is needed." } } } },
+    "bots": { "type": "array", "description": "The bots that hold a part of this position and how much each holds (base units; a running bot's open cycle, its close in flight, or a bot stopped without closing that still holds it); empty for a position nobody's bot holds. The person's part is the size less their sum, never below zero. Absent from a runtime older than 2026-10-09.", "items": { "type": "object", "additionalProperties": false, "required": ["botId", "size"], "properties": { "botId": { "type": "string" }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "name": { "type": "string", "description": "Optional already-held bot name; absent from older runtimes or an unnamed bot. No Bots subscription is needed." } } } },
     "botMismatch": { "const": true, "description": "The bot's own position differs from the venue's." },
     "openedAt": { "type": "integer", "description": "When the position opened, from an opening among the fills the runtime has seen. Absent when it has seen none (a position already open when it first read the account): unknown, never the time of the read. Optional since 2026-10-11; a row of an older runtime always has it." },
-    "episode": { "type": "string", "maxLength": 106, "description": "Added 2026-11-29 (decision 0076 d9): which opening this position is: seen:<side>:<openedAt>, or seen:<side> before its opening is read, the same after a restart, on every venue (open after flat, or turned to the other side, is a new one, with this run's name added while it cannot be told from the last; flat ends it). A Close sends it back as expect.episode. Absent while the position is flat or before the runtime has seen it open" },
+    "episode": { "type": "string", "maxLength": 106, "description": "Added 2026-11-29: which opening this position is: seen:<side>:<openedAt>, or seen:<side> before its opening is read, the same after a restart, on every venue (open after flat, or turned to the other side, is a new one, with this run's name added while it cannot be told from the last; flat ends it). A Close sends it back as expect.episode. Absent while the position is flat or before the runtime has seen it open" },
     "updatedAt": { "type": "integer" },
     "createdBy": {
       "$ref": "order-row.schema.json#/$defs/createdBy"
     },
-    "note": { "type": "string", "maxLength": 500, "description": "Added 2026-11-19 (0007 amendment 13 d6, d9): the position's own note (`position:<id>`), never an order's. Absent: none." },
+    "note": { "type": "string", "maxLength": 500, "description": "Added 2026-11-19: the position's own note (`position:<id>`), never an order's. Absent: none." },
     "contributors": {
       "type": "array",
       "description": "Origins of open own-trades books, not allocated venue size. Absent means legacy attribution.",
@@ -200,6 +205,12 @@
       "const": true,
       "description": "Additive: the account, not the market, owns this position's margin mode (a unified account), so `marginMode` is the only mode the Leverage control offers. Absent where the market chooses its own mode, and from an older runtime."
     },
+    "leverageLocked": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "accountType": { "type": "string", "maxLength": 40 }, "part": { "enum": ["leverage"] } },
+      "description": "Additive: the exchange fixes this position's leverage, in the leverage topic's own words. `part: \"leverage\"`: the leverage alone is fixed and the margin mode stays the person's (a Cross position on Kraken); absent, the whole control. Absent where the person can change it, and from an older runtime."
+    },
     "realizedIncludesFunding": {
       "type": "boolean",
       "default": false,
@@ -207,7 +218,7 @@
     },
     "noLeverage": {
       "const": true,
-      "description": "Additive (0007 amendment 12): The exchange states no leverage for this market: `leverage` carries \"0\" (its value when unknown), no leverage applies there and no bot sizes by the field (Bybit's portfolio margin), beside `unknownFields` \"leverage\". Absent elsewhere and from an older runtime."
+      "description": "Additive: The exchange states no leverage for this market: `leverage` carries \"0\" (its value when unknown), no leverage applies there and no bot sizes by the field (Bybit's portfolio margin), beside `unknownFields` \"leverage\". Absent elsewhere and from an older runtime."
     }
   },
   "$defs": {
@@ -276,7 +287,7 @@
           "type": "boolean"
         }
       },
-      "description": "C66 144: display-only facts from existing admitted liquidation/ADL fills in the preceding 24 hours. No live size, entry, leverage or margin is fabricated. pnl is canonical closed PnL less priced fee; absent for unpriced fee. Partial binding requires positive fill-stream episode evidence; absent/false is unknown or a later episode. Older liquidation records without position metadata yield no fact."
+      "description": "Display-only facts from existing admitted liquidation/ADL fills in the preceding 24 hours. No live size, entry, leverage or margin is fabricated. pnl is canonical closed PnL less priced fee; absent for unpriced fee. Partial binding requires positive fill-stream episode evidence; absent/false is unknown or a later episode. Older liquidation records without position metadata yield no fact."
     }
   }
 }

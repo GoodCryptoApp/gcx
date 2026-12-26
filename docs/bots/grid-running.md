@@ -54,7 +54,7 @@ Choose a base under **Invested** or **Own funds**:
 - **Current** — what it is set to use now.
 - **Average** — funds used on average over running time.
 
-Own funds, on perpetuals, is what the bot needs from your account to reach its stop loss, worked out as **Approx. margin** is on the form. **APR** projects the realized return on Invested over a year; **ROE** does the same on Own funds. PnL percentages use Current. The chart shows realized PnL bars and an APR line. Treat APR as a comparison, not promised earnings.
+Own funds, on perpetuals, is what the bot needs from your account to reach its stop loss, worked out as **Approx. margin** is on the form. **APR** projects the realized return on Invested over a year; **ROE** does the same on Own funds. PnL percentages use Current. The chart shows realized PnL bars and an APR line. The bars count from the bot's start: a day is 24 hours, a week 7 days and a month 30 days, so W1 is the bot's first seven days whatever weekday it started. Treat APR as a comparison, not promised earnings.
 
 The bot's result covers its trades; your exchange's position figures cover the account position. Compare total results and the position still open when assessing performance.
 
@@ -177,6 +177,10 @@ Yes. On perpetuals, funding paid or received is included in **Realized PnL**. Op
 ### Can I use coins I already hold on spot?
 
 Yes. **Use them** lets free coins replace part of the grid's starting purchase. Check **You hold**, the purchase and **Funds needed** before launching. Spot has no short mode or leverage. [Profit in](grid-setup.md#profit-in) can keep earnings in the coin; the coins it kept show in their own row under Realized PnL. The bot can still sell and buy within the range, so choose it for ongoing trading.
+
+### What happens to my bot when a stock splits?
+
+The bot adjusts itself. After a 4-for-1 split it holds four times the shares at a quarter of the price, and its range, levels and stops move with it. The money you put in stays the same, and so does the money at risk. A reverse split works the same way the other way round, and so does a dividend that Kraken pays in shares. If the bot had already stopped, **Copy** uses its settings in the new shares. On Hyperliquid the exchange closes the position at a split. The bot doesn't stop by itself: stop it and launch a new one.
 
 ### Why did my bot's profit change overnight?
 

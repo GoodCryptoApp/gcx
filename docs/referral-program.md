@@ -20,9 +20,15 @@ An installation can join **one code**, permanently. Your own code is refused.
 
 You earn your code's share of the full goodcryptoX trading fee before discounts, and of your referrals' credit purchases. On Hyperliquid, a 5/5 code earns 0.15 USD per 10,000 traded. Spending credits earns no further share. Earnings come from what goodcryptoX actually receives: a trade that brings no fee, such as a spot buy on Hyperliquid, earns nothing, and buying credits with $GOOD earns nothing (the $GOOD used is burned). Bonus credits on a bigger payment earn no share: your share is of what was paid. Existing partner earnings keep their agreed terms.
 
+## Who joined with your code
+
+Press a code's row under **Invite friends**, one of your own three or a partner's, to see who joined with it: each one's **goodcryptoX ID**, the day it joined and whether it has **Traded**, newest first, a hundred at a time with **Show more**. To find one person, paste their goodcryptoX ID into the field at the top. The list holds the people the code's **Joined** counts. Only the goodcryptoX the code belongs to can open it: your own codes on this goodcryptoX, a partner's codes on the goodcryptoX that requests the partner key's payouts.
+
+If you joined a code, your ID is under the line that says so: **Your goodcryptoX ID**, with **Copy**. Send it to whoever gave you the code, so they can find you in their list. It is the ID Add credits shows, and it stays when goodcryptoX moves to another machine with its data folder.
+
 ## Request payout
 
-**Your earnings** shows Referral income earned, Paid out and Current unpaid balance in USD, since you started. A fee earned in a coin keeps its dollar value when earned; a later price change does not change it. An earning without a dollar value counts as zero toward payout. Each of your three codes shows **Joined**, how many people joined with it, and **Traded**, how many of them have placed an order since; the list ends with the **Total** of both.
+**Your earnings** shows Referral income earned, Paid out and Current unpaid balance in USD, since you started. A fee earned in a coin keeps its dollar value when earned; a later price change does not change it. An earning without a dollar value counts as zero toward payout. Each of your three codes shows **Joined**, how many people joined with it, and **Traded**, how many of them have traded since; the list ends with the **Total** of both.
 
 The **Payout address** row is always there. With nothing saved it ends in **Add**: press it, pick the network (**Arbitrum, Avalanche, Base, BNB Smart Chain, Optimism, Polygon or Solana**), paste your wallet's address and press **Save**. The field opens by itself once 50 USD is waiting. A saved address shows with a pencil after it: press the pencil to change the network or the address. An address is checked against its network before Save turns on: an Ethereum-style address is 0x and 40 hex digits, and when it mixes capitals and small letters the capitals must match its checksum, so a mistyped letter is refused; a Solana address is a base58 key. Request payout is on from **50 USD** of unpaid earnings once an address is saved; below 50 USD **min 50 USD** stands beside the button. The requested amount arrives whole in **USDC or USDT**, chosen by goodcryptoX, within **7 days**; goodcryptoX pays the network fee.
 

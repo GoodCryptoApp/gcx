@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.app/schemas/trading-volume.schema.json",
-  "title": "Retained trading volume (0055)",
+  "title": "Retained trading volume",
   "type": "object",
   "additionalProperties": false,
   "required": [

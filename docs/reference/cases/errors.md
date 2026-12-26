@@ -72,7 +72,7 @@ An answer goodcryptoX does not know: new risk is held and you are paged; nothing
 `NO_LIQUIDITY`: an immediate-or-cancel order found nothing.
 
 ## "Invalid TP/SL price"
-`REJECTED_TERMINAL`: a trigger price on the wrong side.
+`REJECTED_TERMINAL`: Hyperliquid did not take the trigger price. It doesn't say why.
 
 ## "No liquidity available for market order"
 `NO_LIQUIDITY`.
@@ -109,6 +109,9 @@ An answer goodcryptoX does not know: new risk is held and you are paged; nothing
 
 ## "Builder fee has not been approved"
 `AUTH`: the main wallet must approve goodcryptoX's builder fee once.
+
+## "Extra agent already used"
+`AUTH`: an `approveAgent` for an API wallet address Hyperliquid has already had (no Hyperliquid docs page names this text; its docs advise never reusing an API wallet address). goodcryptoX reads the API wallet listing at once: when it shows the address as goodcryptoX's, the approval stands and the account goes active, with no case; when it does not, the person is told to remove the account and connect it again, which makes a new API wallet.
 
 ## "Builder fee is too high"
 `REJECTED_TERMINAL`.

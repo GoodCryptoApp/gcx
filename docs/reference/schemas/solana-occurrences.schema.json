@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/solana-occurrences.schema.json",
   "title": "Signed eligible Solana occurrences",
-  "description": "0042 \u00a712.3. Additive POST /v1/occurrences on the existing cases channel; at most 128 occurrences and 256 KiB. Installation Ed25519 headers sign exact bytes. Hand validator also closes code/version formats, verifies fingerprints, and rejects duplicate sequences across all groups. Local off-observed diagnostics never enter a batch before manual Send.",
+  "description": "Additive POST /v1/occurrences on the existing cases channel; at most 128 occurrences and 256 KiB. Installation Ed25519 headers sign exact bytes. Hand validator also closes code/version formats, verifies fingerprints, and rejects duplicate sequences across all groups. Local off-observed diagnostics never enter a batch before manual Send.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -175,7 +175,7 @@
           ]
         },
         "code": {
-          "description": "For titan-route-refused only, numeric 331ROCCE carries the first closed check reason, fallback outcome, occurrence cause index and endpoint index (src/shared/titan-checks.ts). Existing numeric-code grammar is unchanged; older rows can omit code.",
+          "description": "For titan-route-refused only, numeric 331ROCCE carries the first closed check reason, fallback outcome, occurrence cause index and endpoint index. Existing numeric-code grammar is unchanged; older rows can omit code.",
           "anyOf": [
             {
               "type": "string",
@@ -660,6 +660,15 @@
             "own",
             "configured",
             "public"
+          ]
+        },
+        "send": {
+          "description": "The kind of send the occurrence's order was: a person's own order, a bot's level, a stop loss, or an exit (a take profit or a close). Absent where no order is known.",
+          "enum": [
+            "hand",
+            "level",
+            "stop",
+            "exit"
           ]
         }
       },

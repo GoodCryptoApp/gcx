@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/fee-receipt.schema.json",
   "title": "Native fee receipt evidence",
-  "description": "A11: absent historical evidence is unknown, never zero. Receiver credit and trader charge are separate native facts; valuation is independent. Managed router breakdown is unknown without independent evidence.",
+  "description": "Absent historical evidence is unknown, never zero. Receiver credit and trader charge are separate native facts; valuation is independent. Managed router breakdown is unknown without independent evidence.",
   "type": "object",
   "additionalProperties": false,
   "required": [

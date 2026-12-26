@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/user-event.schema.json",
   "title": "User event",
-  "description": "One Hyperliquid `userEvents` frame (channel `user`) as the adapter publishes it (src/venues/hyperliquid/user.ts, UserEvent): fills, funding, a liquidation, venue-side cancels, or `other` for an event the engine never causes (TWAP) or a key the venue added, surfaced for an alert, never dropped.",
+  "description": "One Hyperliquid `userEvents` frame (channel `user`) as the adapter publishes it: fills, funding, a liquidation, venue-side cancels, or `other` for an event the engine never causes (TWAP) or a key the venue added, surfaced for an alert, never dropped.",
   "oneOf": [
     {
       "type": "object",

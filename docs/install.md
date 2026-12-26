@@ -33,7 +33,7 @@ The panel is at `http://localhost:<port>/gcx`. Browsers send `localhost` to your
 
 goodcryptoX keeps its data in `~/Library/Application Support/GCX` (the store, the key store once an account is connected, and the logs). Replacing or removing the app never touches it.
 
-The logs are in `logs/`: one file a day, `2026-10-03.jsonl` (the day in UTC), one line per event, kept for the last 14 days and within a quarter of the Logs size set in Settings › Installation › Storage (200 MB by default, so 50 MB), whichever comes first; today's file and the day before it are never removed. The other three quarters hold `wire/`, what goodcryptoX and the exchange exchanged about your accounts, one file an hour for 7 days at most, compressed (`.jsonl.gz`) once the hour closes. Before a line is written, anything secret in it is replaced by its kind: tokens, sign-in codes, passphrases, keys show as `<token>`, `<secret>`, `<hex64>` and the like. Account addresses and order ids stay, so a log still says which order and which account. `logs/gcx.log` holds only goodcryptoX's first line at each start and, if goodcryptoX ever stops by itself, the reason why; over 10 MB it moves to `gcx.log.1` (one previous file kept), and both count in the logs' share.
+The logs are in `logs/`: one file a day, `2026-10-03.jsonl` (the day in UTC), one line per event, kept for 7 days and within a quarter of the Logs size set in Settings › Installation › Storage (200 MB by default, so 50 MB), whichever comes first. A day that has ended is packed (`2026-10-02.jsonl.gz`, about a fifth of the size). The other three quarters hold `wire/`, what goodcryptoX and the exchange exchanged about your accounts, one file an hour for 7 days at most, compressed (`.jsonl.gz`) once the hour closes. Before a line is written, anything secret in it is replaced by its kind: tokens, sign-in codes, passphrases, keys show as `<token>`, `<secret>`, `<hex64>` and the like. Account addresses and order ids stay, so a log still says which order and which account. `logs/gcx.log` holds only goodcryptoX's first line at each start and, if goodcryptoX ever stops by itself, the reason why; over 10 MB it moves to `gcx.log.1` (one previous file kept), and both count in the logs' share.
 
 ### Keeping the Mac awake
 
@@ -47,7 +47,7 @@ Quit goodcryptoX from the menu bar, then drag goodcryptoX from Applications to t
 
 ## If you have a Linux desktop
 
-Download `gcx-<version>-<build>-linux-x64.tar.gz` (`-arm64` on an ARM computer), unpack it and run `./gcx install` in the folder it makes: goodcryptoX starts when you log in, goodcryptoX appears in the applications menu, and your browser opens the panel. The steps are on [Set up goodcryptoX on Linux](install/linux.md).
+[Download goodcryptoX](https://goodcrypto.app/download/linux) (one file runs on x64 and on ARM computers), unpack it and run `./gcx install` in the folder it makes: goodcryptoX starts when you log in, goodcryptoX appears in the applications menu, and your browser opens the panel. The steps are on [Set up goodcryptoX on Linux](install/linux.md).
 
 ## Without a Mac, or to run day and night
 
@@ -156,7 +156,7 @@ The line under it reaches the panel without our relay, through a private SSH tun
 
 - **Stop:** `docker compose stop` in the folder of `compose.yaml`, or Stop in your container app. goodcryptoX finishes what it is doing first, for up to 60 seconds. A `gcx stop` inside the container is undone at once: Docker starts goodcryptoX again. Shutting the whole NAS down may give goodcryptoX less time; it then recovers at its next start.
 - **Starting again:** Docker starts goodcryptoX when the machine starts and again if goodcryptoX stops unexpectedly.
-- **Updates:** Settings › General › Installation and the Dashboard say when a new version is out. Install it on the machine, in the folder of `compose.yaml`: `docker compose pull && docker compose up -d`. To go back to an earlier build, replace `latest` in `compose.yaml`'s `image:` line with that build's tag, such as `3.0.0-2312`, and run the same line; put `latest` back to take updates again. An automatic image updater (Watchtower and the like) is your choice; its stop timeout may cut goodcryptoX's 60 seconds short.
+- **Updates:** Settings › General › Installation and the Dashboard say when a new version is out. Where there is no **Update** button, they show the line to run on the machine, in the folder of `compose.yaml`; `docker exec gcx gcx update` prints it too. To go back, run `docker exec gcx gcx rollback`: it prints the `image:` line for a build you can go back to, or says there is none. Don't put an older tag there by hand: [an older version may not start on your data](updates.md#going-back-to-the-previous-build). Put `latest` back to take updates again. An automatic image updater (Watchtower and the like) is your choice; its stop timeout may cut goodcryptoX's 60 seconds short.
 - **Logs:** one file a day in `logs/` of the data volume, as on a Mac; `docker logs gcx` holds goodcryptoX's lines at each start and, if goodcryptoX ever stops by itself, the reason why.
 - **Remove:** `docker compose down` removes the container; your data stays in its volumes. Deleting the volume `gcx-data` deletes your data and goodcryptoX's API wallet keys. Your funds are not affected either way: your own wallet can revoke the API wallet on the exchange.
 

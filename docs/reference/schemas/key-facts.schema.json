@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/key-facts.schema.json",
-  "title": "Reported key facts (BY2)",
+  "title": "Reported key facts",
   "description": "Venue key facts. Positive whole remaining days can supply an estimated expiry date; missing expiry is unknown. Older accounts have no facts until a successful read.",
   "type": "object",
   "additionalProperties": false,
@@ -59,6 +59,7 @@
           "trade-spot",
           "trade-futures",
           "read-only",
+          "ws-off",
           "withdrawals",
           "ip-list",
           "no-trading"
@@ -81,7 +82,8 @@
               "spot",
               "fund",
               "positions",
-              "orders"
+              "orders",
+              "websocket"
             ]
           },
           "permission": {

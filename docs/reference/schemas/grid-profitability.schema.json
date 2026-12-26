@@ -3,7 +3,7 @@
   "$id": "https://gcx.ai/schemas/grid-profitability.schema.json",
   "title": "Grid profitability buckets",
   "type": "array",
-  "description": "G12 producer for G11: full snapshot without profitAfter; replacement values for changed hours/days with it. Funding is already inside realized. UTC hour starts for the newest 30 days, UTC day starts before.",
+  "description": "A full snapshot without profitAfter; replacement values for changed hours/days with it. Funding is already inside realized. UTC hour starts for the newest 30 days, UTC day starts before.",
   "items": {
     "type": "object",
     "additionalProperties": false,
@@ -19,7 +19,7 @@
         "type": "string",
         "pattern": "^-?[0-9]+(\\.[0-9]+)?$"
       },
-      "current": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$", "description": "A4 Current at this bucket’s latest step, never a running maximum."},
+      "current": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$", "description": "Current at this bucket’s latest step, never a running maximum."},
       "invested": {
         "type": "string",
         "pattern": "^[0-9]+(\\.[0-9]+)?$"

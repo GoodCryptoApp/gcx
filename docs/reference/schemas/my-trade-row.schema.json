@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/my-trade-row.schema.json",
   "title": "My trades row",
-  "description": "One set of take-profit and stop-loss that is not a bot's, as the `my-trades` topic carries it (decision 0011 §3; the panel's list is P15): on a futures position (`subject` position, following it as it changes) or on an order placed by gcx (`subject` order, the order's id). Rows stay after they end; `status` says how. Mirrors src/runtime/exits/trades.ts (TradeRow).",
+  "description": "One set of take-profit and stop-loss that is not a bot's, as the `my-trades` topic carries it: on a futures position (`subject` position, following it as it changes) or on an order placed by gcx (`subject` order, the order's id). Rows stay after they end; `status` says how.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -35,11 +35,11 @@
     },
     "removed": {
       "const": true,
-      "description": "Added 2026-10-10 (0003b amendment 3 d1, rulings 339 and 413.3): the row's account is being removed from gcx or was removed with its trading history kept; the row takes no action. Absent otherwise."
+      "description": "Added 2026-10-10: the row's account is being removed from gcx or was removed with its trading history kept; the row takes no action. Absent otherwise."
     },
     "account": {
       "type": "string",
-      "description": "Added 2026-10-10 (0003b amendment 3 d1): with `removed`, the account's name (shown \"<name> (Account removed)\"), since its row in the accounts list is gone."
+      "description": "Added 2026-10-10: with `removed`, the account's name (shown \"<name> (Account removed)\"), since its row in the accounts list is gone."
     },
     "instrumentId": {
       "type": "string"
@@ -70,7 +70,7 @@
     },
     "size": {
       "$ref": "order-row.schema.json#/$defs/decimal",
-      "description": "What the exits still cover: the position as built from fills, or what the order filled less what its exits sold."
+      "description": "What the exits still cover: the position as built from fills, or what the order filled less what its exits sold. Explicit position regimes: effective remaining selected coverage, the larger of summed waiting TP amounts and SL amount, capped by the remaining holding; ended or closing legs provide no coverage. Legacy rows retain their prior meaning."
     },
     "entry": {
       "$ref": "order-row.schema.json#/$defs/decimal",
@@ -125,7 +125,7 @@
           },
           "keptCoin": {
             "$ref": "order-row.schema.json#/$defs/decimal",
-            "description": "Added 2026-11-20 (decision 0069): a take profit with the profit in the coin: the coins it left you, yours from then on. Absent: none"
+            "description": "Added 2026-11-20: a take profit with the profit in the coin: the coins it left you, yours from then on. Absent: none"
           },
           "keptValue": {
             "$ref": "order-row.schema.json#/$defs/decimal",
@@ -163,11 +163,11 @@
     },
     "reason": {
       "type": "string",
-      "description": "Done: `filled`, `closed` (the position closed by a gcx order), `closed-outside`, `reversed`, `liquidated`, `cancelled`. Repair: `venue-flat` or the leg's repair reason."
+      "description": "Done: `filled`, `closed` (the position closed by a gcx order), `closed-outside`, `reversed`, `liquidated`, `cancelled`, `handed` (its position took its take-profits and stop-loss over; the row keeps what they sold before). Repair: `venue-flat` or the leg's repair reason."
     },
     "following": {
-      "const": true,
-      "description": "Exits on a position that follow it (shown \"following position\")."
+      "type": "boolean",
+      "description": "Open position sets: the saved Follow regime. Explicit false means fixed coverage and levels. Legacy position sets still emit true; order sets and ended sets omit this field."
     },
     "openedAt": {
       "type": "integer"

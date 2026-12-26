@@ -1,6 +1,6 @@
 # Trailing stops
 
-Choose **Trailing Stop (native)** where available to leave the stop on the exchange. See [Where a stop rests](take-profit-stop-loss.md#where-a-stop-rests) to check where yours is. If you change a trailing stop the exchange holds once it has started trailing, it is placed again and trails from the price at that moment.
+Choose **Trailing Stop (native)** where available to leave the stop on the exchange. See [Where a stop runs](take-profit-stop-loss.md#where-a-stop-rests) to check where yours is. If you change a trailing stop the exchange holds once it has started trailing, it is placed again and trails from the price at that moment.
 
 ## Trailing stop
 

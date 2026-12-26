@@ -8,7 +8,7 @@ Between the export and the import, goodcryptoX's own stops, trailing stops and b
 
 1. **Set up goodcryptoX on the new machine** and open it, but do not connect an account there yet.
 2. **Export.** On the old machine, open **Settings › General › Move or remove goodcryptoX**, press **Export** and choose a passphrase of 4 characters or more. A shorter one still works, but goodcryptoX warns you: it is easy to guess. goodcryptoX saves the file on that machine, in your Downloads folder on a computer, and shows where. On a Mac, macOS may ask for access to your Downloads folder, because the file is saved there: allow it.
-3. **Bring.** On the new machine, open **Settings › General › Move or remove goodcryptoX › Bring goodcryptoX from another machine** (or its card on the Dashboard), choose the file, enter its passphrase and press **Import**.
+3. **Bring.** On the new machine, open **Settings › General › Move or remove goodcryptoX › Bring goodcryptoX from another machine** (or its card on the Dashboard), choose the file, enter its passphrase and press **Import**. If the import stops halfway, import the same file again.
 
 From the export, the old machine places no new orders. Your accounts and bots continue on the new one by themselves, with the same API wallets: nothing to approve. Phones and computers paired through our relay with the old machine come along; devices added over the home network and the home link do not, and the new machine starts with that switch off (turn it on there for a new link, [Your home network](mac.md#your-home-network)). A browser paired only with the new one signs in there again ([Sign in](server.md#sign-in)).
 

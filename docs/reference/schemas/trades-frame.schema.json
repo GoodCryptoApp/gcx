@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/trades-frame.schema.json",
   "title": "Trades frame",
-  "description": "The `data` of a `trades` topic message on the panel socket: public trades for one venue and instrument, oldest first. The first frame after subscribing is the runtime's ring of recent trades (replay). Prices and sizes are decimal strings. Mirrors src/panel/model/frames.ts (TradesFrame). See decision 0007 §2.14–2.15.",
+  "description": "The `data` of a `trades` topic message on the panel socket: public trades for one venue and instrument, oldest first. The first frame after subscribing is the runtime's ring of recent trades (replay). Prices and sizes are decimal strings.",
   "type": "object",
   "additionalProperties": false,
   "required": ["venue", "instrument", "replay", "trades"],
   "properties": {
     "venue": { "type": "string" },
     "instrument": { "type": "string" },
-    "replay": { "type": "boolean", "description": "True for the ring sent on subscribe: it replaces the panel's buffer. Live frames are prepended." },
+    "replay": { "type": "boolean", "description": "True for the ring sent on subscribe: it replaces the panel's buffer; an empty one leaves it. Live frames are prepended." },
     "trades": {
       "type": "array",
       "items": {

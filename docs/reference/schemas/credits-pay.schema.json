@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/credits-pay.schema.json",
   "title": "Unsigned credits payment",
-  "description": "POST /api/v1/credits/pay; the request is exactly one of amount (USD credits wanted), spend (USD to spend on the $GOOD paths) and input (the coin amount to pay, in the coin's own units, 0038 amendment 7), strings for money. Extra request fields are ignored, including any recipient or fingerprint. Only the wallet signs. build false returns no transaction. Approve precedes the swap when present. Receipt success is not ledger credit.",
+  "description": "POST /api/v1/credits/pay; the request is exactly one of amount (USD credits wanted), spend (USD to spend on the $GOOD paths) and input (the coin amount to pay, in the coin's own units), strings for money. Extra request fields are ignored, including any recipient or fingerprint. Only the wallet signs. build false returns no transaction. Approve precedes the swap when present. Receipt success is not ledger credit.",
   "type": "object",
   "$defs": {
     "request": {
@@ -23,7 +23,8 @@
         },
         "amount": {
           "type": "string",
-          "description": "USD credits wanted, any amount above zero (the 10 USD minimum of 0038 d6.9 is gone, MH 2026-11-07; reason below-minimum is deprecated and never answered).",
+          "description": "USD credits wanted, any amount above zero (there is no minimum; reason below-minimum is deprecated and never answered).",
+          "maxLength": 128,
           "pattern": "^[0-9]+(\\.[0-9]+)?$"
         },
         "payer": {
@@ -35,6 +36,7 @@
         "spend": {
           "type": "string",
           "description": "USD to spend: with burn true on Solana USDC (the USDC paid, which buys $GOOD that is burned), or alone with GOOD (the $GOOD that buys). Exactly one of amount, spend and input.",
+          "maxLength": 128,
           "pattern": "^[0-9]+(\\.[0-9]+)?$"
         },
         "burn": {
@@ -43,7 +45,8 @@
         },
         "input": {
           "type": "string",
-          "description": "The coin amount to pay, in the coin's own units (0038 amendment 7): a positive decimal with at most the coin's decimals, its atoms below 2^64 on Solana and Tron, 2^256 on EVM. One route call, exact input: the payment spends exactly this. Exactly one of amount, spend and input.",
+          "description": "The coin amount to pay, in the coin's own units: a positive decimal with at most the coin's decimals, its atoms below 2^64 on Solana and Tron, 2^256 on EVM. One route call, exact input: the payment spends exactly this. Exactly one of amount, spend and input.",
+          "maxLength": 128,
           "pattern": "^[0-9]+(\\.[0-9]+)?$"
         }
       },
@@ -154,12 +157,12 @@
         "goodMore": {
           "type": "string",
           "pattern": "^\\d+(?:\\.\\d+)?$",
-          "description": "On the two $GOOD paths (burn, buy-burn): the credits beyond what the same coin buys without $GOOD, in USD (0038 amendment 7 d4.5)"
+          "description": "On the two $GOOD paths (burn, buy-burn): the credits beyond what the same coin buys without $GOOD, in USD"
         },
         "bonus": {
           "type": "string",
           "pattern": "^\\d+(?:\\.\\d+)?$",
-          "description": "0038 amendment 11: the bonus credits our server's ladder adds on credits, in USD; \"0\" below its first step; absent when no ladder is kept. What the payment adds is credits plus bonus; the server reads the bonus from what arrives, never from this quote"
+          "description": "The bonus credits our server's ladder adds on credits, in USD; \"0\" below its first step; absent when no ladder is kept. What the payment adds is credits plus bonus; the server reads the bonus from what arrives, never from this quote"
         }
       }
     },
@@ -290,7 +293,7 @@
               "const": false
             },
             "reason": {
-              "description": "insufficient-funds: Not enough {coin} (Amount); insufficient-fee: Not enough SOL for the network fee (summary); price-moved: Couldn't get a price. Try again (summary); unsafe-build: the build could not be handed to the wallet as this payment (it does not bind to it, or does not fit one transaction); Try again. The panel localizes these sentences.",
+              "description": "insufficient-funds: Not enough {coin} (Amount); insufficient-fee: Not enough SOL for the network fee (summary); price-moved: Couldn't get a price. Try again (summary); unsafe-build: the build could not be handed to the wallet as this payment (it does not bind to it, does not fit one transaction, or its test run takes more than the payment or was read from no node); Try again. The panel localizes these sentences.",
               "enum": [
                 "invalid-request",
                 "below-minimum",
@@ -349,7 +352,7 @@
     },
     "broadcast": {
       "type": "object",
-      "description": "A wallet-signed Tron payment: our USDT transfer (with its amount) or, since 0038 amendment 9, a TRX swap through SunSwap V3's router that pays our address (its amount is read from the transaction)",
+      "description": "A wallet-signed Tron payment: our USDT transfer (with its amount) or, a TRX swap through SunSwap V3's router that pays our address (its amount is read from the transaction)",
       "required": [
         "transaction",
         "payer"
@@ -360,7 +363,9 @@
         },
         "amount": {
           "type": "string",
-          "description": "The USDT transfer's amount; required for the transfer, ignored for a TRX swap"
+          "maxLength": 40,
+          "pattern": "^[0-9]+(\\.[0-9]+)?$",
+          "description": "The USDT transfer's amount, a plain decimal of at most 40 characters; required for the transfer, ignored for a TRX swap"
         },
         "payer": {
           "type": "string"
@@ -484,7 +489,7 @@
             "bsc",
             "avalanche"
           ],
-          "description": "The payment's network. The EVM networks since 0038 amendment 8: the runtime reads the receipt itself; while a payment waits, its first confirmation is told to goodcryptoX's server, which credits it at once and takes it back if the network drops it"
+          "description": "The payment's network. On an EVM network the runtime reads the receipt itself; while a payment waits, its first confirmation is told to goodcryptoX's server, which credits it at once and takes it back if the network drops it"
         },
         "id": {
           "type": "string"
@@ -493,7 +498,9 @@
           "type": "object"
         },
         "amount": {
-          "type": "string"
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
         },
         "payer": {
           "type": "string"
@@ -520,7 +527,7 @@
         "coin": {
           "type": "string",
           "pattern": "^[\\p{L}\\p{N}\\p{Sc}._+-]{1,24}$",
-          "description": "Additive (PAID-COIN-1110): the ticker of the coin the payment was paid with, as the form showed it (TRX, ETH, SOL); the first one named for the payment is kept and named by its row in GET /api/v1/credits (`history[].paidWith`). Absent: nothing is kept and the row names the coin that arrived"
+          "description": "Additive: the ticker of the coin the payment was paid with, as the form showed it (TRX, ETH, SOL); the first one named for the payment is kept and named by its row in GET /api/v1/credits (`history[].paidWith`). Absent: nothing is kept and the row names the coin that arrived"
         }
       }
     },
@@ -595,7 +602,7 @@
     },
     "holdingsRequest": {
       "type": "object",
-      "description": "0038 amendment 6: a wallet and the networks of its kind to read; an EVM address with EVM networks, a Solana or Tron address with that one network",
+      "description": "A wallet and the networks of its kind to read; an EVM address with EVM networks, a Solana or Tron address with that one network",
       "required": [
         "payer",
         "chains"

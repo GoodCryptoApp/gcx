@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/storage.schema.json",
   "title": "Storage",
-  "description": "GET /api/v1/runtime/storage (decision 0031 d13 to d16) reports disk usage by folder part and estimated database usage by account and month. The folder is counted on each request. Folder sizes use allocated blocks when available and charge a hardlinked file once to the earliest applicable part. The history count runs in the background while requested. `?count=0` asks for the folder alone and starts no count. History estimates use record sizes and scale down when the recorded evidence exceeds the used database pages. All byte counts are whole numbers.",
+  "description": "GET /api/v1/runtime/storage reports disk usage by folder part and estimated database usage by account and month. The folder is counted on each request. Folder sizes use allocated blocks when available and charge a hardlinked file once to the earliest applicable part. The history count runs in the background while requested. `?count=0` asks for the folder alone and starts no count. History estimates use record sizes and scale down when the recorded evidence exceeds the used database pages. All byte counts are whole numbers.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -230,7 +230,7 @@
         "null"
       ],
       "minimum": 0,
-      "description": "Added by 0020 amendment 1: the start (ms, a UTC hour) of the oldest hour the exchange traffic log (`wire/`) still holds, null when it holds none. Less than 7 days back when the Logs size set in Settings › Storage is reached first."
+      "description": "The start (ms, a UTC hour) of the oldest hour the exchange traffic log (`wire/`) still holds, null when it holds none. Less than 7 days back when the Logs size set in Settings › Storage is reached first."
     },
     "years": {
       "type": "array",

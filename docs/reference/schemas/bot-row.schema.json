@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/bot-row.schema.json",
   "title": "Bot row",
-  "description": "One DCA bot as the `bots` topic carries it (decision 0016 §3.1, §8.2; roadmap B9): its state as the reducer holds it (src/domain/dca/live.ts), its own position and PnL, its counters and settings, written by the runtime from the bot's fold (src/runtime/bots/view.ts). Total PnL = realizedPnl + unrealizedPnl + funding. Mirrors src/panel/model/frames.ts (BotRow).",
+  "description": "One DCA bot as the `bots` topic carries it: its state as the reducer holds it, its own position and PnL, its counters and settings, written by the runtime from the bot's fold. Total PnL = realizedPnl + unrealizedPnl + funding.",
   "$defs": {
     "gridMove": {
       "type": "object",
@@ -56,7 +56,7 @@
         } },
         "gone": { "type": "boolean" }, "amount": { "type": "string" },
         "resizeFrom": { "type": "object", "properties": { "cloid": { "type": "string" }, "filled": { "type": "string" } } },
-        "sizingShare": { "type": "string" }, "realizedPnl": { "type": "string" },
+        "sizingShare": { "type": "string" }, "share": { "type": "string" }, "realizedPnl": { "type": "string" },
         "exited": { "type": "object", "properties": { "size": { "type": "string" }, "quote": { "type": "string" }, "fees": { "type": "string" } } },
         "trailGain": { "type": "string" }, "heals": { "type": "array", "items": { "type": "integer" } },
         "lastHealed": { "type": "string" }, "overfillNotified": { "type": "boolean" },
@@ -120,15 +120,15 @@
         },
         "removed": {
           "const": true,
-          "description": "Added 2026-10-10 (0003b amendment 3 d1, rulings 339 and 413.3): the row's account is being removed from gcx or was removed with its trading history kept; the bot takes no command. Absent otherwise."
+          "description": "Added 2026-10-10: the row's account is being removed from gcx or was removed with its trading history kept; the bot takes no command. Absent otherwise."
         },
         "account": {
           "type": "string",
-          "description": "Added 2026-10-10 (0003b amendment 3 d1): with `removed`, the account's name (shown \"<name> (Account removed)\"), since its row in the accounts list is gone."
+          "description": "Added 2026-10-10: with `removed`, the account's name (shown \"<name> (Account removed)\"), since its row in the accounts list is gone."
         },
         "released": {
           "const": "account",
-          "description": "Added 2026-10-10 (0003b amendment 3 d2, ruling 413.4): with done error, the bot's account was removed from gcx; its line reads Account removed. Absent otherwise."
+          "description": "Added 2026-10-10: with done error, the bot's account was removed from gcx; its line reads Account removed. Absent otherwise."
         },
         "display": {
           "$ref": "instrument-display.schema.json"
@@ -149,7 +149,7 @@
         "name": {
           "type": "string",
           "maxLength": 100,
-          "description": "The person's name for the bot (catalogue E11): set at creation (B8), changed by modify (B65)."
+          "description": "The person's name for the bot: set at creation, changed by modify."
         },
         "note": {
           "type": "string",
@@ -166,7 +166,7 @@
             "cooldown",
             "done"
           ],
-          "description": "Decision 0016 §3.1."
+          "description": "The bot's state."
         },
         "done": {
           "enum": [
@@ -180,31 +180,31 @@
             "error",
             "adl"
           ],
-          "description": "Why a done bot ended. adl (added 2026-10-05, decision 0016 Amendment 3): stopped by the exchange's auto-deleveraging, as liquidated by its liquidation. error (added 2026-10-05, MH audit line 13): the exchange refused one of its orders for the account's API wallet (expired or no longer approved) and the bot stopped as goodcryptoX's error stop did, its text in `error`. dust (added 2026-10-02): a spot buy's fee taken in the coin left less than one size step, nothing more was to be bought, and the bot ended holding it."
+          "description": "Why a done bot ended. adl (added 2026-10-05): stopped by the exchange's auto-deleveraging, as liquidated by its liquidation. error (added 2026-10-05): the exchange refused one of its orders for the account's API wallet (expired or no longer approved) and the bot stopped as goodcryptoX's error stop did, its text in `error`. dust (added 2026-10-02): a spot buy's fee taken in the coin left less than one size step, nothing more was to be bought, and the bot ended holding it."
         },
         "error": {
           "type": "string",
-          "description": "Added 2026-10-05 (MH audit line 13): with done error, the exchange's text that stopped the bot; also (RULINGS 218 b) while the bot waits in repair on the exchange's refusal of its spot sale of the rest, that refusal's text."
+          "description": "Added 2026-10-05: with done error, the exchange's text that stopped the bot; also while the bot waits in repair on the exchange's refusal of its spot sale of the rest, that refusal's text."
         },
         "errorWords": {
           "type": "object",
-          "description": "Added 2026-11-15 (0063 d5): with `error`, the message text and its code where the exchange has codes, as the venue's reader takes them out of it (a JSON reply on Bybit and Binance). `error` keeps the reply unchanged. Absent for words goodcryptoX wrote itself and on older runtimes.",
+          "description": "Added 2026-11-15: with `error`, the message text and its code where the exchange has codes, as the venue's reader takes them out of it (a JSON reply on Bybit and Binance). `error` keeps the reply unchanged. Absent for words goodcryptoX wrote itself and on older runtimes.",
           "required": ["text"],
           "additionalProperties": false,
           "properties": { "text": { "type": "string" }, "code": { "type": "string" } }
         },
         "why": {
           "type": "string",
-          "description": "Added 2026-10-05 (ruling 203): with `error`, our explanation of what the error was, in the person's language (the `language` setting; English when none is chosen or the language has no text for it); the exchange's own words stay raw in `error`. Absent without `error`; a reader that does not know it shows `error` alone."
+          "description": "Added 2026-10-05: with `error`, our explanation of what the error was, in the person's language (the `language` setting; English when none is chosen or the language has no text for it); the exchange's own words stay raw in `error`. Absent without `error`; a reader that does not know it shows `error` alone."
         },
         "paused": {
           "const": true,
-          "description": "Added 2026-10-04 (ruling 73 (a)): the trading key that created the bot is suspended or revoked; the bot adds nothing (its entry and averaging orders cancelled, a new cycle waits) and keeps its take-profit, stop-loss and closes. Absent: not paused."
+          "description": "Added 2026-10-04: the trading key that created the bot is suspended or revoked; the bot adds nothing (its entry and averaging orders cancelled, a new cycle waits) and keeps its take-profit, stop-loss and closes. Absent: not paused."
         },
         "fixable": {
           "type": "array",
           "items": { "type": "integer", "minimum": 1 },
-          "description": "Added 2026-12-01 (0040 amendment 8, rows 552 and 765): the running cycle's averaging levels (1-based) that Fix failed places now: the levels the `restore-level` command takes, a level that never had an order included; empty while a pause, a repair or an order of the level that can still trade would refuse it. Fix failed is offered on the bot only when it is not empty. Absent (older runtimes): a reader falls back to the failed levels it lists."
+          "description": "Added 2026-12-01: the running cycle's averaging levels (1-based) that Fix failed places now: the levels the `restore-level` command takes, a level that never had an order included; empty while a pause, a repair or an order of the level that can still trade would refuse it. Fix failed is offered on the bot only when it is not empty. Absent (older runtimes): a reader falls back to the failed levels it lists."
         },
         "repair": {
           "type": "object",
@@ -213,7 +213,7 @@
             "reasons",
             "orders"
           ],
-          "description": "0016 d15: new risk withheld until the person chooses: the bot's own reasons and its orders the order reducer holds in REPAIR. Absent: not in repair.",
+          "description": "New risk withheld until the person chooses: the bot's own reasons and its orders the order reducer holds in REPAIR. Absent: not in repair.",
           "properties": {
             "reasons": {
               "type": "array",
@@ -229,7 +229,7 @@
                   "differs"
                 ]
               },
-              "description": "key-limit (added 2026-10-04): the trading key that created the bot cannot start the next cycle: its limits have no room for it (the 24 hours, the largest order, the account or the market; rulings 109 2 (a), 171 (a)); the bot goes on by itself as soon as they have room (ruling 170 (b)). differs (added 2026-10-05, decision 0016 Amendment 2): the exchange's position differs from the bots' records and the item is open (`attention`). entry-too-small (added 2026-11-13, decision 0045 amendment 3 d10): the entry was not sent because at this price it is under the exchange's minimum (it rounds to no contract or coin, or a cycle scaled by the Investment is under the minimum order value); entry-refused is the exchange's own refusal; both wait for Retry or Stop. entry-no-sol (added 2026-11-16, decision 0040 amendment 12 D4): the cycle planned nothing because the wallet's SOL is what the bot keeps for its network fees; it waits for Retry or Stop."
+              "description": "key-limit (added 2026-10-04): the trading key that created the bot cannot start the next cycle: its limits have no room for it (the 24 hours, the largest order, the account or the market); the bot goes on by itself as soon as they have room. differs (added 2026-10-05): the exchange's position differs from the bots' records and the item is open (`attention`). entry-too-small (added 2026-11-13): the entry was not sent because at this price it is under the exchange's minimum (it rounds to no contract or coin, or a cycle scaled by the Investment is under the minimum order value); entry-refused is the exchange's own refusal; both wait for Retry or Stop. entry-no-sol (added 2026-11-16): the cycle planned nothing because the wallet's SOL is what the bot keeps for its network fees; it waits for Retry or Stop."
             },
             "orders": {
               "type": "array",
@@ -246,11 +246,11 @@
         "live": {
           "type": "integer",
           "minimum": 1,
-          "description": "Added 2026-11-23 (0071): a count that grows when what the bot's details show changed with no journal row (its entry's level set as a market cap moved with the coin's dollar price, or that price was lost or came back), so an open details panel reads them again at the same seq. Absent: not changed so in this run."
+          "description": "Added 2026-11-23: a count that grows when what the bot's details show changed with no journal row (its entry's level set as a market cap moved with the coin's dollar price, or that price was lost or came back), so an open details panel reads them again at the same seq. Absent: not changed so in this run."
         },
         "waitingPrice": {
           "const": true,
-          "description": "Added 2026-10-05 (MH's audit list line 4 iii): gcx has had no price of the bot's coin since it started or woke, and the bot's entry, averaging orders or timer wait for one; it goes on by itself at the first price. A status, not a repair. Absent: not waiting for a price."
+          "description": "Added 2026-10-05: gcx has had no price of the bot's coin since it started or woke, and the bot's entry, averaging orders or timer wait for one; it goes on by itself at the first price. A status, not a repair. Absent: not waiting for a price."
         },
         "attention": {
           "type": "object",
@@ -261,7 +261,7 @@
             "exchange",
             "since"
           ],
-          "description": "Deprecated with 0028 d18 (stream 2, 2026-10-06; never in a public release, but it is in the test dmgs 6145 and 6272; the Dashboard shows no bot item, no exit-rest row of a bot and no waiting rest of the person until stream 3): no longer sent; the runtime topic's `bot` row carries every item of the bot, this one included. A runtime before it: added 2026-10-05 (decision 0016 Amendment 2, replacing the warning of MH's audit list line 33): \"Only gcx trades this coin\" is on and the exchange's position on the coin (on spot, the holding) differs from the sum of gcx's bots' records there on two trusted reads 90 s apart: the bot paused its new orders and waits for the person's choice. key: the episode's (the Dashboard's Needs your attention row; POST /api/v1/attention/done); exchange: the exchange's signed size as confirmed; since: the last agreement; done: the Dashboard row was hidden by its Done (the bot stays paused). Absent while nothing differs and on a done bot.",
+          "description": "Deprecated, no longer sent; the runtime topic's `bot` row carries every item of the bot, this one included. A runtime before it: added 2026-10-05: \"Only gcx trades this coin\" is on and the exchange's position on the coin (on spot, the holding) differs from the sum of gcx's bots' records there on two trusted reads 90 s apart: the bot paused its new orders and waits for the person's choice. key: the episode's (the Dashboard's Needs your attention row; POST /api/v1/attention/done); exchange: the exchange's signed size as confirmed; since: the last agreement; done: the Dashboard row was hidden by its Done (the bot stays paused). Absent while nothing differs and on a done bot.",
           "properties": {
             "kind": {
               "const": "position"
@@ -286,7 +286,7 @@
           "required": [
             "size"
           ],
-          "description": "The bot's own count of its current cycle (0016 d11), not the exchange's.",
+          "description": "The bot's own count of its current cycle, not the exchange's.",
           "properties": {
             "allocation": { "const": "unresolved" },
             "size": {
@@ -310,6 +310,9 @@
             "accountMarginMode": {
               "$ref": "position-row.schema.json#/properties/accountMarginMode"
             },
+            "leverageLocked": {
+              "$ref": "position-row.schema.json#/properties/leverageLocked"
+            },
             "unknownFields": {
               "$ref": "position-row.schema.json#/properties/unknownFields"
             },
@@ -321,15 +324,16 @@
         "profitIncomplete": { "const": true },
         "tokenTax": { "$ref": "order-row.schema.json#/$defs/signed", "description": "Transfer tax in the bot quote currency, already reflected in net fills and realizedPnl and included in fees/exchangeFees. Display separately by removing this amount from the fee component; never subtract again from realizedPnl. Absent on older rows without a separate tax aggregate." },
         "tokenTaxIncomplete": { "const": true, "description": "The tax total includes estimated or unpriced costs. A zero known subtotal is unknown, never a proven zero tax." },
+        "fundingIncomplete": { "const": true, "description": "Part of this bot's funding could not be read from the exchange. `funding` and the PnL leave it out." },
         "pnlNotPriced": {"const":true,"description":"Some attributed AMM charges have no known valuation; display zero with Not priced while retaining original amounts"},
         "pnlEstimated": {"const":true,"description":"Some attributed AMM expenses use last valuation or remain unpriced; original costs are retained"},
         "realizedPnl": {
           "$ref": "order-row.schema.json#/$defs/signed",
-          "description": "Every cycle's, fees included; the coins kept (profitCoin) count at their value at the fill (0069)"
+          "description": "Every cycle's, fees included; the coins kept (profitCoin) count at their value at the fill"
         },
         "profitCoin": {
           "$ref": "order-row.schema.json#/$defs/decimal",
-          "description": "Added 2026-11-20 (decision 0069): the base coins the bot's take profits kept for you (settings.profitInCoin); yours from the fill. Absent: none"
+          "description": "Added 2026-11-20: the base coins the bot's take profits kept for you (settings.profitInCoin); yours from the fill. Absent: none"
         },
         "profitCoinValue": {
           "$ref": "order-row.schema.json#/$defs/decimal",
@@ -341,7 +345,7 @@
         },
         "funding": {
           "$ref": "order-row.schema.json#/$defs/signed",
-          "description": "Paid negative, received positive: the sum of its cycles' funding (src/domain/dca/live.ts Iteration.funding), each payment on its account and coin split by the bot's share of the account's position (0016 Amendment 1 B64)."
+          "description": "Paid negative, received positive: the sum of its cycles' funding, each payment on its account and coin split by the bot's share of the account's position."
         },
         "fees": {
           "$ref": "order-row.schema.json#/$defs/signed",
@@ -349,15 +353,15 @@
         },
         "platformFees": {
           "$ref": "order-row.schema.json#/$defs/decimal",
-          "description": "Added in A46. gcx's platform fee of every fill of the bot's orders (Hyperliquid's builderFee, src/domain/dca/live.ts Iteration.platformFees). The venue's fee includes it, so realizedPnl already has both fees and platformFees taken out."
+          "description": "gcx's platform fee of every fill of the bot's orders (Hyperliquid's builderFee). The venue's fee includes it, so realizedPnl already has both fees and platformFees taken out."
         },
         "builderFee": {
           "type": "boolean",
-          "description": "Added in Build 6 (MH 2026-12-11). Whether the bot's venue takes gcx's fee with the trade (its VenueInfo.builderFee, as a Grid row serves it): false on a venue without it, where the panel shows no Platform fees row while platformFees is zero. Absent: taken (every row served before it)."
+          "description": "Whether the bot's venue takes gcx's fee with the trade (its VenueInfo.builderFee, as a Grid row serves it): false on a venue without it, where the panel shows no Platform fees row while platformFees is zero. Absent: taken (every row served before it)."
         },
         "invested": {
           "$ref": "order-row.schema.json#/$defs/decimal",
-          "description": "goodcryptoX's Invested (EN algo.dcaInvestedInfo), the panel's Max planned: the largest plan of a cycle over every cycle; the base of the percentages. A cycle started by 0064's build counts its unrounded plan, the typed Investment × its scale (planTop on its allowance row); an older cycle the notional of its entry and averaging orders. A bot with no cycle yet (waiting for its start or its signal) shows its plan, worked out when the row is served: sized as a share of the account, at the account's last read, 0 before any (corrected by 0064, which showed 0 until the entry filled)."
+          "description": "goodcryptoX's Invested (EN algo.dcaInvestedInfo), the panel's Max planned: the largest plan of a cycle over every cycle; the base of the percentages. A cycle started since 2026-11-14 counts its unrounded plan, the typed Investment × its scale (planTop on its allowance row); an older cycle the notional of its entry and averaging orders. A bot with no cycle yet (waiting for its start or its signal) shows its plan, worked out when the row is served: sized as a share of the account, at the account's last read, 0 before any."
         },
         "apr": {
           "$ref": "order-row.schema.json#/$defs/signed",
@@ -365,35 +369,35 @@
         },
         "investedPeak": {
           "$ref": "order-row.schema.json#/$defs/decimal",
-          "description": "Added 2026-10-17 (0016 Amendment 10, Max reached): the most the bot had at one time in its position (its cycles' cost at their entry prices, the current cycle and the parts still to close, fees outside) and in its entry and averaging orders resting on the exchange (each at its price × what is left of it; a take-profit or a stop-loss counts for nothing). Absent while not positive."
+          "description": "Added 2026-10-17 (Max reached): the most the bot had at one time in its position (its cycles' cost at their entry prices, the current cycle and the parts still to close, fees outside) and in its entry and averaging orders resting on the exchange (each at its price × what is left of it; a take-profit or a stop-loss counts for nothing). Absent while not positive."
         },
         "investedAverage": {
           "$ref": "order-row.schema.json#/$defs/decimal",
-          "description": "Added 2026-10-17 (0016 Amendment 10, Average): what the bot had in its position and its resting entry and averaging orders (as investedPeak counts them) on average over its running time (from its creation to its end, else the row's time); time with nothing counts as nothing. Moves with time: also in the bots topic's refresh. Absent while not positive."
+          "description": "Added 2026-10-17 (Average): what the bot had in its position and its resting entry and averaging orders (as investedPeak counts them) on average over its running time (from its creation to its end, else the row's time); time with nothing counts as nothing. Moves with time: also in the bots topic's refresh. Absent while not positive."
         },
         "aprPeak": {
           "$ref": "order-row.schema.json#/$defs/signed",
-          "description": "Added 2026-10-17 (0016 Amendment 10): `apr` on investedPeak instead of Invested. Moves with time: also in the refresh. Absent with investedPeak, and while no time ran."
+          "description": "Added 2026-10-17: `apr` on investedPeak instead of Invested. Moves with time: also in the refresh. Absent with investedPeak, and while no time ran."
         },
         "aprAverage": {
           "$ref": "order-row.schema.json#/$defs/signed",
-          "description": "Added 2026-10-17 (0016 Amendment 10): `apr` on investedAverage instead of Invested; the running time cancels, so it is the yearly rate while money was held, unmoved while the bot holds nothing. Moves with time: also in the refresh. Absent with investedAverage."
+          "description": "Added 2026-10-17: `apr` on investedAverage instead of Invested; the running time cancels, so it is the yearly rate while money was held, unmoved while the bot holds nothing. Moves with time: also in the refresh. Absent with investedAverage."
         },
         "ownFunds": {
           "$ref": "order-row.schema.json#/$defs/decimal",
-          "description": "Added 2026-10-17 (0016 Amendment 10): Invested in own funds, what the bot needs from the account. A cycle started by 0064's build: its plan × its needPerPlan (its allowance row), the most the account needs at any moment of the cycle for it to reach its stop, or to fill its last averaging order without one, fees included; an older cycle: its orders' notional divided by its leverage (read at its entry; a cycle before the bot's first known leverage takes that one), as before. Perpetuals only; absent on spot, before any leverage is known, and while not positive."
+          "description": "Added 2026-10-17: Invested in own funds, what the bot needs from the account. A cycle started since 2026-11-14: its plan × its needPerPlan (its allowance row), the most the account needs at any moment of the cycle for it to reach its stop, or to fill its last averaging order without one, fees included; an older cycle: its orders' notional divided by its leverage (read at its entry; a cycle before the bot's first known leverage takes that one), as before. Perpetuals only; absent on spot, before any leverage is known, and while not positive."
         },
         "ownFundsPeak": {
           "$ref": "order-row.schema.json#/$defs/decimal",
-          "description": "Added 2026-10-17 (0016 Amendment 10): investedPeak in own funds, each cycle's cost and resting orders × its needPerPlan (a cycle started by 0064's build), else divided by its leverage. As ownFunds, absent on spot, before any leverage is known, and while not positive."
+          "description": "Added 2026-10-17: investedPeak in own funds, each cycle's cost and resting orders × its needPerPlan (a cycle started since 2026-11-14), else divided by its leverage. As ownFunds, absent on spot, before any leverage is known, and while not positive."
         },
         "ownFundsAverage": {
           "$ref": "order-row.schema.json#/$defs/decimal",
-          "description": "Added 2026-10-17 (0016 Amendment 10): investedAverage in own funds. Moves with time: also in the refresh. As ownFunds, absent on spot, before any leverage is known, and while not positive."
+          "description": "Added 2026-10-17: investedAverage in own funds. Moves with time: also in the refresh. As ownFunds, absent on spot, before any leverage is known, and while not positive."
         },
         "breakeven": {
           "const": true,
-          "description": "B18: the current cycle's take-profit was moved to breakeven (its average plus the fees paid so far)."
+          "description": "The current cycle's take-profit was moved to breakeven (its average plus the fees paid so far)."
         },
         "change": {
           "type": "object",
@@ -414,7 +418,7 @@
               ]
             }
           },
-          "description": "Added 2026-10-18 (MH 726 (e)): the current cycle's take-profit's `change` (order-row.schema.json): the last command since the runtime started that moved it (Move to breakeven) and how it ended at the exchange. Absent while not known, and after a restart."
+          "description": "Added 2026-10-18: the current cycle's take-profit's `change` (order-row.schema.json): the last command since the runtime started that moved it (Move to breakeven) and how it ended at the exchange. Absent while not known, and after a restart."
         },
         "counters": {
           "type": "object",
@@ -434,7 +438,7 @@
             "cycles": {
               "type": "integer",
               "minimum": 0,
-              "description": "Cycles that reached zero (0016 §3.1)."
+              "description": "Cycles that reached zero."
             },
             "averagingFilled": {
               "type": "integer",
@@ -475,7 +479,7 @@
         },
         "scale": {
           "type": "string",
-          "description": "A2 d69: the current cycle's journaled sizing factor; absent in older rows means one"
+          "description": "The current cycle's journaled sizing factor; absent in older rows means one"
         },
         "exitHolders": {
           "description": "The current cycle's armed exits, independent of the preferences in settings. Null means no confirmed holder for that exit. Older runtimes omit the field.",
@@ -499,7 +503,7 @@
         },
         "startedAt": {
           "type": "integer",
-          "description": "Added 2026-10-17 (MH 706 (a)): when the bot really started: at its creation with no start time, else when its start time came or Start now was pressed. Absent only while it waits for its start (derived by the fold, so a bot any build started has it)."
+          "description": "Added 2026-10-17: when the bot really started: at its creation with no start time, else when its start time came or Start now was pressed. Absent only while it waits for its start (derived by the fold, so a bot any build started has it)."
         },
         "endedAt": {
           "type": "integer"
@@ -511,7 +515,7 @@
         "leverage": {
           "type": "string",
           "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
-          "description": "Added 3.2.1 (0016 amendment 14): the bot's last known account leverage on its coin, the one its next cycle takes; absent on spot and until first read. A bot with settings.slLossPct (deprecated, a percent of the margin) shows it as a share of the Investment: slLossPct ÷ leverage, rounded down to two places (20 at 10x reads 2), as the panel does; with no leverage known on a perpetual, the stop it runs on is the distance slPct."
+          "description": "Added 3.2.1: the bot's last known account leverage on its coin, the one its next cycle takes; absent on spot and until first read. A bot with settings.slLossPct (deprecated, a percent of the margin) shows it as a share of the Investment: slLossPct ÷ leverage, rounded down to two places (20 at 10x reads 2), as the panel does; with no leverage known on a perpetual, the stop it runs on is the distance slPct."
         },
         "pastStop": {
           "type": "object",
@@ -533,7 +537,7 @@
               "const": true
             }
           },
-          "description": "Added 2026-10-17 (MH 623 (f)): the current cycle's stop, worked out from the expected loss (settings slMaxLossPct or slLossPct), comes before averaging orders `from` to `to`, which the cycle does not place; `spot` where no leverage moves it: a spot pair, or (added 3.2.1, 0016 amendment 14) a stop typed as a share of the Investment (slMaxLossPct). Absent otherwise. The details and the Dashboard's Worth a look name them."
+          "description": "Added 2026-10-17: the current cycle's stop, worked out from the expected loss (settings slMaxLossPct or slLossPct), comes before averaging orders `from` to `to`, which the cycle does not place; from 3.3.2 also the averaging orders saved in the running cycle and left out because the stop comes first; `spot` where no leverage moves it: a spot pair, or (added 3.2.1) a stop typed as a share of the Investment (slMaxLossPct). Absent otherwise. The details and the Dashboard's Worth a look name them."
         },
         "accountPosition": {
           "type": "object",
@@ -569,6 +573,9 @@
             "accountMarginMode": {
               "$ref": "position-row.schema.json#/properties/accountMarginMode"
             },
+            "leverageLocked": {
+              "$ref": "position-row.schema.json#/properties/leverageLocked"
+            },
             "unknownFields": {
               "$ref": "position-row.schema.json#/properties/unknownFields"
             },
@@ -602,12 +609,18 @@
         "pnlEstimated": {"const": true},
         "tokenTax": { "$ref": "order-row.schema.json#/$defs/signed", "description": "Transfer tax in the bot quote currency, already reflected in net fills and realizedPnl and included in fees/exchangeFees. Display separately by removing this amount from the fee component; never subtract again from realizedPnl. Absent on older rows without a separate tax aggregate." },
         "tokenTaxIncomplete": { "const": true, "description": "The tax total includes estimated or unpriced costs. A zero known subtotal is unknown, never a proven zero tax." },
+        "fundingIncomplete": { "const": true, "description": "Part of this bot's funding could not be read from the exchange. `funding` and the PnL leave it out." },
         "pnlNotPriced": {"const": true},
         "id": {
           "type": "string"
         },
         "type": {
           "const": "grid"
+        },
+        "live": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Added 2026-12-26: a count that grows when the Grid's row changed with no journal row (its funding is whole again, or a level's price or wait moved), so a row with the same seq and a greater count is the newer one. Absent: not changed so in this run."
         },
         "sourceId": { "type": "string" },
         "instrumentId": { "type": "string" },
@@ -624,7 +637,7 @@
         },
         "leverage": {
           "type": "string",
-          "description": "d100(b): the last recorded grid leverage, served even while its position is flat; absent on spot or an older grid"
+          "description": "The last recorded grid leverage, served even while its position is flat; absent on spot or an older grid"
         },
         "state": {
           "enum": [
@@ -644,6 +657,7 @@
             "wrappedNative": { "$ref": "grid-bot-create.schema.json#/properties/wrappedNative" },
             "investment": { "$ref": "grid-bot-create.schema.json#/properties/investment" },
             "exitType": { "$ref": "grid-bot-create.schema.json#/properties/exitType" },
+            "trailOuterExit": { "$ref": "grid-bot-create.schema.json#/properties/trailOuterExit" },
             "distance": { "$ref": "grid-bot-create.schema.json#/properties/distance" },
             "caps": { "$ref": "grid-bot-create.schema.json#/properties/caps" },
             "count": { "$ref": "grid-bot-create.schema.json#/properties/count" },
@@ -800,24 +814,28 @@
         "failed": {
           "type": "integer",
           "minimum": 1,
-          "description": "Added 2026-11-11 (0040 amendment 8 d166): how many of the grid's orders failed (refused, or canceled by the exchange) and wait for Fix failed or for the grid to put them back. Absent: none (and on a grid that is done)."
+          "description": "Added 2026-11-11: how many of the grid's orders failed (refused, or canceled by the exchange) and wait for Fix failed or for the grid to put them back. Absent: none (and on a grid that is done)."
         },
         "paused": {
           "const": true,
-          "description": "Added 2026-11-11 (0040 amendment 8 §6), as the DCA row's: the trading key that created the grid is suspended or revoked; it adds nothing, and Fix failed answers at once that it is paused. Absent: not paused."
+          "description": "Added 2026-11-11, as the DCA row's: the trading key that created the grid is suspended or revoked; it adds nothing, and Fix failed answers at once that it is paused. Absent: not paused."
+        },
+        "keptForTrails": {
+          "type": "string",
+          "description": "Added 2026-12-24: spot, the coins this Grid's trailing exits will sell. The app holds these exits, so the exchange still states the coins as free; a new Grid doesn't take them. Absent: none."
         },
         "failedPast": {
           "type": "integer",
           "minimum": 1,
-          "description": "Added 2026-11-11 (0040 amendment 8 d158.8): how many of the grid's failed orders a Fix failed now would send at once, the last price already past them. Absent: none."
+          "description": "Added 2026-11-11: how many of the grid's failed orders a Fix failed now would send at once, the last price already past them. Absent: none."
         },
         "sendAll": {
           "const": true,
-          "description": "Added 2026-11-13 (MH: we never withhold an order for a limit we believe the exchange has): the grid places every level whose size is not zero, under the exchange's minimum or not; a level the exchange refuses is one of its failed orders. Absent: a grid launched by an earlier version, whose levels under the minimum wait without an order until it is relaunched."
+          "description": "Added 2026-11-13: the grid places every level whose size is not zero, under the exchange's minimum or not; a level the exchange refuses is one of its failed orders. Absent: a grid launched by an earlier version, whose levels under the minimum wait without an order until it is relaunched."
         },
         "failedWhy": {
           "enum": ["money", "other", "mixed"],
-          "description": "Added 2026-11-11 (0040 amendment 8 d166), while `failed` is above zero: money when every failed order was refused or canceled for money, other when none was, mixed otherwise."
+          "description": "Added 2026-11-11, while `failed` is above zero: money when every failed order was refused or canceled for money, other when none was, mixed otherwise."
         },
         "gridProfitUnit": {
           "enum": [
@@ -832,32 +850,32 @@
         },
         "gridProfitQuote": {
           "type": "string",
-          "description": "Settlement ledger contribution used in Total; quote on linear/spot, settlement coin on inverse. Since 0069 (Profit in the coin): what came back less what was owed, the kept coins apart (gridProfitCoinValue)."
+          "description": "Settlement ledger contribution used in Total; quote on linear/spot, settlement coin on inverse. Since 3.3.0: what came back less what was owed, the kept coins apart (gridProfitCoinValue)."
         },
         "trailingCoin": {
           "type": "object",
           "additionalProperties": false,
           "required": ["size", "value"],
           "properties": { "size": { "type": "string" }, "value": { "type": "string" } },
-          "description": "Added with 0069 d15 (0040 amendment 6 §5): on a grid with Profit in the coin and Trailing exits, the coins its fired trailing exits kept beyond a limit at their levels (`size`, in the coin) and their value at the fill (`value`, in the quote); the Trailing exits line in the coin. Absent: none."
+          "description": "On a grid with Profit in the coin and Trailing exits, the coins its fired trailing exits kept beyond a limit at their levels (`size`, in the coin) and their value at the fill (`value`, in the quote); the Trailing exits line in the coin. Absent: none."
         },
         "gridProfitCoinValue": {
           "type": "string",
-          "description": "Added with 0069 d16 (Profit in the coin, spot): the coins the grid kept as profit, each at its closing's fill price, in the quote; part of Grid profit, realizedPnl and total, never of the position (the kept coins are the person's: Stop with Close position does not sell them). Absent: none kept since this version (a grid of an earlier version gets it at its update)."
+          "description": "The coins the grid kept as profit, each at its closing's fill price, in the quote; part of Grid profit, realizedPnl and total, never of the position (the kept coins are the person's: Stop with Close position does not sell them). Absent: none kept since this version (a grid of an earlier version gets it at its update)."
         },
         "trailing": {
           "type": "object",
           "additionalProperties": false,
           "required": ["gain", "value"],
           "properties": { "gain": { "type": "string" }, "value": { "type": "string" } },
-          "description": "Added 2026-10-28 (0040 amendment 6): the trailing exits' running sums, decimal strings in the quote: `gain` = Σ per fill of a trailing exit (fill − level) × size in the exit's favour − the fee paid + the platform fee × level ÷ fill; `value` = Σ level × size. What trailing earned against limit exits = gain + the account's maker rate × value. Absent until a trailing exit fills (both zero)"
+          "description": "Added 2026-10-28: the trailing exits' running sums, decimal strings in the quote: `gain` = Σ per fill of a trailing exit (fill − level) × size in the exit's favour − the fee paid + the platform fee × level ÷ fill; `value` = Σ level × size. What trailing earned against limit exits = gain + the account's maker rate × value. Absent until a trailing exit fills (both zero)"
         },
         "total": {
           "type": [
             "string",
             "null"
           ],
-          "description": "Total PnL, realized plus unrealized, a decimal string. null while the grid holds a position the app has no price to value at yet (on perpetuals the mark, on spot the last trade): then `position.unrealized` is null and `position.waiting` true, and a Take profit, Stop loss or Max drawdown on total PnL with Count the open position on cannot fire until a value arrives; the bot says so once by a `grid.valuation` notification (0040 d13 (6)). Described 2026-11-20 (unwatched-alert-1120); the field is unchanged"
+          "description": "Total PnL, realized plus unrealized, a decimal string. null while the grid holds a position the app has no price to value at yet (on perpetuals the mark, on spot the last trade): then `position.unrealized` is null and `position.waiting` true, and a Take profit, Stop loss or Max drawdown on total PnL with Count the open position on cannot fire until a value arrives; the bot says so once by a `grid.valuation` notification. Described 2026-11-20; the field is unchanged"
         },
         "profitIncomplete": { "const": true },
         "position": {
@@ -875,6 +893,9 @@
             "accountMarginMode": {
               "$ref": "position-row.schema.json#/properties/accountMarginMode"
             },
+            "leverageLocked": {
+              "$ref": "position-row.schema.json#/properties/leverageLocked"
+            },
             "unknownFields": {
               "$ref": "position-row.schema.json#/properties/unknownFields"
             }
@@ -883,7 +904,7 @@
         "orders": {
           "type": "array",
           "items": { "$ref": "#/$defs/gridOrder" },
-          "description": "The grid's orders. Empty until the Grid starts (waiting for its signal or its start price); a runtime before 3.3.0 left it out until then. Added 2026-11-15 (0063 slice G), on an order that failed (`status` failed): `error`, why it failed: its latest try as the order rows tell it (`why` our sentence; `errorType`, `exchangeWords`, `reason` and `refusalBy` as on an order row), or, with no such try, the sentence of what the grid knows (`why` alone); `retry: true` while `restore-level` with its `cloid` would place it again now (as the order row's `retry`); and `past: true` while placing it again would fill it at once (added 2026-11-15, round 2). All absent on older runtimes."
+          "description": "The grid's orders. Empty until the Grid starts (waiting for its signal or its start price); a runtime before 3.3.0 left it out until then. Added 2026-11-15, on an order that failed (`status` failed): `error`, why it failed: its latest try as the order rows tell it (`why` our sentence; `errorType`, `exchangeWords`, `reason` and `refusalBy` as on an order row), or, with no such try, the sentence of what the grid knows (`why` alone); `retry: true` while `restore-level` with its `cloid` would place it again now (as the order row's `retry`); and `past: true` while placing it again would fill it at once (added 2026-11-15). All absent on older runtimes."
         },
         "ordersAfter": { "type": ["string", "null"], "description": "Continuation for ended Grid orders. Null at the end." },
         "base": { "$ref": "#/$defs/gridMove", "description": "The chart state immediately before the first move in this page." },
@@ -931,6 +952,9 @@
             "accountMarginMode": {
               "$ref": "position-row.schema.json#/properties/accountMarginMode"
             },
+            "leverageLocked": {
+              "$ref": "position-row.schema.json#/properties/leverageLocked"
+            },
             "unknownFields": {
               "$ref": "position-row.schema.json#/properties/unknownFields"
             },
@@ -952,12 +976,12 @@
         },
         "closesPosition": {
           "type": "boolean",
-          "description": "While the grid is stopping (state closing): whether this stop closes its position (Stop with close, Force close) or only cancels its orders. Absent in every other state, and from a runtime older than this field. Added 2026-11-11 (STOP-ENDS)"
+          "description": "While the grid is stopping (state closing): whether this stop closes its position (Stop with close, Force close) or only cancels its orders. Absent in every other state, and from a runtime older than this field. Added 2026-11-11"
         },
         "unconfirmed": {
           "type": "integer",
           "minimum": 1,
-          "description": "While the grid is stopping: how many of its orders' cancels got no answer from the exchange after every try (each is an item on the bot; Stop pressed again sends those cancels again, and is a Stop like the first: it takes the bot's Close position on stop setting, not the close choice of the stop under way). Absent when none, and from a runtime older than this field. Added 2026-11-11 (STOP-ENDS)"
+          "description": "While the grid is stopping: how many of its orders' cancels got no answer from the exchange after every try (each is an item on the bot; Stop pressed again sends those cancels again, and is a Stop like the first: it takes the bot's Close position on stop setting, not the close choice of the stop under way). Absent when none, and from a runtime older than this field. Added 2026-11-11"
         },
         "coinFeePct": {
           "type": "string",
@@ -969,7 +993,7 @@
         },
         "ownFunds": {
           "type": "string",
-          "description": "Perpetuals: invested in own funds, × the grid's need per unit of Investment on its layout now (what the account needs for the grid to reach its stop, or to fill its last level without one, fees included), worked out when the row is served, finished grids included (0064 d8; before it ÷ the grid's leverage). The same factor gives ownFundsCurrent and ownFundsAverage; ÷ the leverage while the grid has no layout"
+          "description": "Perpetuals: invested in own funds, × the grid's need per unit of Investment on its layout now (what the account needs for the grid to reach its stop, or to fill its last level without one, fees included), worked out when the row is served, finished grids included (before it ÷ the grid's leverage). The same factor gives ownFundsCurrent and ownFundsAverage; ÷ the leverage while the grid has no layout"
         },
         "ownFundsCurrent": {
           "type": "string"

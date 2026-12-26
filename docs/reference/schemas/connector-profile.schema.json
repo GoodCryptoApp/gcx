@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://goodcrypto.app/schemas/connector-profile.schema.json",
-  "title": "Laptop connector private profile (0042 R2)",
+  "title": "Laptop connector private profile",
   "description": "Private per-user storage, never a support export. No API key or pairing code. Completion/removal writes compare the authenticated session's seed. Unknown future fields are additive.",
   "type": "object",
   "required": ["id", "target", "names", "completed"],
@@ -21,7 +21,7 @@
     "protectedSeed": { "type": "string", "maxLength": 4096, "description": "Windows DPAPI CurrentUser ciphertext in canonical base64url; replaces seed on disk" },
     "completed": { "type": "boolean" },
     "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "Only an actually bound port is saved" },
-    "connected": { "type": "boolean", "default": false, "description": "R4 remembered connect state; --always sets it, --disconnect/removal clears it" }
+    "connected": { "type": "boolean", "default": false, "description": "The remembered connect state; --always sets it, --disconnect/removal clears it" }
   },
   "allOf": [{ "if": { "properties": { "completed": { "const": true } } }, "then": { "anyOf": [{ "required": ["seed"] }, { "required": ["protectedSeed"] }] } }]
 }

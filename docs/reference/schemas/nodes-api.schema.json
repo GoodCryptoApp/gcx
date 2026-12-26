@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/nodes-api.schema.json",
   "title": "Blockchain nodes",
-  "description": "0042 amendment 4: the nodes goodcryptoX uses to read each blockchain and send your trades. A node's address is never returned: a node is its host and the last four letters or digits of its address.",
+  "description": "The nodes goodcryptoX uses to read each blockchain and send your trades. A node's address is never returned: a node is its host and the last four letters or digits of its address.",
   "oneOf": [
     {
       "$ref": "#/$defs/nodesChange"
@@ -75,7 +75,7 @@
         "plan": { "$ref": "#/$defs/planChange" },
         "heliusAccount": { "$ref": "#/$defs/heliusAccountAdd" }
       },
-      "description": "One change a request (the second judge's finding 7): add (with anyway), remove, trade, sendToAll, plan or a second Helius account for measured price capacity. A node's id is one this route served (at most 36 characters).",
+      "description": "One change a request: add (with anyway), remove, trade, sendToAll, plan or a second Helius account for measured price capacity. A node's id is one this route served (at most 36 characters).",
       "oneOf": [
         {
           "required": [
@@ -165,7 +165,7 @@
         },
         "streams": {
           "type": "boolean",
-          "description": "0042 amendment 9: own nodes only. The streaming check's last answer: true, the node keeps prices and balances live over its socket; false, it takes calls and sends trades only. Absent: not checked yet. The check runs at add, at the app's start and at most once in 30 s at a read of the nodes, never for the Helius node"
+          "description": "Own nodes only. The streaming check's last answer: true, the node keeps prices and balances live over its socket; false, it takes calls and sends trades only. Absent: not checked yet. The check runs at add, at the app's start and at most once in 30 s at a read of the nodes, never for the Helius node"
         },
         "priceCoins": { "type": "array", "items": { "type": "string" } },
         "tradeWaitUntil": { "type": "integer", "minimum": 0, "description": "On an own node, the expiry in Unix milliseconds of a measured critical-path order wait on its allowance." },
@@ -179,7 +179,7 @@
             "plan": { "$ref": "#/$defs/planName" },
             "renewalDay": { "$ref": "#/$defs/renewalDay" },
             "renewsAt": { "type": "integer", "minimum": 0, "description": "Locally estimated next reset in Unix milliseconds. Absent on older runtimes." },
-            "resetDay": { "type": "integer", "minimum": 1, "maximum": 31, "description": "Additive (lane b7-provider-plans): the day of the month renewsAt falls on, by the runtime's clock. Absent on older runtimes." },
+            "resetDay": { "type": "integer", "minimum": 1, "maximum": 31, "description": "Additive: the day of the month renewsAt falls on, by the runtime's clock. Absent on older runtimes." },
             "defaultSource": { "enum": ["date-added", "estimate"], "description": "The local Free default derives its renewal day from the date added or an estimated anchor. Absent for local settings or older records with unknown provenance." },
             "separate": { "type": "boolean" },
             "paced": { "type": "boolean" },
@@ -192,7 +192,7 @@
         },
         "streaming": {
           "type": "boolean",
-          "description": "0042 amendment 9: the node carries a wallet socket or a price stream now. A public node may be true (wallet sockets). Absent from an older runtime"
+          "description": "The node carries a wallet socket or a price stream now. A public node may be true (wallet sockets). Absent from an older runtime"
         }
       }
     },
@@ -295,7 +295,7 @@
         },
         "streams": {
           "type": "boolean",
-          "description": "0042 amendment 9: after an add, whether the node streams (absent for a Helius key's address, which is not checked)"
+          "description": "After an add, whether the node streams (absent for a Helius key's address, which is not checked)"
         }
       }
     }

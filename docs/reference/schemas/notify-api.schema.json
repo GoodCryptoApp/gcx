@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/notify-api.schema.json",
   "title": "Notification API",
-  "description": "The scoped notices read and the personal routes of Settings › Notifications › Telegram (decision 0009 slice B).",
+  "description": "The scoped notices read and the personal routes of Settings › Notifications › Telegram.",
   "$defs": {
     "notices": {
       "description": "GET /api/v1/notices reads retained outbox evidence newest first by insertion. A key sees account notices within its account access and loss episodes for its own key. Without a cursor, the response is the caller's latest page. An empty array means no matching evidence on this page.",
@@ -29,7 +29,7 @@
         "templateId": {
           "description": "The stored notification template identifies the occurrence. The four loss templates identify daily, total, both, or unreadable loss.",
           "enum": [
-            "bot.sol-required", "account.sol-low", "agent.loss-stop", "agent.loss-stop-total", "agent.loss-stop-both", "agent.loss-unsure",
+            "bot.sol-required", "account.sol-low", "account.sol-low-off", "account.sol-bought", "agent.loss-stop", "agent.loss-stop-total", "agent.loss-stop-both", "agent.loss-unsure",
             "dca.avg-not-placed", "dca.avg-not-placed-min", "dca.avg-canceled", "dca.avg-part-canceled",
             "dca.executed-safety", "dca.executed-safety-canceled", "dca.executed-enter", "dca.executed-tp",
             "dca.executed-tp-coin", "dca.executed-sl", "dca.stopped.tp-coin", "dca.close-position", "grid.fill", "order.fill", "order.partial",
@@ -61,9 +61,9 @@
       "type": "object", "additionalProperties": false
     },
     "token": {
-      "description": "POST /api/v1/notify/telegram/token: the token BotFather gave (d11 (b)). Telegram must accept it (getMe) before it is kept, in the file telegram.token in the data folder, readable by its owner only; it is never answered, logged or stored anywhere else.",
+      "description": "POST /api/v1/notify/telegram/token: the token BotFather gave. Telegram must accept it (getMe) before it is kept, in the file telegram.token in the data folder, readable by its owner only; it is never answered, logged or stored anywhere else.",
       "type": "object", "additionalProperties": false, "required": ["token"],
-      "properties": { "token": { "type": "string", "pattern": "^[\\x21\\x22\\x24\\x26-\\x2e\\x30-\\x3e\\x40-\\x5b\\x5d-\\x7e]{1,100}$", "description": "Any 1 to 100 printable characters with no space and none of # % / ? \\\\ (the token goes into Telegram's path); Telegram's getMe is the check. The form warns on another shape than BotFather's while it is typed (first judge, finding 2)." } }
+      "properties": { "token": { "type": "string", "pattern": "^[\\x21\\x22\\x24\\x26-\\x2e\\x30-\\x3e\\x40-\\x5b\\x5d-\\x7e]{1,100}$", "description": "Any 1 to 100 printable characters with no space and none of # % / ? \\\\ (the token goes into Telegram's path); Telegram's getMe is the check. The form warns on another shape than BotFather's while it is typed." } }
     },
     "state": {
       "description": "GET /api/v1/notify/telegram, and the answer of POST /recheck: the bot, whether a chat is bound, the link's state, the topics, the outbox's counts and a one-touch set-up in progress.",
@@ -88,7 +88,7 @@
       }
     },
     "paired": {
-      "description": "POST /api/v1/notify/telegram/pair: Telegram's create link to open (d11 (a)). 422 {error, code} when one touch is not available: `code` is `one-touch`.",
+      "description": "POST /api/v1/notify/telegram/pair: Telegram's create link to open. 422 {error, code} when one touch is not available: `code` is `one-touch`.",
       "type": "object", "additionalProperties": false, "required": ["url"], "properties": { "url": { "type": "string" } }
     },
     "linked": {
@@ -101,11 +101,11 @@
       "properties": { "url": { "type": "string" }, "expiresAt": { "type": "integer", "description": "Unix ms." } }
     },
     "sample": {
-      "description": "The body of POST /api/v1/dev/telegram/send (ruling 82, the Internal build only): the sample to send with demo data, one of the `template` values of GET /api/v1/dev/telegram/samples: a template's id, or `<id>:<state>` for a further state of one template (an agent's order proposal: `:question`, `:placed`).",
+      "description": "The body of POST /api/v1/dev/telegram/send (the Internal build only): the sample to send with demo data, one of the `template` values of GET /api/v1/dev/telegram/samples: a template's id, or `<id>:<state>` for a further state of one template (an agent's order proposal: `:question`, `:placed`).",
       "type": "object", "additionalProperties": false, "required": ["template"], "properties": { "template": { "type": "string" } }
     },
     "samples": {
-      "description": "GET /api/v1/dev/telegram/samples (ruling 82, the Internal build only; 404 on every other tier): every message with demo data, its title and first line in the person's language, in the order of the three groups (manual: Orders, bots: Bots, account: Account).",
+      "description": "GET /api/v1/dev/telegram/samples (the Internal build only; 404 on every other tier): every message with demo data, its title and first line in the person's language, in the order of the three groups (manual: Orders, bots: Bots, account: Account).",
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false, "required": ["template", "topic", "title", "line"],

@@ -1,6 +1,6 @@
 # Stop Market and Stop Limit
 
-Where available, **Stop Market (native)** and **Stop Limit (native)** let the exchange hold the order. See [Where a stop rests](take-profit-stop-loss.md#where-a-stop-rests) to choose who holds it and check what price it fires on.
+Where available, **Stop Market (native)** and **Stop Limit (native)** let the exchange hold the order. See [Where a stop runs](take-profit-stop-loss.md#where-a-stop-rests) to choose who holds it and check what price it fires on.
 
 ## Stop Market
 
