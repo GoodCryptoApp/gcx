@@ -89,7 +89,7 @@
         "orderId": { "$ref": "#/$defs/id" },
         "gen": { "type": "integer", "minimum": 1 },
         "deadline": { "$ref": "#/$defs/time" },
-        "purpose": { "enum": ["delay", "trigger", "expiry", "native", "resend", "late", "bound", "landing"], "description": "landing (added 2026-12-05): a Solana swap past its re-sends waits this long after a proof of not placed, then goes again; delay: timed placement; trigger: the trigger timeout's end point; expiry: time in force; native: a native stop's fill check after our feed crossed it; resend: no longer armed, kept for old journals; bound: two minutes from when a send was due (an unknown send goes to repair then; an exit held behind its sibling goes to the missed list); late: a late-fill window, a bracket parent's or that of an Ioc whose acknowledged execution its fills do not yet show." }
+        "purpose": { "enum": ["delay", "trigger", "expiry", "native", "resend", "late", "bound", "landing", "part"], "description": "landing (added 2026-12-05): a Solana swap past its re-sends waits this long after a proof of not placed, then goes again; delay: timed placement; trigger: the trigger timeout's end point; expiry: time in force; native: a native stop's fill check after our feed crossed it; resend: no longer armed, kept for old journals; bound: two minutes from when a send was due (an unknown send goes to repair then; an exit held behind its sibling goes to the missed list); late: a late-fill window, a bracket parent's or that of an Ioc whose acknowledged execution its fills do not yet show; part: the minute from an entry's first fill before its exits can cover a partial fill." }
       }
     }
   }

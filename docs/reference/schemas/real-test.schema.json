@@ -106,7 +106,7 @@
           }
         } },
         "over": {
-          "description": "What came of the `over-sell`. `said`: refused: the exchange refused it for lack of funds, so it doesn't lend the coin; rested: it took the order, which was then canceled: that doesn't prove it lends; filled: it filled, and nothing buys it back (`sold`: how much of the coin); unanswered: anything else, a refusal for another reason or a run cut off by a restart among them; left-out: not sent, for `why`, one of the plan's own `over` or moved: the price came within 20% of its limit. `at`: when it was sent, in ms; `reason`: the exchange's own words.",
+          "description": "What came of the `over-sell`. `said`: refused: the exchange refused this spot order on this account for lack of funds; rested: it took the order, which was then canceled; filled: it filled, and nothing buys it back (`sold`: how much of the coin); unanswered: anything else, a refusal for another reason or a run cut off by a restart among them; left-out: not sent, for `why`, one of the plan's own `over` or moved: the price came within 20% of its limit. `at`: when it was sent, in ms; `reason`: the exchange's own words.",
           "type": "object", "additionalProperties": false, "required": ["instrumentId"],
           "properties": {
             "instrumentId": { "type": "string" }, "at": { "type": "integer", "minimum": 0 },

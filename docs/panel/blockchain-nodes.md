@@ -121,7 +121,7 @@ Every Solana chart goes back six months with no key. A free key from Solana Trac
 
 Charts use Solana Tracker first. When its free allowance is used up, Birdeye takes over. A Codex or Mobula key you saved earlier stays in **Added** and charts use it after those two. **Power up Solana** no longer suggests them.
 
-A chart load here is one older stretch of up to 1,000 candles, asked only when a chart reaches past its six months: you scroll there, or a daily chart opens that wide. Once read, a coin's older candles stay on your computer with its other candles, for two days after you last open it, and draw again with no new request. In our examples a typical day uses about 23 of them, a light day 4 and a heavy day 120. Older candles come from the service's price of the coin, so where they meet the six months you can see a small step, up to about 1%.
+A chart load here is one older stretch of up to 1,000 candles, asked when a chart reaches past its six months or GeckoTerminal cannot serve an older page within those six months. Once read, a coin's older candles stay on your computer with its other candles, for two days after you last open it, and draw again with no new request. In our examples a typical day uses about 23 of them, a light day 4 and a heavy day 120. Older candles come from the service's price of the coin, so where they meet the six months you can see a small step, up to about 1%.
 
 ### Solana Tracker <a href="#solana-tracker" id="solana-tracker"></a>
 

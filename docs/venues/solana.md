@@ -132,6 +132,10 @@ The coin read (`coin` for agents) serves the price, 24-hour change, liquidity, m
 
 If the chain confirms a swap but has yet to provide either token amount, its order says **Checking with Solana**. A confirmed swap that spent its input and received zero shows both actual amounts. The spend counts toward P&L and an API key's allowance. If the swap was a bot order, review its repair item before the bot can use that order to continue.
 
+Open a triggered exit's order details and look under **Fees** for **Swap fee waived**. An exit can use a route without goodcryptoX's fee if a route with it is unavailable.
+
+History shows swaps made outside goodcryptoX when the wallet's Solana records identify the swap and both amounts.
+
 ## Token tax in order details
 
 A settled Token-2022 swap shows **Token tax** beside its fees: the exact token amount followed by its recorded quote value in brackets. Both buy output tax and sell input tax appear here, including on bot orders. An unpriced tax keeps its token amount without a quote value; zero tax adds no row. DCA and Grid Profitability split the accumulated tax out of Fees. Net realized PnL already reflects the withheld tokens, so the tax is never taken out twice.

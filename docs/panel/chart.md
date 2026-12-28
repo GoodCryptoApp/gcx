@@ -146,7 +146,7 @@ Waiting for first candles keeps the chart’s existing waiting surface. When a S
 
 Focused text and number fields in the chart keep their own thin border: half-strength white in the dark theme, half-strength black in the light theme.
 
-Returning from a bot chart to Manual restores your resting-order markers. Chart labels show full integer digits rather than k/M abbreviations.
+When you open a bot's **Chart** and edit the form, the bot's lines stay visible beside your draft. Returning from a bot chart to Manual restores your resting-order markers. Chart labels show full integer digits rather than k/M abbreviations.
 
 On a narrow chart, the hovered candle header shows Volume and Close together, Change, and High/Low. Wider charts also show date/time and Open. Volume is what traded in the candle, with its unit after the figure: on an exchange the coin (or contracts, where the market counts them; a stock market states none), on Solana the US dollar value swapped in the coin's main pool.
 

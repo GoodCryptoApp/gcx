@@ -142,6 +142,13 @@
         "at": {
           "type": "integer"
         },
+        "stopFloor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["time", "slot", "id"],
+          "description": "Newest known exchange trade place for a price stop this Grid row arms or moves when the action lacks that place.",
+          "properties": { "time": { "type": "integer" }, "slot": { "type": "integer" }, "id": { "type": "string" }, "timeOnly": { "const": true } }
+        },
         "marginMode": {
           "enum": [
             "isolated",
@@ -624,7 +631,18 @@
         "expiresAfter": { "type": "integer", "minimum": 0, "description": "The signed deadline, or timestamp plus receive window, in milliseconds. Authentication validity is not a proof of non-execution." },
         "address": { "$ref": "#/$defs/sendAddress", "description": "The account the action trades for; lookups by cloid ask about it." },
         "request": { "$ref": "#/$defs/sendRequest" },
+        "bookFallback": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["last"],
+          "properties": {
+            "last": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" },
+            "price": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" },
+            "percent": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" }
+          }
+        },
         "resigned": { "type": "boolean" },
+        "partBeforeEntryEnd": { "type": "boolean" },
         "agent": { "type": "string", "description": "Added 2026-12-06, optional: the address of the key that signed a place sent under the same-nonce guard. Hyperliquid's unit is the signer and the nonce, so a copy signed again under this nonce goes only from this key. Absent (the default, and on every older row): no copy is signed again under the nonce." },
         "at": { "type": "integer", "minimum": 0, "description": "When it was stamped, after the rate governor granted the write." },
         "alo": { "const": "danger", "description": "Added in 3.2.1: gcx sent this limit post-only by itself because another order of the account holds the same coin on a venue and account mode that cancel the others for an order the balance does not cover (Hyperliquid spot, standard accounts). A re-sign under the same nonce sends it the same way; its refusal for crossing is the rejected reason crossed. Absent: the attempt's own post-only flag." }
@@ -672,6 +690,17 @@
       "properties": {
         "type": { "const": "request" },
         "request": { "$ref": "bot-entry.schema.json#/$defs/request" },
+        "positionExits": { "type": "string", "minLength": 1, "description": "The position exit set attached or edited by this request. A person's edit takes control of the set." },
+        "closeInstrument": { "type": "string", "minLength": 1, "description": "The market of position exits that can execute immediately and count as a Close." },
+        "exitCredit": {
+          "type": "object", "additionalProperties": false, "required": ["sourceId", "size", "legs"],
+          "description": "The key's own holdings already credited toward this Close, reserved across the named legs until filled or released.",
+          "properties": {
+            "sourceId": { "type": "string", "minLength": 1 },
+            "size": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" },
+            "legs": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+          }
+        },
         "commandAccepted": { "description": "Positive cancel acceptance. External cancels require venue success; in-app cancels are accepted in the command transaction. Absent on write-ahead intent and older rows; older builds ignore it.", "type": "object", "additionalProperties": false, "required": ["action", "id"], "properties": { "action": { "const": "cancel" }, "id": { "type": "string", "minLength": 1 } } },
         "answer": {
           "oneOf": [

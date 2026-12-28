@@ -26,7 +26,7 @@ A price of the order's coin that started a trailing stop; `moves` has each moved
 A timer of the order came due (a delay, a trigger's timeout, an expiry, a re-send).
 
 ## `intent.recorded`
-goodcryptoX wrote down an attempt with its client order id before sending it (write-ahead).
+goodcryptoX wrote down an attempt with its client order id before sending it (write-ahead). `closes`: an exit set without Reduce only, sent as one that only closes because the exchange's row for the position could not be read.
 
 ## `position`
 The position goodcryptoX follows (from fills) or a fresh read of the exchange's position.

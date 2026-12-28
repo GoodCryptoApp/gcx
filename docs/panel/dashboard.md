@@ -109,6 +109,8 @@ The chart is in your base currency, each moment at its own rate: a currency such
 
 Beside **Total balance**, the period’s change runs from the first value drawn on the chart to your live Total. It includes deposits and withdrawals. Click the change to switch between the percentage and the amount in your base currency. The tooltip shows the start date when your history covers less than the selected period.
 
+When goodcryptoX was off, the chart can fill in points if the account's balances, positions, fills and prices support them, with funding where needed. A deposit or withdrawal during that period leaves the gap as it was.
+
 Use **Balance | PnL** beside the chart to switch between two views:
 
 - **Balance** shows what your accounts are worth over time, with deposits and withdrawals included.

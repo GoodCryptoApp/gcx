@@ -719,7 +719,7 @@
         "account": { "type": "string" },
         "display": { "$ref": "instrument-display.schema.json" },
         "createdAt": { "type": "integer" },
-        "reason": { "type": ["string", "null"] },
+        "reason": { "type": ["string", "null"], "description": "Why the Grid ended, or null. price-changed (added in 3.3.2): on Solana, the first buy would have brought over 1% less than the quote read at Launch, so it wasn't sent. Launch a new bot to try again." },
         "repair": { "type": "object", "properties": { "exchange": { "type": "string" } } },
         "priceState": { "enum": ["fresh", "stale", "absent"] },
         "realizedPnl": { "type": "string" },

@@ -26,9 +26,9 @@ Kraken lets you limit a key to IP addresses. If you do, allow the IP address of 
 
 ## Trade spot on Kraken
 
-Every pair Kraken lists online can be traded, and xStocks too. Prices, the orderbook, the trades list and the chart come from Kraken itself: a pair Kraken does not price shows as not up to date, never another exchange's price.
+You can trade spot pairs and xStocks that Kraken makes available to your account. Prices, the orderbook, the trades list and the chart come from Kraken itself: a pair Kraken does not price shows as not up to date, never another exchange's price.
 
-Kraken doesn't offer every pair in every country. Pick the country your Kraken account is registered in under **Country** on the account's card, in **Settings › Accounts**, and you'll see only the pairs Kraken offers there. A pair stays in the list while you hold its coin or have an order, a position or a bot on it. xStocks and futures are listed for every country. The country only changes what's listed, never your orders. To see every pair again, pick **All countries**. While it says **All countries**, the list of pairs on **Trade** has a line under it with a link to your account's card.
+Kraken doesn't offer every pair in every country. Pick the country your Kraken account is registered in under **Country** on the account's card, in **Settings › Accounts**, and you'll see only the pairs Kraken offers there. A pair stays in the list while you hold its coin or have an order, a position or a bot on it. Country does not filter xStocks or futures. If Kraken disables futures trading on your account, you can still find futures by searching. The country only changes what's listed, never your orders. To see every pair again, pick **All countries**. While it says **All countries**, the list of pairs on **Trade** has a line under it with a link to your account's card.
 
 Orders go to Kraken over its live connection. If that connection is down, spot orders and cancels go through Kraken's regular API instead, so a bot keeps trading. If an order's answer is lost, goodcryptoX checks Kraken for it; once Kraken shows the order was never placed, it is sent again with the same client order ID.
 
@@ -44,9 +44,11 @@ A margin trade or position you make on Kraken's own site shows in goodcryptoX as
 
 ## Futures on Kraken
 
-Kraken's perpetual and dated futures trade with the same key, by hand and with the DCA and Grid bots. Sizes are in the coin, not in contracts. Positions, margin and funding come from Kraken as they change. Funding needs **Query ledger entries** on the key: without it, a bot's funding reads **Not reported**. Turn it on at Kraken, then press **Check again** on the account's card.
+If Kraken enables futures on your account, the same key trades perpetual and dated futures, by hand and with the DCA and Grid bots. Sizes are in the coin, not in contracts. Positions, margin and funding come from Kraken as they change. Funding needs **Query ledger entries** on the key: without it, a bot's funding reads **Not reported**. Turn it on at Kraken, then press **Check again** on the account's card.
 
-Each futures market has its own margin mode and leverage on Kraken. The leverage shown for a market is Kraken's: with a position open, the position's; with no position, the leverage you last set from goodcryptoX, else Isolated 5x. goodcryptoX sets it on Kraken before your first new order in that market, and remembers it after a restart.
+Each futures market has its own margin mode and leverage on Kraken. An open position shows the margin mode and leverage Kraken reports. On a confirmed flat market, the form can show your last choice or offer **Isolated 5x** as a form default, subject to the market's leverage limit. A form choice is confirmed when Kraken accepts it. Unread or stale position data doesn't establish that the market is flat.
+
+The DCA and Grid forms show Est. liquidation. On the Unified Wallet they show none for a coin you also hold in Kraken's Rewards or staking.
 
 With one key, Kraken gives goodcryptoX the last 50 futures fills only. If an answer to a futures order is lost and those fills do not reach back to it, the order stays unknown and is not sent again: your position on Kraken is what the app shows, and the bot holds that step.
 

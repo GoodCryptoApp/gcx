@@ -106,6 +106,7 @@ See [Where a stop runs](../trading/take-profit-stop-loss.md#where-a-stop-rests) 
 
 * goodcryptoX keeps every connected account's orders, fills and positions up to date while it runs, including what you do in Hyperliquid's own app.
 * A coin shows what you hold of it: your spot balance and the money in your perp accounts, without your open positions' profit or loss. Total balance and the account include that profit or loss.
+* On a portfolio margin account the DCA and Grid forms show Est. liquidation by Hyperliquid's own rule. The coins that back your positions count, and when you long one of them, its fall counts too. If both HYPE and Bitcoin back them, those two markets show none, and neither do markets that don't settle in USDC.
 * The smallest order on Hyperliquid is 10 USDC.
 * On spot, while you have other orders on the same coin, your bots place their limit orders as post-only and check your balance before a market buy. So a bot's order your balance doesn't cover is refused instead of canceling your other orders. Stops and closes go as they are.
 * How goodcryptoX reads Hyperliquid, its limits and its maintenance windows: the [Hyperliquid reference](../reference/hyperliquid.md).

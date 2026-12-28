@@ -170,7 +170,7 @@
     "poolAvailable": {
       "type": "string",
       "pattern": "^-?\\d+(\\.\\d+)?$",
-      "description": "What of a pool of several coins backs this market's Cross estimate, in USD: its equity less the maintenance margin of what is open on it already (OKX's Multi-currency margin). Absent: Available backs it."
+      "description": "What of a pool of several coins backs this market's Cross estimate, in USD: its equity less the maintenance margin of what is open on it already (OKX's Multi-currency margin; since 2026-12-25 Hyperliquid's portfolio margin, its coins at the share the exchange liquidates at). Absent: Available backs it."
     },
     "maxOpening": {
       "type": ["array", "null"],
@@ -184,16 +184,31 @@
     },
     "liquidationUnread": {
       "enum": ["waiting", "failed"],
-      "description": "Added 2026-12-25: what a liquidation estimate is made from (OKX's tiers, its account's equity) is still being read, or was refused or left out: no estimate is made. Absent: it is there."
+      "description": "Added 2026-12-25: what a liquidation estimate is made from (OKX's tiers, its account's equity; every part of a Hyperliquid portfolio margin account) is still being read, or was refused or left out: no estimate is made. Absent: it is there."
     },
     "coinCollateral": {
       "type": "string",
       "pattern": "^-?\\d+(\\.\\d+)?$",
-      "description": "On a pool of several coins (Bybit's unified account, Binance's and AsterDEX's Multi-Assets, Kraken's futures wallet, OKX's Multi-currency margin, there at OKX's own discount): the market's own coin's equity there, in that coin (linear the base, inverse the settlement coin), negative when owed, \"0\" with none. The Cross estimate counts it as moving with the price. Absent: a pool of one coin."
+      "description": "On a pool of several coins (Bybit's unified account, Binance's and AsterDEX's Multi-Assets, Kraken's futures wallet, OKX's Multi-currency margin, there at OKX's own discount, Hyperliquid's portfolio margin, there at the share the exchange liquidates at): the market's own coin's equity there, in that coin (linear the base, inverse the settlement coin), negative when owed, \"0\" with none. The Cross estimate counts it as moving with the price. Absent: a pool of one coin."
+    },
+    "coinPrice": {
+      "type": "string",
+      "pattern": "^\\d+(\\.\\d+)?$",
+      "description": "Added 2026-12-25, where availableUnit is USD or poolAvailable is given: the USD price of that coin the account's figure (poolAvailable, else Available) was counted at: the exchange's own where it states one (Bybit, OKX, Hyperliquid's portfolio margin), else the price when the figure was read. The estimate takes off what the coin has lost since. Absent: no such coin, or no price known (no estimate is made then)."
+    },
+    "coinRate": {
+      "type": "string",
+      "pattern": "^\\d+(\\.\\d+)?$",
+      "description": "Added 2026-12-26, where availableUnit is the coin the market settles in: what one coin of coinCollateral was worth when Available was read, in the market's quote currency (Coinbase's cross margin). The Cross estimate keeps the rest of Available at it. Absent: the market price now is used."
     },
     "maintenanceUnit": {
       "enum": ["settlement", "size"],
       "description": "\"settlement\": an inverse market's maintenanceBrackets bounds and deductions are in its settlement coin (Bybit's risk limits). \"size\" (added 2026-12-25): the bounds are the position's own size (OKX's tiers). Absent: contracts and the quote currency."
+    },
+    "liquidationRatio": {
+      "type": "string",
+      "pattern": "^0\\.\\d+$",
+      "description": "Added 2026-12-25: the exchange liquidates a Cross position here once maintenance margin is this share of the account's backing (Hyperliquid's portfolio margin, \"0.95\"). An Isolated position has its own margin and does not use it. Absent: all of the backing, and from an older runtime."
     },
     "isolatedPositions": {
       "type": "object",

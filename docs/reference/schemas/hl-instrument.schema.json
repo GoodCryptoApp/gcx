@@ -18,6 +18,17 @@
     "szDecimals": { "type": "integer", "minimum": 0, "description": "Sizes are floored to 10^−szDecimals." },
     "minNotional": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "Minimum order value in the collateral token, checked at the order's price and at the mark." },
     "maxLeverage": { "type": "string", "pattern": "^\\d+$" },
+    "maintenanceBrackets": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The market's margin tiers from `meta`'s marginTables (2026-12-26): notional bounds in the collateral token, the maintenance rate of each and the deduction that keeps the margin continuous. Absent when the table is not stated or not understood.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["floor", "cap", "rate", "deduction"],
+        "properties": { "floor": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }, "cap": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }, "rate": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" }, "deduction": { "type": "string", "pattern": "^\\d+(\\.\\d+)?$" } }
+      }
+    },
     "marginModes": { "type": "array", "items": { "enum": ["isolated", "cross"] }, "minItems": 1, "uniqueItems": true },
     "onlyIsolated": { "type": "boolean" },
     "venueMarginMode": { "type": "string", "description": "The venue's own marginMode string when it sends one (strictIsolated, noCross)." },

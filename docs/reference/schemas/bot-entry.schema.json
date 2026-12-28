@@ -101,6 +101,7 @@
             "required": ["tick"], "additionalProperties": false,
             "properties": {
               "type": { "const": "averaging-quote" }, "at": { "$ref": "#/$defs/assessmentTime" },
+              "recoverPrior": { "const": true, "description": "Re-arm the immediately preceding level that an unread reference retired in an older journal." },
               "tick": { "type": "object", "additionalProperties": false, "required": ["price", "ts"], "properties": {
                 "price": { "$ref": "#/$defs/assessmentPrice" }, "ts": { "$ref": "#/$defs/assessmentTime" },
                 "usd": { "$ref": "#/$defs/assessmentPrice" }, "origin": { "type": "string" },
@@ -138,7 +139,11 @@
             "cycle": { "type": "integer", "minimum": 0, "description": "funding-allocation: the recorded payment-time cycle, including a finished one. funding: the cycle the bot held when a page of missed payments began, booked there even if it closed since. Compatibility: absent on a funding input, it selects the current holding, as before." },
             "venue": { "type": "object", "properties": { "quote": { "type": "string", "description": "Catalogue quote currency, or Solana quote mint. Optional; absent on old rows. Only monetary bookkeeping waits for the catalogue, never a fill or the next order." } } },
             "receiptId": { "type": "string", "description": "Optional immutable venue payment identity on a funding input. Compatibility: absent on older inputs; their original id and display identity remain valid." },
-            "type": { "enum": ["create", "step", "command", "timer", "allowance", "liquidation", "liquidation-fee", "position", "venue-flat", "funding", "funding-allocation", "released", "pause", "recheck", "wallet", "differs", "reattach", "correction", "foreign", "claim-released", "run", "leverage", "dust-conversion", "send-all", "top-up-spend", "swap-landed", "found", "averaging-quote", "split"] },
+            "type": { "enum": ["create", "step", "command", "timer", "allowance", "liquidation", "liquidation-fee", "position", "venue-flat", "funding", "funding-allocation", "released", "pause", "recheck", "wallet", "differs", "reattach", "correction", "foreign", "claim-released", "run", "leverage", "dust-conversion", "send-all", "top-up-spend", "swap-landed", "found", "averaging-quote", "averaging-unread", "entry-read", "split"] },
+            "level": { "type": "integer", "minimum": 1, "description": "On averaging-unread, the one unsent level waiting for fresh reference evidence." },
+            "retry": { "const": true, "description": "On averaging-unread, keep the current slot for a later verified price. Absent on the first implementation, which advanced the slot." },
+            "fact": { "enum": ["price", "candles", "key-value"], "description": "On entry-read, the input the current entry needs." },
+            "missing": { "type": "boolean", "description": "On entry-read, whether the input is still unavailable." },
             "config": { "$ref": "#/$defs/signalSettings" },
             "command": { "type": "object", "properties": {
               "orderId": { "type": "string", "minLength": 1, "description": "repair re-place only, added 2026-12-04: Retry bound to one stuck order whose cancel is unanswered; that order alone is re-placed (its cancel sent again). Absent on older commands: every stuck order." },
@@ -187,7 +192,7 @@
             "id": { "type": "string", "description": "On split, added 2026-12-22: the split's own identity; a bot takes each once." },
             "was": { "oneOf": [{ "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$", "description": "On split: this many old shares are now `now` new ones." }, { "type": "object", "required": ["size", "cost"], "properties": { "size": { "type": "string" }, "cost": { "type": "string" } }, "description": "On correction: the cycle's size and cost before it." }] },
             "now": { "oneOf": [{ "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$", "description": "On split: see `was`." }, { "type": "object", "required": ["size", "cost"], "properties": { "size": { "type": "string" }, "cost": { "type": "string" } }, "description": "On correction: the cycle's size and cost after it." }] },
-            "since": { "type": "integer", "minimum": 0, "description": "On split only: what the exchange cancelled of the bot's by itself from then on went with the split and is sent again. Absent: whenever." },
+            "since": { "type": "integer", "minimum": 0, "description": "On entry-read, when the wait first became due. Absent uses at. On split, exchange cancellations from this time went with the split and are sent again. Absent includes all cancellations." },
             "taken": { "type": "object", "additionalProperties": { "type": "object", "additionalProperties": false, "required": ["size", "price"], "properties": { "size": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$" }, "price": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$" } } }, "description": "On split only: the bot's orders the exchange changed itself, by order id, with the size left and the price (a stop's trigger) they rest at; they stay as they stand there. Absent: none." },
             "tells": { "const": true, "description": "On split only: the exchange says when a cancel was the person's own, and such an order stays out. Absent: it does not say." },
             "market": { "type": "object", "additionalProperties": false, "required": ["sizeStep", "priceTick"], "properties": { "sizeStep": { "type": "string" }, "priceTick": { "type": "string" }, "priceSigFigs": { "type": "integer", "minimum": 1 } }, "description": "On split only: the market's steps from the split on. Absent: as they were." },

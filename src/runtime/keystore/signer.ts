@@ -165,7 +165,7 @@ export interface LighterSignIntent {
         type: "updateLeverage";
         instrumentId: string;
         marketIndex: number;
-        leverage: number;
+        leverage: string;
         marginMode: "cross" | "isolated";
       };
   nonce: number;

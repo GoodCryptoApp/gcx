@@ -65,7 +65,8 @@
         "QUIET",
         "STALE",
         "ABSENT"
-      ]
+      ],
+      "description": "Solana only. ABSENT with a price is a pair's first figure, for display alone: the coin's new dollars over the pay coin's newer ones already held. No order, order form, stop or signal of gcx reads it; the next whole answer replaces it."
     },
     "slowed": {
       "type": "boolean"

@@ -36,13 +36,28 @@
       "type": "array",
       "items": {
         "type": "array",
-        "prefixItems": [
-          { "$ref": "#/$defs/decimal", "description": "Price (a bucket edge when aggregated)." },
-          { "$ref": "#/$defs/decimal", "description": "Size in the base asset." },
-          { "type": "integer", "minimum": 0, "description": "Number of orders at the level; 0 where the exchange's live book states none." }
-        ],
-        "items": false,
-        "minItems": 3
+        "oneOf": [
+          {
+            "prefixItems": [
+              { "$ref": "#/$defs/decimal", "description": "Price (a bucket edge when aggregated)." },
+              { "$ref": "#/$defs/decimal", "description": "Size in the base asset." },
+              { "type": "integer", "minimum": 0, "description": "Number of orders at the level; 0 where the exchange's live book states none." }
+            ],
+            "items": false,
+            "minItems": 3
+          },
+          {
+            "description": "The exact touch in a coarse frame. Its price and size are from one level.",
+            "prefixItems": [
+              { "$ref": "#/$defs/decimal" },
+              { "$ref": "#/$defs/decimal" },
+              { "type": "integer", "minimum": 0, "description": "Number of orders at the level; 0 where the exchange's live book states none." },
+              { "const": true }
+            ],
+            "items": false,
+            "minItems": 4
+          }
+        ]
       }
     }
   }

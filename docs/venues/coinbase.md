@@ -87,6 +87,8 @@ Eligible Coinbase accounts can trade Global Derivatives perpetuals with the same
 
 Size is in contracts. For BTC/USDC, 10 contracts of 0.0001 BTC give 0.001 BTC; at 80,000 USDC the order value is 80 USDC. Reversed contracts use their USD face value and settle in the coin shown. Close reduces the selected position; a bot closes only its share. Modify cancels the old order before placing the remaining amount. Stops and trailing stops need goodcryptoX running, connected and authorized.
 
+On cross margin the DCA and Grid forms show Est. liquidation, and it counts the coins you hold as collateral. If you hold BTC and go long BTC, that BTC loses value too when the price falls, so liquidation comes sooner. On a very large position (about 100 BTC and more on one market) Coinbase's own liquidation price can come sooner than this estimate.
+
 Fees stay in the coin Coinbase reports, including rebates. Funding history is incomplete, so bot profit may be incomplete. Available margin and position value are not extra balances. A failed read keeps the last figures stale; it does not mean the account is empty.
 
 If an order's answer is lost, use Refresh on its card. goodcryptoX reads the order and its trades and does not send another copy. The result, including a triggered stop, can remain unknown indefinitely.

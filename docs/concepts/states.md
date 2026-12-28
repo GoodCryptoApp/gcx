@@ -79,7 +79,7 @@ Only an order that opens or adds to a position is ever held; exits and cancels g
 - "Not sent: Hyperliquid was in maintenance when it was due." It goes by itself when the maintenance ends, however long it waited.
 - A bot's order only, with no message: "A liquidation was being checked when it was due." The exchange liquidated part of the account's position in that coin, and goodcryptoX was still booking it. The order goes by itself once the liquidation is booked, unless the liquidation stopped the bot.
 
-The messages end "Send now or cancel". The order's row reads **Held**, with the reason in short on hover (above), with **Send now** and **Cancel**. **Send now** sends it once, as it was written down, and is refused while goodcryptoX may not send new orders yet (the maintenance, the disk, a stop). **Cancel** ends it where it is: nothing is sent to Hyperliquid. For a bot's held order, use its **Stop** or **Close pos.**. In the API: `POST /api/v1/orders/{id}/send-now`.
+The message names the order: "The DCA Avg.1 on ETH perp was not sent: the disk is full. It goes by itself once there is room, or cancel it." The other messages end "Send now or cancel". The order's row reads **Held**, with the reason in short on hover (above), with **Send now** and **Cancel**. **Send now** sends it once, as it was written down, and is refused while goodcryptoX may not send new orders yet (the maintenance, the disk, a stop). **Cancel** ends it where it is: nothing is sent to Hyperliquid. For a bot's held order, use its **Stop** or **Close pos.**. In the API: `POST /api/v1/orders/{id}/send-now`.
 
 ## Bots
 

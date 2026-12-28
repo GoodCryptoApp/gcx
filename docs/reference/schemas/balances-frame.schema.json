@@ -1503,6 +1503,10 @@
           "const": true,
           "description": "A part no stream carries has not been read under the account's latest event, and the account has had no whole frame yet, so the frame makes no Total and no bot size. Once it has had one, the reader serves that frame's money with `balanceState` stale instead. Absent: every part is current."
         },
+        "walletPending": {
+          "const": true,
+          "description": "The frame carries the last whole wallet amounts while the current wallet read is pending."
+        },
         "unreadSince": {
           "type": "integer",
           "description": "Added, optional: a part of the account the key may read has not answered since the runtime started and its read failed (Bybit's Earn, a Binance wallet, OKX's funding account, a Solana token list): the epoch milliseconds it was first seen so. Its money is not in this frame, so the account may hold more than the frame says. Absent: every part answered, was refused by the key's permissions, or is still being asked (see `partsLoading`)."

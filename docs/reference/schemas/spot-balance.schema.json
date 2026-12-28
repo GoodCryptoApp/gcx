@@ -11,7 +11,12 @@
     "coin": { "type": "string" },
     "total": { "$ref": "#/$defs/canonical" },
     "hold": { "$ref": "#/$defs/canonical" },
-    "entryNtl": { "$ref": "#/$defs/canonical" }
+    "entryNtl": { "$ref": "#/$defs/canonical" },
+    "availableAfterMaintenance": { "$ref": "#/$defs/canonical", "description": "Added 2026-12-25: what is left of this token after the maintenance margin of every position (`tokenToAvailableAfterMaintenance`), on a unified or portfolio margin account; on the USDC row the coins the account can borrow against are counted in. Absent: not stated, or not readable." },
+    "supplied": { "$ref": "#/$defs/canonical", "description": "Added 2026-12-25: how much of the coin a portfolio margin account supplies as collateral. Absent elsewhere." },
+    "ltv": { "$ref": "#/$defs/canonical", "description": "Added 2026-12-25: the coin's loan-to-value on a portfolio margin account; \"0\" or absent: it backs no position." },
+    "borrowed": { "$ref": "#/$defs/canonical", "description": "Added 2026-12-25: how much of the token a portfolio margin account has borrowed. Absent elsewhere." },
+    "portfolioRatio": { "$ref": "#/$defs/canonical", "description": "Added 2026-12-26, on the USDC row of a portfolio margin account: the exchange's own ratio of its maintenance to what backs it at the moment of these balances (`portfolioMarginRatio`). Absent elsewhere, or not readable." }
   },
   "$defs": { "canonical": { "type": "string", "pattern": "^-?(0|[1-9]\\d*)(\\.\\d*[1-9])?$", "description": "A canonical decimal string. Never a JSON number." } }
 }

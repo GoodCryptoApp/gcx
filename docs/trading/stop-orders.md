@@ -4,7 +4,7 @@ Where available, **Stop Market (native)** and **Stop Limit (native)** let the ex
 
 ## Stop Market
 
-**Stop Market**: "Send Market order once trigger price is reached". goodcryptoX watches the last trade; when it reaches the trigger price, goodcryptoX sends a market order. A buy stop above the market is a breakout entry; a sell stop below the market is a stop-loss.
+**Stop Market**: "Send Market order once trigger price is reached". goodcryptoX watches the last trade; when it reaches the trigger price, goodcryptoX sends a market order. A buy stop above the market is a breakout entry. A sell stop below the market is a stop-loss. If the exchange gives no orderbook for 10 seconds after a stop-loss fires or you close a position, goodcryptoX sends a market order where it can. If the exchange requires a price limit, the sell goes at the exchange's last traded price less the slippage limit, and a buy to close a short adds it. If the order needs a price and the exchange gives no last trade or usable book, goodcryptoX keeps trying.
 
 ## Stop Limit
 

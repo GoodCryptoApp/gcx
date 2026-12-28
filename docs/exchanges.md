@@ -1,17 +1,20 @@
 # Supported exchanges
 
-goodcryptoX trades on Hyperliquid, Binance, Binance.US, Bybit, Bybit EU, Coinbase, Kraken, OKX, OKX Europe and OKX US, by hand and with the DCA and Grid bots, from your own computer, NAS or server. It trades through a key kept on your machine, never withdraws, and charges one fee: 0.03% of each trade it places for you. A wallet's recovery phrase or private key is never an exchange key: pasted into a key, secret or account name field of any exchange, it is emptied at once and never sent, kept or logged.
+goodcryptoX trades on AsterDEX, Hyperliquid, Binance, Binance.US, Bybit, Bybit EU, Coinbase, Kraken, OKX, OKX Europe and OKX US, by hand and with the DCA and Grid bots, from your own computer, NAS or server. It trades through a key kept on your machine, never withdraws, and charges up to 0.03% on trades it places for you. A wallet's recovery phrase or private key is never an exchange key: pasted into a key, secret or account name field of any exchange, it is emptied at once and never sent, kept or logged.
 
 | Exchange | Spot | Perpetuals and futures | Accounts | goodcryptoX's fee |
 |---|---|---|---|---|
+| [AsterDEX](venues/asterdex.md) | Yes | Perpetuals | One account for spot and perpetuals, connected with an EVM or Solana wallet | AsterDEX's builder fee, taken from eligible trades |
 | Binance | Yes | USD-M and COIN-M | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
 | Binance.US | Yes | No | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
 | Bybit | Yes | USDT and USDC futures; coin-margined inverse futures | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
 | Bybit EU | Yes | No | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
 | Coinbase | Yes | US and European futures: dated and perpetual-style; Global Derivatives perpetuals on eligible accounts | Portfolios, each with its own key, and the futures account beside them | Paid with [credits](credits.md) |
 | Hyperliquid | Yes | Yes | Main accounts, sub-accounts and the vaults you lead | Hyperliquid's builder fee, taken from each trade |
-| Kraken | Yes | Perpetual and dated futures | Your Kraken account, one key for spot and futures | Paid with [credits](credits.md) |
-| OKX, OKX Europe, OKX US | Yes | The perpetuals and dated futures OKX lets your account trade; in the US that's spot only | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
+| Kraken | Yes | Perpetual and dated futures on eligible accounts | Your Kraken account, one key for spot and futures | Paid with [credits](credits.md) |
+| OKX, OKX Europe, OKX US | Yes | Perpetuals and dated futures when your account can trade them | Accounts and sub-accounts, each with its own key | Paid with [credits](credits.md) |
+
+When you add a Binance, Bybit or OKX account by pasting a key, goodcryptoX can switch registrations if the one you chose refuses the key and another registration of the same exchange accepts it. **Replace API key** keeps the account on its existing registration.
 
 ## Hyperliquid
 
@@ -43,11 +46,11 @@ Trades you place outside goodcryptoX pay us no fee. A [referral code](referral-p
 
 ## Kraken
 
-Kraken supports spot, xStocks and perpetual and dated futures, by hand and with DCA and Grid bots; one API key covers them all ([Connect Kraken](venues/kraken.md)). You pay goodcryptoX's fee with [credits](credits.md).
+Kraken supports spot and xStocks, plus perpetual and dated futures on eligible accounts. The same API key covers manual trading and the DCA and Grid bots on both ([Connect Kraken](venues/kraken.md)). You pay goodcryptoX's fee with [credits](credits.md).
 
 ## OKX, OKX Europe and OKX US
 
-OKX supports spot and the perpetuals and dated futures OKX lets your account trade, by hand and with DCA and Grid bots; connect each account or sub-account with its own API key and the passphrase you chose for it ([Connect OKX](venues/okx.md)). OKX US is spot only for accounts in the US; accounts in Australia can have perpetuals and futures too. Choose the one where your account is registered. OKX's account mode is read and shown; change it on OKX. You pay goodcryptoX's fee with [credits](credits.md).
+All three OKX registrations support spot and the perpetuals and dated futures your account can trade, by hand and with DCA and Grid bots. Connect each account or sub-account with its own API key and passphrase ([Connect OKX](venues/okx.md)). Choose the registration where you opened the account. If OKX US's contract list hasn't been read, contract availability is unknown. goodcryptoX shows your account mode. Change the account mode on OKX. You pay goodcryptoX's fee with [credits](credits.md).
 
 ## Coinbase
 
@@ -91,11 +94,11 @@ Where each account has its own API key, as on Binance, there is no shared approv
 
 ### Which exchanges does goodcryptoX support?
 
-Hyperliquid, Binance, Binance.US, Bybit, Bybit EU, Coinbase, Kraken, OKX, OKX Europe and OKX US. See the table above for their markets and accounts. You can also trade on [Solana](venues/solana.md) with a wallet.
+[AsterDEX](venues/asterdex.md), Hyperliquid, Binance, Binance.US, Bybit, Bybit EU, Coinbase, Kraken, OKX, OKX Europe and OKX US. See the table above for their markets and accounts. You can also trade on [Solana](venues/solana.md) with a wallet.
 
 ### What does goodcryptoX cost on each exchange?
 
-0.03% of each trade goodcryptoX places for you, on top of the exchange's own fees. On Hyperliquid it is the builder fee, taken from each trade; on Binance, Binance.US, Bybit, Bybit EU, Coinbase, Kraken, OKX, OKX Europe and OKX US it is paid with credits, after the first 10,000 USD of CEX volume, which costs nothing.
+On AsterDEX and Hyperliquid, goodcryptoX's builder fee is taken from eligible trades, on top of the exchange's own fees. See [AsterDEX builder fees](venues/asterdex.md#builder-fees) for the approved rate. On Binance, Binance.US, Bybit, Bybit EU, Coinbase, Kraken, OKX, OKX Europe and OKX US, the standard fee is 0.03%, paid with credits after the first 10,000 USD of CEX volume, which costs nothing.
 
 ### Can goodcryptoX withdraw my funds?
 

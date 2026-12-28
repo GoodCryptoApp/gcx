@@ -62,6 +62,8 @@ A pair such as BTC.USDT can appear in both. Check the market before placing an o
 
 AsterDEX supports [stop orders](../trading/stop-orders.md) on both markets. Spot stops use the last trade. For perpetuals you can also choose the mark price and use a native [trailing stop](../trading/trailing-stops.md). Modifying an order can cancel it and place a new one, which loses its place in the queue.
 
+**Transfers** shows deposits and withdrawals from your connected AsterDEX account. Agents can read them through [Transfers](../agents/api.md#transfers).
+
 ## Replace or remove the API wallet
 
 AsterDEX's API wallets expire after 365 days. The account card shows the expiry date. From 30 days before, the card says so, the Dashboard shows a row with **Replace API wallet**, and reminders arrive through your alerts. Press it, or open the account's **Edit account › Replace API wallet**, and sign with the same main wallet as when you connected. The reminder shows the time left, such as "API wallet expires in 30 days", then "API wallet expires within 24 hours" and "API wallet expired". AsterDEX can still accept the old API wallet for up to ten minutes after you replace it.

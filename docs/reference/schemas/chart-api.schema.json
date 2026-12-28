@@ -148,9 +148,10 @@
             "solanatracker",
             "codex",
             "mobula",
+            "coinmarketcap",
             "unknown"
           ],
-          "description": "On Solana, geckoterminal identifies a GeckoTerminal dollar candle and sampled denotes a bar updated from the live price. crossed denotes a pair view derived from the plotted dollar series. Older candles name the service that supplied them, with unknown for cached candles whose source was never recorded. Volume is null if unobserved. A volume of zero is an observed zero."
+          "description": "On Solana, geckoterminal identifies a GeckoTerminal dollar candle and sampled denotes a bar updated from the live price. crossed denotes a pair view derived from the plotted dollar series. Older candles name the service that supplied them, and so do the newest ones while GeckoTerminal is not answering (coinmarketcap among them, on a chart only), with unknown for cached candles whose source was never recorded. Volume is null if unobserved. A volume of zero is an observed zero."
         },
         "currency": {
           "enum": [

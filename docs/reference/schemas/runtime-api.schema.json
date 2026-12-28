@@ -157,7 +157,7 @@
       }
     },
     "futuresModes": {
-      "description": "Confirmed position modes: Binance futures families (unchanged), OKX Global/Europe account-wide swap and futures scopes, or Bybit market ids plus the existing currently viewed side-id aliases. An absent scope has not been read. For OKX, disabled means Portfolio margin fixes one-way mode; US has no derivative scopes. For Binance, disabled is always false; the venue decides whether a mode change is allowed. For Bybit, disabled means the latest mode read failed or the market does not support changing mode.",
+      "description": "Confirmed position modes by Binance futures family, AsterDEX usdm, OKX swap and futures, or Bybit market ID (including viewed side aliases). OKX reports one account-wide setting. OKX US reports it only when the account's contract catalogue confirms access. An absent scope is unreported. For OKX, disabled means Portfolio margin fixes one-way mode. For Binance, disabled is always false; the venue decides whether a mode change is allowed. For Bybit, disabled means the latest mode read failed or the market does not support changing mode.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -924,7 +924,7 @@
               "description": "The levels' warnings: a step under the price tick, levels that round to the same price."
             },
             "liquidation": {
-              "description": "The Grid form's Est. liquidation. Cross uses Available and assumes nothing else in the account changes as the planned orders fill. With Available unread, Cross uses the planned orders' margin. Isolated follows the planned opening orders. Neutral shows the side selected by the form. Null for spot, portfolio margin or no planned position. Omitted when an estimate is unavailable or the runtime predates this field.",
+              "description": "The Grid form's Est. liquidation. Cross uses Available and assumes nothing else in the account changes as the planned orders fill. With Available unread, Cross uses the planned orders' margin. Isolated follows the planned opening orders. Neutral shows the side selected by the form. Null for spot, portfolio margin (except on Hyperliquid) or no planned position. Omitted when an estimate is unavailable or the runtime predates this field.",
               "oneOf": [
                 { "type": "null" },
                 {
@@ -1307,7 +1307,7 @@
                       "$ref": "#/$defs/decimal"
                     }
                   ],
-                  "description": "First isolated liquidation on the price path, else the final position; Cross keeps the final-position estimate, if nothing else in the account changes. \"0\" means no liquidation price (a position the backing fully covers), on every branch; null only with no position. The object is null where the exchange gives a position no liquidation price (portfolio margin)"
+                  "description": "First isolated liquidation on the price path, else the final position; Cross keeps the final-position estimate, if nothing else in the account changes. \"0\" means no liquidation price (a position the backing fully covers), on every branch; null only with no position. The object is null where the exchange gives a position no liquidation price (portfolio margin, except on Hyperliquid)"
                 },
                 "rows": {
                   "type": "array",
@@ -1820,6 +1820,11 @@
         "canUpdate": {
           "type": "boolean",
           "description": "A press installs at once (POST /api/v1/updates/apply, the panel's Update and Try again): a newer release, a helper that swaps the app (gcx.app) or, on a server, the updater beside gcx in the compose file, and not a development build, which reports a release but is never updated by gcx. Also true for a build the helper could not install or put back (refused: never installed again by itself). Also true during a check and during the silent download (a press joins it); false while `installing`."
+        },
+        "minimumReaderBuild": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The earliest build allowed by the live data folder's reader floor. Absent when the folder sets no minimum build."
         },
         "manualUpdate": {
           "const": true,
@@ -2812,11 +2817,30 @@
             "twoYears": { "description": "As year, two years back. Absent on older answers.", "$ref": "#/$defs/startValue" },
             "fiveYears": { "description": "As year, five years back. Absent on older answers.", "$ref": "#/$defs/startValue" },
             "tenYears": { "description": "As year, ten years back. Absent on older answers.", "$ref": "#/$defs/startValue" },
-            "since": { "oneOf": [{ "type": "object", "additionalProperties": false, "required": ["at", "value"], "properties": { "at": { "type": "integer" }, "value": { "type": "string", "pattern": "^-?(0|[1-9]\\d*)(\\.\\d*[1-9])?$" } } }, { "type": "null" }] },
+            "since": {
+              "oneOf": [{
+                "type": "object", "additionalProperties": false, "required": ["at", "value"],
+                "properties": {
+                  "at": { "type": "integer" },
+                  "value": { "type": "string", "pattern": "^-?(0|[1-9]\\d*)(\\.\\d*[1-9])?$" },
+                  "accounts": {
+                    "type": "array", "items": {
+                      "type": "object", "additionalProperties": false, "required": ["sourceId", "value", "current"],
+                      "properties": {
+                        "sourceId": { "type": "string" },
+                        "value": { "type": "string", "pattern": "^-?(0|[1-9]\\d*)(\\.\\d*[1-9])?$" },
+                        "current": { "type": "boolean" }
+                      }
+                    }
+                  }
+                }
+              }, { "type": "null" }]
+            },
             "partial": { "type": "object", "additionalProperties": false, "required": ["ok", "of"], "properties": { "ok": { "type": "integer", "minimum": 0 }, "of": { "type": "integer", "minimum": 0 }, "reading": { "description": "The counted accounts still reading their past trades. Always 0: nothing before an account's connection is read. Absent on older answers.", "type": "integer", "minimum": 0 } } },
             "from": { "description": "The latest start of a hole the exchange could no longer serve (ms; Hyperliquid's 10,000 fills); a window starting before it counts since it. Null when every record is whole; absent on older answers.", "oneOf": [{ "type": "integer" }, { "type": "null" }] },
             "percentSince": { "description": "A window whose first sample is more than 15 minutes after its start, that sample's time (ms); its percentage counts since it.", "type": "object", "additionalProperties": false, "properties": { "day": { "type": "integer" }, "week": { "type": "integer" }, "month": { "type": "integer" }, "ytd": { "description": "The change over each window.", "type": "integer" }, "year": { "type": "integer" }, "twoYears": { "type": "integer" }, "fiveYears": { "type": "integer" }, "tenYears": { "type": "integer" } } },
             "percentOut": { "description": "The counted accounts not in the percentage (in portfolio margin, or with no samples of their own); their amounts are counted.", "type": "array", "items": { "type": "string" } },
+            "elsewhere": { "description": "The counted accounts whose trades made by the route they left (Binance: Classic or Portfolio Margin) are not read yet after a start: the amounts may be short of those trades until they are. A key sees only its own accounts. Absent when there is none, and on older answers.", "type": "array", "items": { "type": "string" } },
             "coverage": {
               "description": "Optional on older runtimes. Included local wallet sources only; history stays incomplete from connection. missingBasis/missingCosts count economic events with unresolved basis/cost valuations; cashflows count retained outside transfers, never profit. Freshness remains partial.ok. A key sees only allowed sources. Percentages are null while a counted local wallet has no comparable return series.",
               "type": "array",
@@ -2864,7 +2888,7 @@
         },
         "accounts": {
           "type": "array",
-          "items": { "type": "object", "additionalProperties": false, "required": ["sourceId"], "properties": { "connected": { "description": "The moment the account's PnL counts from, its first connection to goodcryptoX (ms). Absent on older answers.", "type": "integer" }, "vaults": { "$ref": "#/$defs/startValue" }, "led": { "description": "Added with 757 (b): of vaults, the USDC equity in vaults the account leads, which are never part of its balances; a failed read is null; absent on older answers.", "$ref": "#/$defs/startValue" }, "staked": { "$ref": "#/$defs/startValue" }, "holdingsKey": { "description": "The Hyperliquid account's Perp cash and Spot amounts, as one opaque key, that vaults, led and staked were read beside; a balances frame with another key is not current with them. Absent: not keyed.", "type": "string" }, "open": { "description": "The account's open part in USD, its open positions' unrealised PnL (and a Bybit option's value) beside the coins held, so the Total is the sum of assets[].value and of these. Absent: the account has no balance rows yet.", "$ref": "#/$defs/decimal" }, "states": { "description": "Optional holdings read states; a failed read is null with its state unread. Absent means live for present values.", "type": "object", "additionalProperties": false, "properties": { "vaults": { "enum": ["live", "stale", "unread"] }, "led": { "enum": ["live", "stale", "unread"] }, "staked": { "enum": ["live", "stale", "unread"] } } }, "sourceId": { "type": "string" } } }
+          "items": { "type": "object", "additionalProperties": false, "required": ["sourceId"], "properties": { "connected": { "description": "The moment the account's PnL counts from, its first connection to goodcryptoX (ms). Absent on older answers.", "type": "integer" }, "vaults": { "$ref": "#/$defs/startValue" }, "led": { "description": "Added with 757 (b): of vaults, the USDC equity in vaults the account leads, which are never part of its balances; a failed read is null; absent on older answers.", "$ref": "#/$defs/startValue" }, "staked": { "$ref": "#/$defs/startValue" }, "supplementsPending": { "type": "boolean", "default": false, "description": "Cached supplements are awaiting a current read." }, "holdingsKey": { "description": "The Hyperliquid account's Perp cash and Spot amounts, as one opaque key, that vaults, led and staked were read beside; a balances frame with another key is not current with them. Absent: not keyed.", "type": "string" }, "open": { "description": "The account's open part in USD, its open positions' unrealised PnL (and a Bybit option's value) beside the coins held, so the Total is the sum of assets[].value and of these. Absent: the account has no balance rows yet.", "$ref": "#/$defs/decimal" }, "states": { "description": "Optional holdings read states; a failed read is null with its state unread. Absent means live for present values.", "type": "object", "additionalProperties": false, "properties": { "vaults": { "enum": ["live", "stale", "unread"] }, "led": { "enum": ["live", "stale", "unread"] }, "staked": { "enum": ["live", "stale", "unread"] } } }, "sourceId": { "type": "string" } } }
         },
         "snapshots": {
           "description": "Added with 757 (d): by account id, each period's base from the runtime's daily snapshots (one a day of each account: each coin's amount and value in USD, at the day's first Dashboard view in which the account's value is wholly known). The base is the snapshot nearest the period's start (24 hours, 7 days and 30 days back; all time: the first snapshot); `whole` when it lies within half a day of that start, an hour for 24 hours (all time: never), else the change counts since `at`. Null: the account has no snapshot yet. Absent on older answers.",

@@ -176,8 +176,8 @@ export function secretService(account: string): StoringSource {
 }
 
 const DPAPI_CHECK = "if (-not (Test-Path (Join-Path $env:APPDATA 'Microsoft\\Protect'))) { exit 3 }";
-/** Windows' own refusal to open a blob ends with 4: "key not valid for use in specified state" (another account's or computer's) and "the data is invalid"; any other answer of its to that question with 5; a fault that is no answer of Windows with 1. */
-const DPAPI_REFUSED = "$e = $_.Exception.GetBaseException(); if ($e -is [Security.Cryptography.CryptographicException]) { if (@(-2146893813, -2147024883) -contains $e.HResult) { exit 4 }; exit 5 }; exit 1";
+/** Windows' own refusal to open a blob ends with 4: "key not valid for use in specified state" (another account's or computer's), "the data is invalid" (damaged) and "the parameter is incorrect" (no sealed blob at all: garbage, or nothing); any other answer of its to that question with 5; a fault that is no answer of Windows with 1. */
+const DPAPI_REFUSED = "$e = $_.Exception.GetBaseException(); if ($e -is [Security.Cryptography.CryptographicException]) { if (@(-2146893813, -2147024883, -2147024809) -contains $e.HResult) { exit 4 }; exit 5 }; exit 1";
 const DPAPI = (op: "Protect" | "Unprotect") =>
   `Add-Type -AssemblyName System.Security; ${DPAPI_CHECK}; $m = New-Object IO.MemoryStream; [Console]::OpenStandardInput().CopyTo($m); ` +
   `try { $b = [Security.Cryptography.ProtectedData]::${op}($m.ToArray(), $null, 'CurrentUser') } catch { ${op === "Unprotect" ? DPAPI_REFUSED : "exit 1"} }; [Console]::OpenStandardOutput().Write($b, 0, $b.Length)`;

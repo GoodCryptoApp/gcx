@@ -38,7 +38,7 @@ The header names the account, pair and bot, with status, cycle, position and tot
 - **Close** at the right end of **Unrealized PnL** in Profitability does the same while the bot holds a position. Where the row is narrow it shows only its cross; where not even the cross fits beside the figure, use **Close pos.** above.
 - **Chart** shows the bot on the chart.
 - **Fix failed** is available for failed orders on a Place all ladder or one-at-a-time Limit ladder with protection off. It sends those orders again at their prices. The wrench sends just that order.
-- **Start now** starts a scheduled bot's entry process immediately.
+- **Start now** starts a scheduled bot's entry process immediately. If an entry fails because it's below the exchange minimum, choose **Edit size**, save the new **Entry size** or **Investment**, then press **Retry** on the entry.
 - **Copy** fills the form with these settings. Change what you like and press Launch to start another bot.
 
 ### Parameters
@@ -87,7 +87,13 @@ On tokens that charge a transfer tax, **Token tax** shows the tax from both buys
 - **Max reached** — the most funds used at one time.
 - **Average** — the funds used on average over running time.
 
-PnL percentages use Max planned. **APR** projects the realized return on Invested over a year; **ROE** does the same on Own funds. Neither promises future earnings. The chart shows realized PnL bars and an APR line; historical APR is estimated, and older history may show only the current point. The bars count from the bot's start: a day is 24 hours, a week 7 days and a month 30 days, so W1 is the bot's first seven days whatever weekday it started.
+PnL percentages use Max planned. **APR** projects the realized return on Invested over a year; **ROE** does the same on Own funds. Neither promises future earnings. The chart shows realized PnL bars and an APR line; historical APR is estimated, and older history may show only the current point.
+
+The chart opens on All.
+
+7D, 30D, 90D and 1Y show up once your bot has run longer than each period.
+
+7D and 30D have a bar a day, 90D a bar a week from Monday, and 1Y a bar a calendar month. All goes back to the bot's start: there a day is 24 hours, a week 7 days and a month 30 days, so W1 is the bot's first seven days whatever weekday it started, and an older bot gets a bar a calendar year. Press a week, a month or a year to see what is inside it, and the arrow to go back.
 
 When a cycle was sized with Reinvest, **incl. … reinvested** shows profit included in this cycle's sizes, or a negative amount after losses. Account-percent sizing has no separate line.
 
@@ -197,7 +203,7 @@ Yes: on perpetuals, funding paid or received is included in the bot's result. Op
 
 ### What happens to my bot when a stock splits?
 
-The bot adjusts itself. After a 4-for-1 split it holds four times the shares at a quarter of the price, and its Take Profit, Stop Loss and averaging orders move with it. The money you put in stays the same, and so does the money at risk. A reverse split works the same way the other way round, and so does a dividend that Kraken pays in shares. If the bot had already stopped, **Copy** and **Relaunch** use its settings in the new shares. On Hyperliquid the exchange closes the position at a split. The bot doesn't stop by itself: stop it and launch a new one.
+The bot adjusts itself. After a 4-for-1 split it holds four times the shares at a quarter of the price, and its Take Profit, Stop Loss and averaging orders move with it. The money you put in stays the same, and so does the money at risk. A reverse split works the same way the other way round, and so does a dividend that Kraken pays in shares. If the bot had already stopped, **Copy** uses today's share units when it can read the bot's updated settings. **Relaunch** uses the updated settings. On Hyperliquid the exchange closes the position at a split. The bot doesn't stop by itself: stop it and launch a new one.
 
 ### Why did my bot's profit change overnight?
 

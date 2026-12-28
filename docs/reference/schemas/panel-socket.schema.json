@@ -89,9 +89,18 @@
         "ledgerId": { "type": "string", "minLength": 1, "description": "Minted when the ledger is created; a backup restore or an import mints a new one." },
         "seq": { "type": "integer", "minimum": 0, "description": "The ledger seq this event reflects; the ledger head for topics that are not ledger views (ticks, balances, leverage, candles). Never goes back within one ledger id, except coin-icons: its seq is the icon cache's own counter, restarting with the runtime; since is ignored and every subscribe gets a full snapshot." },
         "topic": { "$ref": "#/$defs/topic" },
-        "data": { "description": "The topic's own frame, as the topic's schema defines it." }
+        "data": { "description": "The topic's own frame, as the topic's schema defines it." },
+        "state": { "enum": ["LIVE", "QUIET", "STALE", "ABSENT"], "description": "The feed state accompanying a public book or recent trades read by an access key." }
       },
       "allOf": [
+        {
+          "if": { "required": ["state"], "properties": { "topic": { "type": "string", "pattern": "^book/" } } },
+          "then": { "properties": { "data": { "$ref": "book-frame.schema.json" } } }
+        },
+        {
+          "if": { "required": ["state"], "properties": { "topic": { "type": "string", "pattern": "^trades/" } } },
+          "then": { "properties": { "data": { "$ref": "trades-frame.schema.json", "type": "object", "properties": { "replay": { "const": true }, "trades": { "type": "array", "items": { "type": "object", "properties": { "own": false } } } } } } }
+        },
         {
           "if": { "properties": { "topic": { "const": "transfers" } } },
           "then": { "properties": { "data": { "$ref": "transfers.schema.json#/$defs/change" } } }

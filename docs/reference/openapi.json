@@ -522,7 +522,7 @@
     "/api/v1/credits/pay": {
       "post": {
         "operationId": "post_credits_pay",
-        "summary": "Preview or freshly build an unsigned credits payment. Exactly one of `input` (the coin amount to pay, in the coin's own units: one route call, the payment spends exactly this; Add credits asks this way), `amount` (USD credits wanted) or `spend` (USD to spend on the $GOOD paths). `burn: true` on Solana buys $GOOD in the same payment and burns it: with `input` any coin but $GOOD, with `spend` USDC only; the quote's `goodMore` is the credits beyond what the same coin buys without $GOOD. `credits` is what the payment buys before the bonus; `bonus` what goodcryptoX's ladder adds on it, \"0\" below its first step, absent when no ladder is kept; the server credits the bonus of what arrives, never of the quote. A Solana build with an expiry carries `tx.receiptBuild` for the receipt read. Direct Solana USDC and USDT builds include `feeKept` in SOL. The wallet signs; recipient and installation number come only from the runtime. EVM and Solana quotes carry `networkFeeUsd` (the estimated network fee in USD, absent when unknown), `feeSharePct` (that fee as a share of the amount, whole percent) and the warning `network-fee` when it is over 10% of the amount; nothing is refused for it. `feeKept`: what the payment leaves of the network's own coin for its fee, in that coin, the network's estimate at normal priority plus a quarter (EVM and Tron); an EVM transaction carries `maxFeePerGas` (the price plus a ninth), `maxPriorityFeePerGas` (the median tip) and, when the node estimated it, `gas` (the estimate plus an eighth), so what the wallet reserves is that figure.",
+        "summary": "Preview or freshly build an unsigned credits payment. Exactly one of `input` (the exact coin amount to pay, in the coin's own units; Add credits asks this way), `amount` (USD credits wanted) or `spend` (USD to spend on the $GOOD paths). `burn: true` on Solana buys $GOOD in the same payment and burns it: with `input` any coin but $GOOD, with `spend` USDC only; the quote's `goodMore` is the credits beyond what the same coin buys without $GOOD. `credits` is what the payment buys before the bonus; `bonus` what goodcryptoX's ladder adds on it, \"0\" below its first step, absent when no ladder is kept; the server credits the bonus of what arrives, never of the quote. Solana swap preparation can use Titan when Jupiter cannot build a usable route. A Solana build with an expiry carries `tx.receiptBuild` for the receipt read. Direct Solana USDC and USDT builds include `feeKept` in SOL. The wallet signs; recipient and installation number come only from the runtime. EVM and Solana quotes carry `networkFeeUsd` (the estimated network fee in USD, absent when unknown), `feeSharePct` (that fee as a share of the amount, whole percent) and the warning `network-fee` when it is over 10% of the amount; nothing is refused for it. `feeKept`: what the payment leaves of the network's own coin for its fee, in that coin, the network's estimate at normal priority plus a quarter (EVM and Tron); an EVM transaction carries `maxFeePerGas` (the price plus a ninth), `maxPriorityFeePerGas` (the median tip) and, when the node estimated it, `gas` (the estimate plus an eighth), so what the wallet reserves is that figure.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1440,6 +1440,148 @@
         }
       }
     },
+    "/api/v1/bots/{id}/profit": {
+      "get": {
+        "operationId": "get_bots_id_profit",
+        "summary": "One bot's booked profit by period: the bars of its Profitability chart, and the APR at the end of each.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The bot's id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "description": "7d and 30d by day, 90d by calendar week, 1y by calendar month, each back from now; all (the default) from the bot's start, in at most 12 bars.",
+            "schema": {
+              "enum": [
+                "7d",
+                "30d",
+                "90d",
+                "1y",
+                "all"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "required": false,
+            "description": "Look inside one bar: its own `open` from the last answer for the same range. A year opens to its months, a month or a week to its days.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,2}(,\\d{1,2})?$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/lists-api.botProfit"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the access key is unknown or revoked; with `verify: true`, the panel's session has not confirmed it is you on this computer (the local passkey).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "This access key's scope does not allow this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such thing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 20 requests in a second from this access key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "x-gcx-scope": "read",
+        "x-gcx-tool": {
+          "name": "bot_profit",
+          "title": "Read a bot's profit by period",
+          "description": "What a bot booked in each period, oldest first: `range` 7d or 30d by day, 90d by calendar week, 1y by calendar month, all (default) since its start. `realized` is the bar's whole profit, `funding` the part of it that is funding (DCA only), `apr` the bot's APR from its start to the bar's end, over its Invested. To look inside a week, a month or a year, send its `open` back with the same range.",
+          "annotations": {
+            "title": "Read a bot's profit by period",
+            "readOnlyHint": true
+          },
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "The bot's id."
+              },
+              "range": {
+                "enum": [
+                  "7d",
+                  "30d",
+                  "90d",
+                  "1y",
+                  "all"
+                ],
+                "default": "all",
+                "description": "7d and 30d by day, 90d by calendar week, 1y by calendar month, each back from now; all (the default) from the bot's start, in at most 12 bars."
+              },
+              "open": {
+                "type": "string",
+                "pattern": "^\\d{1,2}(,\\d{1,2})?$",
+                "description": "Look inside one bar: its own `open` from the last answer for the same range. A year opens to its months, a month or a week to its days."
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        }
+      }
+    },
     "/api/v1/lists/{tab}": {
       "get": {
         "operationId": "get_lists_tab",
@@ -1908,10 +2050,60 @@
             }
           },
           {
+            "name": "accountScope",
+            "in": "query",
+            "required": false,
+            "description": "Use current for sourceId's orders. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied.",
+            "schema": {
+              "enum": [
+                "all",
+                "current"
+              ]
+            }
+          },
+          {
+            "name": "instrumentScope",
+            "in": "query",
+            "required": false,
+            "description": "Use current for instrumentId's orders. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied.",
+            "schema": {
+              "enum": [
+                "all",
+                "current"
+              ]
+            }
+          },
+          {
+            "name": "errors",
+            "in": "query",
+            "required": false,
+            "description": "Failed orders. Hide them before paging by setting both errors and cancelled to hidden. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied.",
+            "schema": {
+              "enum": [
+                "hidden",
+                "recent",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "cancelled",
+            "in": "query",
+            "required": false,
+            "description": "Cancelled orders. Hide them before paging by setting both errors and cancelled to hidden. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied.",
+            "schema": {
+              "enum": [
+                "hidden",
+                "recent",
+                "all"
+              ]
+            }
+          },
+          {
             "name": "type",
             "in": "query",
             "required": false,
-            "description": "An order family, or a bot type.",
+            "description": "An order family, or a bot type. The page isn't narrowed by it: check the rows.",
             "schema": {
               "type": "string"
             }
@@ -1920,7 +2112,7 @@
             "name": "side",
             "in": "query",
             "required": false,
-            "description": "Only this side.",
+            "description": "The page isn't narrowed by it: check the rows.",
             "schema": {
               "enum": [
                 "buy",
@@ -1932,7 +2124,7 @@
             "name": "showErrors",
             "in": "query",
             "required": false,
-            "description": "Include orders that ended in an error.",
+            "description": "Not used: see errors.",
             "schema": {
               "enum": [
                 "true",
@@ -1944,7 +2136,7 @@
             "name": "showCancelled",
             "in": "query",
             "required": false,
-            "description": "Include cancelled orders.",
+            "description": "Not used: see cancelled.",
             "schema": {
               "enum": [
                 "true",
@@ -1956,7 +2148,7 @@
             "name": "source",
             "in": "query",
             "required": false,
-            "description": "Orders placed by goodcryptoX or placed elsewhere.",
+            "description": "Orders placed by goodcryptoX or placed elsewhere. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied.",
             "schema": {
               "enum": [
                 "ours",
@@ -1968,7 +2160,7 @@
             "name": "agentOnly",
             "in": "query",
             "required": false,
-            "description": "Only key-origin rows within the existing page.",
+            "description": "Only orders a key placed. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied.",
             "schema": {
               "enum": [
                 "true",
@@ -1980,7 +2172,7 @@
             "name": "keyId",
             "in": "query",
             "required": false,
-            "description": "Stable key identity; effective under Agents.",
+            "description": "Stable key identity used when agentOnly is true. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied.",
             "schema": {
               "type": "string"
             }
@@ -1989,7 +2181,7 @@
             "name": "botId",
             "in": "query",
             "required": false,
-            "description": "Only this bot's orders.",
+            "description": "Only this bot's orders. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied.",
             "schema": {
               "type": "string"
             }
@@ -1998,7 +2190,7 @@
             "name": "parentId",
             "in": "query",
             "required": false,
-            "description": "Only this order's children.",
+            "description": "Check the returned rows for the parent ID. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied.",
             "schema": {
               "type": "string"
             }
@@ -2007,7 +2199,7 @@
             "name": "iteration",
             "in": "query",
             "required": false,
-            "description": "Only this bot iteration.",
+            "description": "The page isn't narrowed by it: check the rows.",
             "schema": {
               "type": "integer",
               "minimum": 1
@@ -2017,7 +2209,7 @@
             "name": "children",
             "in": "query",
             "required": false,
-            "description": "Include bracket children.",
+            "description": "Check the returned rows for bracket children. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied.",
             "schema": {
               "enum": [
                 "true",
@@ -2029,7 +2221,7 @@
             "name": "q",
             "in": "query",
             "required": false,
-            "description": "Free text: a type, a price or a size.",
+            "description": "The page isn't narrowed by it: use `/api/v1/lists/history` for a text.",
             "schema": {
               "type": "string"
             }
@@ -2099,7 +2291,7 @@
         "x-gcx-tool": {
           "name": "history",
           "title": "Read finished orders",
-          "description": "Finished orders (filled, cancelled, failed), newest first, a page at a time. Pass `nextCursor` back as `cursor` for the next page. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. The swap's saved attempt is `ammExecution`. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the price impact in percent, without a coin's own transfer tax.",
+          "description": "Finished orders (filled, cancelled, failed), newest first, a page at a time. Pass `nextCursor` back as `cursor` with the same filters for the next page. To filter by type, side or text use `lists`. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. The swap's saved attempt is `ammExecution`. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the price impact in percent, without a coin's own transfer tax.",
           "annotations": {
             "title": "Read finished orders",
             "readOnlyHint": true
@@ -2139,72 +2331,102 @@
                 ],
                 "description": "Whose orders: this pair, this exchange or all (the default)."
               },
+              "accountScope": {
+                "enum": [
+                  "all",
+                  "current"
+                ],
+                "description": "Use current for sourceId's orders. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied."
+              },
+              "instrumentScope": {
+                "enum": [
+                  "all",
+                  "current"
+                ],
+                "description": "Use current for instrumentId's orders. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied."
+              },
+              "errors": {
+                "enum": [
+                  "hidden",
+                  "recent",
+                  "all"
+                ],
+                "description": "Failed orders. Hide them before paging by setting both errors and cancelled to hidden. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied."
+              },
+              "cancelled": {
+                "enum": [
+                  "hidden",
+                  "recent",
+                  "all"
+                ],
+                "description": "Cancelled orders. Hide them before paging by setting both errors and cancelled to hidden. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied."
+              },
               "type": {
                 "type": "string",
-                "description": "An order family, or a bot type."
+                "description": "An order family, or a bot type. The page isn't narrowed by it: check the rows."
               },
               "side": {
                 "enum": [
                   "buy",
                   "sell"
                 ],
-                "description": "Only this side."
+                "description": "The page isn't narrowed by it: check the rows."
               },
               "showErrors": {
                 "enum": [
                   "true",
                   "false"
                 ],
-                "description": "Include orders that ended in an error."
+                "description": "Not used: see errors."
               },
               "showCancelled": {
                 "enum": [
                   "true",
                   "false"
                 ],
-                "description": "Include cancelled orders."
+                "description": "Not used: see cancelled."
               },
               "source": {
                 "enum": [
                   "ours",
                   "external"
                 ],
-                "description": "Orders placed by goodcryptoX or placed elsewhere."
+                "description": "Orders placed by goodcryptoX or placed elsewhere. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied."
               },
               "agentOnly": {
                 "enum": [
                   "true",
                   "false"
                 ],
-                "description": "Only key-origin rows within the existing page."
+                "description": "Only orders a key placed. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied."
               },
               "keyId": {
                 "type": "string",
-                "description": "Stable key identity; effective under Agents."
+                "description": "Stable key identity used when agentOnly is true. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied."
               },
               "botId": {
                 "type": "string",
-                "description": "Only this bot's orders."
+                "description": "Only this bot's orders. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied."
               },
               "parentId": {
                 "type": "string",
-                "description": "Only this order's children."
+                "description": "Check the returned rows for the parent ID. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied."
               },
               "iteration": {
                 "type": "integer",
                 "minimum": 1,
-                "description": "Only this bot iteration."
+                "description": "The page isn't narrowed by it: check the rows."
               },
               "children": {
                 "enum": [
                   "true",
                   "false"
                 ],
-                "description": "Include bracket children."
+                "description": "Check the returned rows for bracket children. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied."
               },
               "q": {
                 "type": "string",
-                "description": "Free text: a type, a price or a size."
+                "description": "The page isn't narrowed by it: use `/api/v1/lists/history` for a text."
               }
             },
             "required": []
@@ -2530,7 +2752,7 @@
             "name": "list",
             "in": "query",
             "required": false,
-            "description": "Trending by default; Holdings needs sourceId. top, meme, stocks and gainers are cut from Jupiter's verified coins, read at most once an hour and kept on disk: top is SOL, then the coins people trade (organic score above 0) by market cap, then the rest; meme and stocks the same order over their tags; gainers the coins that rose most in 24 hours, the traded ones first (24h change sorts any list either way); the first 100 of each; gainers and meme are re-priced (at most every 30 s) before they answer, their order following the prices; top and stocks answer at once, their prices re-priced with prices=1. organic is Jupiter's top organic score of 24 hours, read at most once an hour and kept on disk, re-priced with prices=1. trending is Jupiter's trending list of the hour, the first 50.",
+            "description": "Trending by default; Holdings needs sourceId. top, meme, stocks and gainers are cut from Jupiter's verified coins, read at most once an hour and kept on disk: top is SOL, then the coins people trade (organic score above 0) by market cap, then the rest; meme and stocks the same order over their tags; gainers the coins that rose most in 24 hours, the traded ones first (24h change sorts any list either way); the first 100 of each. Kept rows answer at once. With prices=1, gainers and meme follow the refreshed figures. organic is Jupiter's top organic score of 24 hours, read at most once an hour and kept on disk, re-priced with prices=1. trending is Jupiter's trending list of the hour, the first 50.",
             "schema": {
               "enum": [
                 "holdings",
@@ -2543,6 +2765,17 @@
                 "stocks",
                 "stable",
                 "lst"
+              ]
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "description": "Wait for an expired list source.",
+            "schema": {
+              "enum": [
+                "1"
               ]
             }
           },
@@ -2588,21 +2821,10 @@
             }
           },
           {
-            "name": "preview",
-            "in": "query",
-            "required": false,
-            "description": "1: read the held public Solana Top snapshot without requesting Jupiter. Available only for venue=solana and list=top, without a search, sourceId, prices, local or lines.",
-            "schema": {
-              "enum": [
-                "1"
-              ]
-            }
-          },
-          {
             "name": "lines",
             "in": "query",
             "required": false,
-            "description": "24h: include available hourly USD points in line24h. One batch per list per hour.",
+            "description": "24h: include available hourly USD points in line24h. Available lines are cached per coin for an hour.",
             "schema": {
               "enum": [
                 "24h"
@@ -2702,7 +2924,13 @@
                   "stable",
                   "lst"
                 ],
-                "description": "Trending by default; Holdings needs sourceId. top, meme, stocks and gainers are cut from Jupiter's verified coins, read at most once an hour and kept on disk: top is SOL, then the coins people trade (organic score above 0) by market cap, then the rest; meme and stocks the same order over their tags; gainers the coins that rose most in 24 hours, the traded ones first (24h change sorts any list either way); the first 100 of each; gainers and meme are re-priced (at most every 30 s) before they answer, their order following the prices; top and stocks answer at once, their prices re-priced with prices=1. organic is Jupiter's top organic score of 24 hours, read at most once an hour and kept on disk, re-priced with prices=1. trending is Jupiter's trending list of the hour, the first 50."
+                "description": "Trending by default; Holdings needs sourceId. top, meme, stocks and gainers are cut from Jupiter's verified coins, read at most once an hour and kept on disk: top is SOL, then the coins people trade (organic score above 0) by market cap, then the rest; meme and stocks the same order over their tags; gainers the coins that rose most in 24 hours, the traded ones first (24h change sorts any list either way); the first 100 of each. Kept rows answer at once. With prices=1, gainers and meme follow the refreshed figures. organic is Jupiter's top organic score of 24 hours, read at most once an hour and kept on disk, re-priced with prices=1. trending is Jupiter's trending list of the hour, the first 50."
+              },
+              "refresh": {
+                "enum": [
+                  "1"
+                ],
+                "description": "Wait for an expired list source."
               },
               "sourceId": {
                 "type": "string",
@@ -2725,17 +2953,11 @@
                 ],
                 "description": "1: search only the coins the runtime knows, with no request to Jupiter (the panel's ask at each letter); the coins Jupiter alone knows are left out."
               },
-              "preview": {
-                "enum": [
-                  "1"
-                ],
-                "description": "1: read the held public Solana Top snapshot without requesting Jupiter. Available only for venue=solana and list=top, without a search, sourceId, prices, local or lines."
-              },
               "lines": {
                 "enum": [
                   "24h"
                 ],
-                "description": "24h: include available hourly USD points in line24h. One batch per list per hour."
+                "description": "24h: include available hourly USD points in line24h. Available lines are cached per coin for an hour."
               }
             },
             "required": [
@@ -3509,7 +3731,7 @@
     "/api/v1/portfolio/history": {
       "get": {
         "operationId": "get_portfolio_history",
-        "summary": "The portfolio's value over a period from the runtime's own record: one point per step, each counted account at its step's kept point (its first whole point, else its first), summed in USD, and `value` in today's base currency at the rate of the point's own moment (a fiat at that day's rate, BTC, ETH and SOL at the price recorded with the point); each point's `top` (its three largest coins) and `more` (how many others). A point with `usd` null, or a missing step, is a gap. `token` (with `sourceId`) narrows it to one coin on that account and `coin` (alone) to one coin across the counted accounts, each point with `amount`, `dust` and, across accounts, `accounts`. The portfolio and account answers add point `profit`, `flowsFrom` and a period `summary` with `profitPercent`. 404 where `sourceId` names no account with history here, or the runtime keeps no history. Where a day's rate could not be read yet, that day is at the nearest rate held, else today's, and is read again at the next request.",
+        "summary": "The portfolio's value over a period from the runtime's own record: one point per step, each counted account at its step's kept point (its first whole point, else its first), summed in USD, and `value` in today's base currency at the rate of the point's own moment (a fiat at that day's rate, BTC, ETH and SOL at the price recorded with the point); each point's `top` (its three largest coins) and `more` (how many others). The series can include reconstructed points for gaps while the app was stopped, when the supporting records and prices are available. A point with `usd` null, or a missing step, is a gap. `token` (with `sourceId`) narrows it to one coin on that account and `coin` (alone) to one coin across the counted accounts, each point with `amount`, `dust` and, across accounts, `accounts`. The portfolio and account answers add point `profit`, `flowsFrom` and a period `summary` with `profitPercent`. 404 where `sourceId` names no account with history here, or the runtime keeps no history. Where a day's rate could not be read yet, that day is at the nearest rate held, else today's, and is read again at the next request.",
         "parameters": [
           {
             "name": "period",
@@ -3568,6 +3790,16 @@
                 "wide",
                 "narrow"
               ]
+            }
+          },
+          {
+            "name": "without",
+            "in": "query",
+            "required": false,
+            "description": "Leave one or two comma-separated real account IDs out of this read. Omit to use the usual account scope. Empty, malformed or repeated parameters return 400.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9:_-]{1,128}(?:,[A-Za-z0-9:_-]{1,128})?$"
             }
           }
         ],
@@ -3635,7 +3867,7 @@
         "x-gcx-tool": {
           "name": "portfolio_history",
           "title": "Read the portfolio's value and profit over time",
-          "description": "The portfolio's value over a period, as goodcryptoX recorded it on this computer every five minutes while an account was connected, from the day it was updated to the version that records it; nothing before that exists. Periods: day, week, month and allTime always; ytd, year, twoYears, fiveYears and tenYears only while the history starts before that period's start (periods in every answer lists the ones that apply; one that does not is answered as allTime, and period says which was served). One point per step, stated in step: density wide (the default, about 170 points) is 10 minutes for day, 1 hour for week, 4 hours for month, 2, 4, 10 and 20 days for year, twoYears, fiveYears and tenYears; narrow (for a phone) is every second point; ytd and allTime run from their start to now at the finest step the stored history allows, at most 183 points (92 narrow). usd is the stored sum; value is in today's base currency at that point's own rate. A point with usd null is a gap (a counted account had no value then but had one before and after); a missing step is a gap (the app was not running). whole false: some account was missing or not fully read then. Each point's top lists the three largest coins then (coin, venue, value in the base currency, and id and name at the stored row's time) and more counts the others, so portfolio_history_point is needed only for the full list. The sum counts the accounts the portfolio counts today (Include in portfolio) and removed accounts kept in it; sourceId reads one account, counted in the portfolio or not. sourceId with token reads one coin on that account (token is the coin's code there, as portfolio's holdings give it); coin alone reads one coin across the counted accounts (coin is a row's assetId from portfolio): Each point then has an empty top list. Where the holdings are not one-for-one (among those worth a dollar or more, one unit of the coin is priced more than twice as high on one as on another, after each code's units per coin), mixed is true: amount is then their plain sum, not a count of the coin, on the point and on each account's part. With dust true, the coin was held under one dollar, had no price or was not held and usd is 0. On coin, accounts lists up to three accounts holding the most (sourceId, amount, usd, value) and more counts the others. If an exchange reuses a code, token reads its current listing. Read the earlier listing by its id from the history point. A coin that became the coin held at the update has no points before it. The periods offered follow the portfolio's history either way. Deposits and withdrawals move value. On portfolio and account history, profit is the change since the first measured point of the period less money in and out. flowsFrom gives the first measured moment in milliseconds. summary gives change, changePercent, profit, profitPercent, flows, closed, rest and balanceOnly. balanceOnly counts accounts whose PnL includes deposits and withdrawals. profitPercent weights your own money by its time in the account. Money out counts as profit first, then as your own money. An emptied level keeps its last percentage until funds come in. A null profit means no comparable or complete measurement and a null profitPercent with an amount means no percentage is available. A stretch of one account whose income goodcryptoX could not tell from money moved counts no income for that account; the others count in full. With such a stretch in the window summary.flowsKnown is false: flows is then not deposits and withdrawals alone. closed and rest are both null until the closed record covers the period. Amounts and percentages are decimal strings. Demo accounts are excluded. The portfolio's series (no sourceId, no coin) also has counted: the account ids included in the series, sorted. Portfolio inclusion, retained removals and readable period endpoints determine the set. Each point's value is in currency (the base currency) at the rate of its own moment: a currency such as EUR at that day's rate (a weekend or holiday keeps the last rate published before it; today's points at today's rate, as the Total), BTC, ETH and SOL at the price recorded with the point; usd is the stored dollar fact, the same whatever the base. A base whose past days are not held yet has them read once before the answer. Where a day's rate could not be read yet, that day is at the nearest rate held, else today's, and is read again at the next request.",
+          "description": "Read the portfolio's value over a period from the history kept on this computer. The series includes five-minute samples recorded while an account was connected. It can include reconstructed points for gaps while the app was stopped, when the supporting records and prices are available. Periods: day, week, month and allTime always; ytd, year, twoYears, fiveYears and tenYears only while the history starts before that period's start (periods in every answer lists the ones that apply; one that does not is answered as allTime, and period says which was served). One point per step, stated in step: density wide (the default, about 170 points) is 10 minutes for day, 1 hour for week, 4 hours for month, 2, 4, 10 and 20 days for year, twoYears, fiveYears and tenYears; narrow (for a phone) is every second point; ytd and allTime run from their start to now at the finest step the stored history allows, at most 183 points (92 narrow). usd is the stored sum; value is in today's base currency at that point's own rate. A point with usd null is a gap (a counted account had no value then but had one before and after); a missing step is a gap. whole false: some account was missing or not fully read then. Each point's top lists the three largest coins then (coin, venue, value in the base currency, and id and name at the stored row's time) and more counts the others, so portfolio_history_point is needed only for the full list. The sum counts the accounts the portfolio counts today (Include in portfolio) and removed accounts kept in it; sourceId reads one account, counted in the portfolio or not. sourceId with token reads one coin on that account (token is the coin's code there, as portfolio's holdings give it); coin alone reads one coin across the counted accounts (coin is a row's assetId from portfolio): Each point then has an empty top list. Where the holdings are not one-for-one (among those worth a dollar or more, one unit of the coin is priced more than twice as high on one as on another, after each code's units per coin), mixed is true: amount is then their plain sum, not a count of the coin, on the point and on each account's part. With dust true, the coin was held under one dollar, had no price or was not held and usd is 0. On coin, accounts lists up to three accounts holding the most (sourceId, amount, usd, value) and more counts the others. If an exchange reuses a code, token reads its current listing. Read the earlier listing by its id from the history point. A coin that became the coin held at the update has no points before it. The periods offered follow the portfolio's history either way. Deposits and withdrawals move value. On portfolio and account history, profit is the change since the first measured point of the period less money in and out. flowsFrom gives the first measured moment in milliseconds. summary gives change, changePercent, profit, profitPercent, flows, closed, rest and balanceOnly. balanceOnly counts accounts whose PnL includes deposits and withdrawals. profitPercent weights your own money by its time in the account. Money out counts as profit first, then as your own money. An emptied level keeps its last percentage until funds come in. A null profit means no comparable or complete measurement and a null profitPercent with an amount means no percentage is available. A stretch of one account whose income goodcryptoX could not tell from money moved counts no income for that account; the others count in full. With such a stretch in the window summary.flowsKnown is false: flows is then not deposits and withdrawals alone. closed and rest are both null until the closed record covers the period. Amounts and percentages are decimal strings. Demo accounts are excluded. The portfolio's series (no sourceId, no coin) also has counted: the account ids included in the series, sorted. Portfolio inclusion, retained removals and readable period endpoints determine the set. Each point's value is in currency (the base currency) at the rate of its own moment: a currency such as EUR at that day's rate (a weekend or holiday keeps the last rate published before it; today's points at today's rate, as the Total), BTC, ETH and SOL at the price recorded with the point; usd is the stored dollar fact, the same whatever the base. A base whose past days are not held yet has them read once before the answer. Where a day's rate could not be read yet, that day is at the nearest rate held, else today's, and is read again at the next request.",
           "annotations": {
             "title": "Read the portfolio's value and profit over time",
             "readOnlyHint": true
@@ -3676,6 +3908,11 @@
                   "narrow"
                 ],
                 "description": "wide (the default: about 170 points) or narrow (every second point, for a phone); refused with 400 otherwise."
+              },
+              "without": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9:_-]{1,128}(?:,[A-Za-z0-9:_-]{1,128})?$",
+                "description": "Leave one or two comma-separated real account IDs out of this read. Omit to use the usual account scope. Empty, malformed or repeated parameters return 400."
               }
             },
             "required": [
@@ -3712,6 +3949,16 @@
             "description": "One account's coins instead of the portfolio's.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "without",
+            "in": "query",
+            "required": false,
+            "description": "Leave one or two comma-separated real account IDs out of this read. Omit to use the usual account scope. Empty, malformed or repeated parameters return 400.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9:_-]{1,128}(?:,[A-Za-z0-9:_-]{1,128})?$"
             }
           }
         ],
@@ -3796,6 +4043,11 @@
               "sourceId": {
                 "type": "string",
                 "description": "One account's coins instead of the portfolio's."
+              },
+              "without": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9:_-]{1,128}(?:,[A-Za-z0-9:_-]{1,128})?$",
+                "description": "Leave one or two comma-separated real account IDs out of this read. Omit to use the usual account scope. Empty, malformed or repeated parameters return 400."
               }
             },
             "required": [
@@ -4685,7 +4937,7 @@
         "x-gcx-tool": {
           "name": "accounts",
           "title": "Read accounts",
-          "description": "The accounts goodcryptoX reads: additive `role` is trading or read-only (older answers default to trading); Solana adds `notifyIncoming` (the older per-wallet preference, on by default; alerts follow notifyArrivals and notifyArrivalsOff in settings). Kraken adds `country`, the country the person set for the account (null: none, every pair listed). Coinbase can include retained component read states. Keyless wallets cannot sign; read-only exchange keys remain offered. id, venue, label, kind (master, sub-account, vault) and whether the exchange accepts its key. Where the exchange tells it, `keyRefused` is key, location, expired or ip (an explicit unmatched IP; update the key's allowed IP addresses on the exchange) while the exchange refuses its API key (absent normally; live private streams clear refusals, and a successful Bybit key check or replacement also clears explicit expiry). `permissionIssues` is empty or absent unless a live WebSocket interface permission refusal (`operation: \"websocket\"`) is active on a Kraken API key; other operation permission refusals are not served as account-card issues. Explicit expiry never invents a date. `lines` keeps the last successful check across restarts and says what the account's API key allows (`trade-both`, `trade-spot`, `trade-futures`, `no-trading`, `read-only`, `ws-off`, `withdrawals`, `ip-list`) and `positionModes` whether each futures family (`usdm`, `coinm`) is in hedge mode (true) or one-way; `bnbFees.on` whether a Binance account pays its trading fees in BNB (`spot` and `usdm` the settings behind it); `held` means trading on the account is held and its orders are refused. List your Solana wallets and their public addresses. Check whether each wallet's key is ready. Use `snapshot` to read balances, tokens and the time of the last successful read. An account-limited key receives only its own accounts. A sub-account or vault row carries `withheld: \"account-limit\"` and omits the shared wallet fields when its main account is outside the key’s accounts.",
+          "description": "The accounts goodcryptoX reads: additive `role` is trading or read-only (older answers default to trading); Solana adds `notifyIncoming` (the older per-wallet preference, on by default; alerts follow notifyArrivals and notifyArrivalsOff in settings). Kraken adds `country`, the country the person set for the account (null: none, every pair listed). Coinbase can include retained component read states. Keyless wallets cannot sign; read-only exchange keys remain offered. id, venue, label, kind (master, sub-account, vault) and whether the exchange accepts its key. Where the exchange tells it, `keyRefused` is key, location, expired or ip (an explicit unmatched IP; update the key's allowed IP addresses on the exchange) while the exchange refuses its API key (absent normally; live private streams clear refusals, and a successful Bybit key check or replacement also clears explicit expiry). `permissionIssues` reports known product read refusals (`operation: \"account\"`) and names the product in `permission`, such as Options or Funding. Kraken WebSocket interface refusals use `operation: \"websocket\"`. Order permissions have their own checks. Explicit expiry never invents a date. `lines` keeps the last successful check across restarts and says what the account's API key allows (`trade-both`, `trade-spot`, `trade-futures`, `no-trading`, `read-only`, `ws-off`, `withdrawals`, `ip-list`) and `positionModes` whether each futures family (`usdm`, `coinm`) is in hedge mode (true) or one-way; `bnbFees.on` whether a Binance account pays its trading fees in BNB (`spot` and `usdm` the settings behind it); `held` means trading on the account is held and its orders are refused. List your Solana wallets and their public addresses. Check whether each wallet's key is ready. Use `snapshot` to read balances, tokens and the time of the last successful read. An account-limited key receives only its own accounts. A sub-account or vault row carries `withheld: \"account-limit\"` and omits the shared wallet fields when its main account is outside the key’s accounts.",
           "annotations": {
             "title": "Read accounts",
             "readOnlyHint": true
@@ -7721,7 +7973,7 @@
     "/api/v1/accounts/{id}/check": {
       "post": {
         "operationId": "post_accounts_id_check",
-        "summary": "Reads Solana public wallet balances or a Binance, Binance.US, Coinbase, Bybit or Bybit EU account's API key permissions again now, after they were changed on the exchange (goodcryptoX reads them by itself when it starts).",
+        "summary": "Check again for an account in scope. Reads API key permissions for Binance, Binance.US, Coinbase, Bybit, Bybit EU, Kraken, OKX Global, OKX Europe and OKX US. Also retries Solana public balances or checks deposit status on applicable Hyperliquid and AsterDEX accounts.",
         "parameters": [
           {
             "name": "id",
@@ -7747,7 +7999,7 @@
         },
         "responses": {
           "200": {
-            "description": "Solana: `{sourceId, balancesRead}` (true only when all scopes completed); failed scopes retain known balances and times in the continuing balance snapshot. Reads work with locked/missing signers and during removal. Creates no new trading intent; normal reconciliation can record newly learned activity and advance already-authorized work. Binance, Binance.US, Coinbase, Bybit or Bybit EU: `{sourceId, lines}`, the key's facts as the account's row serves them; 404 for an account that is not an active Binance, Binance.US, Coinbase, Bybit or Bybit EU account; 503 `unread` with its sentence when the key could not be read (the row keeps the last lines). A second call while one reads waits for the same read; a key's answer is held 20 s per account.",
+            "description": "For active Binance, Binance.US, Coinbase, Bybit, Bybit EU, Kraken, OKX Global, OKX Europe and OKX US accounts, returns `{sourceId, lines}` as shown on the account row. Solana returns `{sourceId, balancesRead}`. True means all scopes completed. Failed scopes keep known balances and times in the balance snapshot. Active and removing Solana wallets can be read without a signer. A Hyperliquid account waiting for its first deposit, or an AsterDEX account awaiting its first deposit or with active approval, returns `{sourceId, unfunded}`. True means the exchange still shows no deposit. 404 for missing, unsupported or out-of-scope accounts. 503 `unread` when key facts or deposit status could not be read. Any previous key lines are kept. Concurrent key checks share the read, and a key's answer is held for 20 s per account. Normal reconciliation can record newly learned activity and advance already-authorized work.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7849,7 +8101,7 @@
         "x-gcx-tool": {
           "name": "check_api_key",
           "title": "Check an API key again",
-          "description": "Reads a Solana wallet record's public balances again (`sourceId`), without a signer: `{sourceId, balancesRead}`, false retains known figures/time in the balances snapshot. Creates no new trading intent; normal reconciliation can record newly learned activity and advance already-authorized work. Also reads a Binance, Binance.US, Coinbase, Bybit or Bybit EU account's API key permissions again now (`sourceId`), after the person changed them on the exchange: answers the key's lines as `accounts` serves them. goodcryptoX reads them by itself when it starts; the answer is held 20 s per account. A Hyperliquid or AsterDEX account waiting for its first deposit is read now too: `{sourceId, unfunded}`, true while the exchange still shows no deposit.",
+          "description": "Use `id` (sourceId) for an account the key can read, with an empty `body`. Recheck API key permissions for Binance, Binance.US, Coinbase, Bybit, Bybit EU, Kraken, OKX Global, OKX Europe and OKX US. Returns `{sourceId, lines}` as shown by `accounts`. Solana returns `{sourceId, balancesRead}` without a signer. Failed scopes keep known balances and times. A Hyperliquid account waiting for its first deposit, or an AsterDEX account awaiting its first deposit or with active approval, returns `{sourceId, unfunded}`. True means the exchange still shows no deposit. 404 for missing, unsupported or out-of-scope accounts. 503 `unread` keeps any previous key lines. goodcryptoX checks exchange key permissions at startup. Key answers are held for 20 s per account. Only the person changes the exchange key's permissions.",
           "annotations": {
             "title": "Check an API key again",
             "readOnlyHint": true
@@ -7863,7 +8115,7 @@
                 "description": "The account's id (sourceId)."
               },
               "body": {
-                "description": "The request's JSON, as the operation's request body. POST /api/v1/accounts/{id}/check: Check again on a Binance or Coinbase account's card, or retry a Solana wallet balance read; no fields. The key's permissions read now (goodcryptoX reads them by itself once when it starts). 200 `checked`; Solana returns {sourceId, balancesRead}: true only if every scope completed, false retains known balances and times in the balances snapshot; active and removing records are readable without a signer. Older hosts without this reader return 404. 404 for other unsupported accounts; 503 `{error: \"unread\", text}` when the permission read failed, the last lines kept. Coinbase keeps successful facts in its existing source.active record; Binance keeps lines in memory. Creates no new trading intent; normal reconciliation can record newly learned activity and advance already-authorized work. Added 2026-11-05. A Hyperliquid or AsterDEX account waiting for its first deposit (2026-12-23) is read now and answers {sourceId, unfunded}: true while the exchange still shows no deposit.",
+                "description": "The request's JSON, as the operation's request body. POST /api/v1/accounts/{id}/check: Check again for an account in scope. Send an empty object. Reads API key permissions for Binance, Binance.US, Coinbase, Bybit, Bybit EU, Kraken, OKX Global, OKX Europe and OKX US. goodcryptoX also checks these permissions at startup. 200 `checked`; Solana returns {sourceId, balancesRead}: true only if every scope completed, false retains known balances and times in the balances snapshot; active and removing records are readable without a signer. Older hosts without this reader return 404. 404 for missing, unsupported or out-of-scope accounts. 503 `{error: \"unread\", text}` when key facts or deposit status could not be read. Any previous key lines are kept. Creates no new trading intent; normal reconciliation can record newly learned activity and advance already-authorized work. Added 2026-11-05. A Hyperliquid account waiting for its first deposit, or an AsterDEX account awaiting its first deposit or with active approval, returns `{sourceId, unfunded}`. True means the exchange still shows no deposit.",
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {}
@@ -8890,7 +9142,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The envelope `{build, ledgerId, seq, topic, data}` the socket sends first. For a TA topic, `data` is the rating frame shown in the waiting bot's details. The read releases its subscription after the answer, timeout or disconnect. With an account-limited key, Dashboard data replaces Worth a Look, P&L, history profit, held coin names, and the attention, execution, cycles and stopped-bot summaries with `{withheld: \"account-limit\"}`. Opened and closed positions and liquidations keep their permitted rows. The runtime frame carries `withheld: \"account-limit\"` for installation-wide status, maintenance attention, shared Solana workload and Credits activity.",
+            "description": "The envelope `{build, ledgerId, seq, topic, data}` the socket sends first. For a TA topic, `data` is the rating frame shown in the waiting bot's details. For an access key's public book or trades, the envelope adds `state`. A confirmed empty frame has empty arrays. An unanswered market returns 503. With an account-limited key, Dashboard data replaces Worth a Look, P&L, history profit, held coin names, and the attention, execution, cycles and stopped-bot summaries with `{withheld: \"account-limit\"}`. Opened and closed positions and liquidations keep their permitted rows. The runtime frame carries `withheld: \"account-limit\"` for installation-wide status, maintenance attention, shared Solana workload and Credits activity.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8962,7 +9214,7 @@
         "x-gcx-tool": {
           "name": "snapshot",
           "title": "Read the current state",
-          "description": "my-trades shows TP/SL. dashboard shows Worth a look and Since you were last here. runtime lists attention items and answer codes for goodcryptoX or Telegram. Balances show equity and held amount if different. Orders and positions may list unread accounts. Positions include signed DCA/Grid botShares, absolute legacy bots, personalSize (owned regardless of exit coverage) and read-only followPosition for active explicit TP/SL (even false). account-state may send listPending. Solana balances list known assets and readScopes (readAt, slot, readFailed, failedSince). Missing coverage is unknown. readWarning and account-read flag failing scopes until recovery. baseHolding/quoteHolding identify canonical program and mint. CFM balances report funding-payment and settlement coverage. Pass instrumentId to ticks, md-state or lines. Ticks report observation kind, receivedAt, observedAt and state where supported. instrument-stats/solana reports selected-pool stats24h units and times. Null is unknown and zero is observed. lines provides up to 25 hourly decimal strings in time order from the first point's timestamp or a young, none or failed reason. Lines can be up to an hour old. Use `ta/<instrumentId>/<interval>` for a waiting bot's rating and `leverage/<sourceId>/<instrumentId>` for reported leverage and availability. TA starts no candle stream. Each read releases demand at answer, timeout or disconnect. Unanswered topics return an error. Each answer includes the running build. With topic `orders`, the swap's saved attempt is `ammExecution`. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the price impact in percent, without a coin's own transfer tax. With an account-limited key, Dashboard data replaces Worth a Look, P&L, history profit, held coin names, and the attention, execution, cycles and stopped-bot summaries with `{withheld: \"account-limit\"}`. Opened and closed positions and liquidations keep their permitted rows. The runtime frame carries `withheld: \"account-limit\"` for installation-wide status, maintenance attention, shared Solana workload and Credits activity.",
+          "description": "my-trades shows TP/SL. dashboard shows Worth a look and Since you were last here. runtime lists attention items and answer codes for goodcryptoX or Telegram. Balances show equity and held amount if different. Orders and positions may list unread accounts. Positions include signed DCA/Grid botShares, absolute legacy bots, personalSize (owned regardless of exit coverage) and read-only followPosition for active explicit TP/SL (even false). account-state may send listPending. Solana balances list known assets and readScopes (readAt, slot, readFailed, failedSince). Missing coverage is unknown. readWarning and account-read flag failing scopes until recovery. baseHolding/quoteHolding identify canonical program and mint. CFM balances report funding-payment and settlement coverage. Use `book/<instrumentId>/finest` or `trades/<instrumentId>` with one exact public market ID from instruments. The book has native levels. Trades returns the full recent replay, oldest first. Prices and sizes are decimal strings. Read `state` for freshness. Empty arrays are confirmed empty. HTTP 503 means no frame is available. Pass instrumentId to ticks, md-state or lines. Ticks report observation kind, receivedAt, observedAt and state where supported. instrument-stats/solana reports selected-pool stats24h units and times. Null is unknown and zero is observed. lines provides up to 25 hourly decimal strings in time order from the first point's timestamp or a young, none or failed reason. Lines can be up to an hour old. Use `ta/<instrumentId>/<interval>` for a waiting bot's rating and `leverage/<sourceId>/<instrumentId>` for reported leverage and availability. TA starts no candle stream. Each first-event read releases demand at answer, timeout or disconnect. Unanswered topics return an error. Each answer includes the running build. With topic `orders`, the swap's saved attempt is `ammExecution`. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the price impact in percent, without a coin's own transfer tax. With an account-limited key, Dashboard data replaces Worth a Look, P&L, history profit, held coin names, and the attention, execution, cycles and stopped-bot summaries with `{withheld: \"account-limit\"}`. Opened and closed positions and liquidations keep their permitted rows. The runtime frame carries `withheld: \"account-limit\"` for installation-wide status, maintenance attention, shared Solana workload and Credits activity.",
           "annotations": {
             "title": "Read the current state",
             "readOnlyHint": true
@@ -9003,6 +9255,11 @@
                   {
                     "type": "string",
                     "pattern": "^coin-card-markets(?:-v2|-v3)?/[A-Za-z0-9_-]{1,214}/(?:base|quote)(?:/all)?$",
+                    "maxLength": 256
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^(?:book/[^/\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]+(?:/[^/\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]+)?/finest|trades/[^/\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]+(?:/[^/\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]+)?)(?![\\s\\S])",
                     "maxLength": 256
                   }
                 ],
@@ -10977,7 +11234,7 @@
                         },
                         "pattern": "^0*(?:[0-9]{1,10}|[12][0-9]{10}|30[0-9]{9}|31[0-4][0-9]{8}|315[0-2][0-9]{7}|3153[0-5][0-9]{6}|31536000000)$",
                         "default": "31536000000",
-                        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
+                        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill or its end (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
                       },
                       "cancelAt": {
                         "description": "Cancel both TP/SL legs at this UTC moment, not with timeInForce. Not before the entry's expiry and (a market or gc-market entry expires at its send; on a position or an order already filled, counted from acceptance): before the entry's expiry is HTTP 400, equality accepted; more than one year after it is the overridable warning trade.bracket.msgExpiryTooLong (HTTP 422 until named in overrides). A late full fill retains this end; the old journal failure path expires elapsed exits without placing. Older readers ignore this field and do not support absolute TP/SL expiry.",
@@ -12604,7 +12861,7 @@
                         },
                         "pattern": "^0*(?:[0-9]{1,10}|[12][0-9]{10}|30[0-9]{9}|31[0-4][0-9]{8}|315[0-2][0-9]{7}|3153[0-5][0-9]{6}|31536000000)$",
                         "default": "31536000000",
-                        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
+                        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill or its end (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
                       },
                       "cancelAt": {
                         "description": "Cancel both TP/SL legs at this UTC moment, not with timeInForce. Not before the entry's expiry and (a market or gc-market entry expires at its send; on a position or an order already filled, counted from acceptance): before the entry's expiry is HTTP 400, equality accepted; more than one year after it is the overridable warning trade.bracket.msgExpiryTooLong (HTTP 422 until named in overrides). A late full fill retains this end; the old journal failure path expires elapsed exits without placing. Older readers ignore this field and do not support absolute TP/SL expiry.",
@@ -13088,7 +13345,7 @@
     "/api/v1/orders/cancel-all": {
       "post": {
         "operationId": "post_orders_cancel_all",
-        "summary": "Cancel all: cancels every open order the filter matches, as the Open orders list shows them, each with its own cancel (orders placed outside goodcryptoX too, when they match). A bot's order is left, listed in `refused` with why: its bot's Stop cancels it. Each filter field is optional; with none, every order you may see. A trading key's reaches every order on the accounts ticked for it, a key with no limits nothing (422 `key.noLimits`).",
+        "summary": "Cancel all: cancels every open order the filter matches, as the Open orders list shows them, each with its own cancel (orders placed outside goodcryptoX too, when they match). A bot's order is left, listed in `refused` with why: its bot's Stop cancels it. Each filter field is optional; with none, every order you may see. A trading key uses the same authority as individual Cancel. A key with no limits gets 422 `key.noLimits`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -13193,7 +13450,7 @@
         "x-gcx-tool": {
           "name": "cancel_all_orders",
           "title": "Cancel all orders",
-          "description": "Cancels every open order on the accounts ticked for this key that matches the filter (the person's and other keys' too; a running bot's own orders are left). `body` is `{requestId, sourceId?, instrumentId?, side?, type?, status?, source?, q?, children?}`: every filter optional; with none, every open order. The answer names what was cancelled (`ids`, `count`) and what was refused. `acknowledged` lists the ids, in `ids` too, whose cancel the exchange only said it received: the order may still be open. `underWay` lists member IDs still running after 60 seconds. These actions can still complete. Check current state before sending another command. `count: 0` means zero completed members.",
+          "description": "Cancels every open order on the accounts ticked for this key that matches the filter (the person's and other keys' ordinary orders too). For position exits this key attached, it also needs permission to close the position. Protected exits and bot orders are refused. `body` is `{requestId, sourceId?, instrumentId?, side?, type?, status?, source?, q?, children?}`: every filter optional; with none, every open order. The answer names what was cancelled (`ids`, `count`) and what was refused. `acknowledged` lists the ids, in `ids` too, whose cancel the exchange only said it received: the order may still be open. `underWay` lists member IDs still running after 60 seconds. These actions can still complete. Check current state before sending another command. `count: 0` means zero completed members.",
           "annotations": {
             "title": "Cancel all orders",
             "readOnlyHint": false,
@@ -13206,7 +13463,7 @@
             "additionalProperties": false,
             "properties": {
               "body": {
-                "description": "The request's JSON, as the operation's request body. POST /api/v1/orders/cancel-all: every open order the filter matches, as the Open orders list shows them, each cancelled as its own cancel would be (one request per order, scoped to the batch), orders placed outside gcx included when they match. A bot's order is never cancelled here: it is listed in refused (\"This order is a bot's: stop the bot to cancel its orders.\"), as its row has no Cancel; the bot's Stop cancels it. Every filter field is optional; without one, every order the caller may see: a person's every open order, a trading key's only the orders it placed. Answers allAnswer.",
+                "description": "The request's JSON, as the operation's request body. POST /api/v1/orders/cancel-all: every open order the filter matches, as the Open orders list shows them, each cancelled as its own cancel would be (one request per order, scoped to the batch), orders placed outside gcx included when they match. A bot's order is never cancelled here: it is listed in refused (\"This order is a bot's: stop the bot to cancel its orders.\"), as its row has no Cancel; the bot's Stop cancels it. Every filter field is optional; without one, every order the caller may see: a person's every open order, a Trade key uses the same authority as individual Cancel. Answers allAnswer.",
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
@@ -13691,7 +13948,7 @@
     "/api/v1/orders/{id}/cancel": {
       "post": {
         "operationId": "post_orders_id_cancel",
-        "summary": "Cancels an order: one of goodcryptoX's by its id, or one placed outside goodcryptoX that rests on the account by `ext:<the exchange's order id>`, its row's id (sent once; no builder fee). A running bot's own order is the bot's (its Stop cancels it). A trading key cancels any order on the accounts ticked for it.",
+        "summary": "Cancels an order: one of goodcryptoX's by its id, or one placed outside goodcryptoX that rests on the account by `ext:<the exchange's order id>`, its row's id (sent once; no builder fee). A running bot's own order is the bot's (its Stop cancels it). A Trade key can cancel ordinary orders on its accounts. For position exits it needs Close reach and control of the set.",
         "parameters": [
           {
             "name": "id",
@@ -13715,7 +13972,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{accepted: true}`; 404 no such order; 422 already closed, a stop that triggered while its market order is being sent, a bot's own order (`bot-order`; but an individual cancel of a stopped or errored bot's leftover order is taken, as is the person's cancel of a take-profit or stop-loss of a bot in repair, and the bot treats it as the exchange's cancel: that exit's repair item, the bot never stops), gone at the exchange (`gone`), the exchange's refusal, or no answer from the exchange (`unknown`: not sent again); to a trading key 422 `key.account` or `key.noLimits` for an account not ticked for it, 403 when a person stopped it. For an order placed outside goodcryptoX, 200 `{accepted: true}` without `acknowledged` confirms cancellation. A receipt returns 200 `{accepted: true, acknowledged: true}`: the exchange received the cancel request, but the order may still be open. `gone` requires a read that finds the order filled or canceled. Repeating the same `requestId` returns its saved answer, including `unknown` when no reply was recorded; nothing is sent again. If goodcryptoX has confirmed the exchange never placed its order, cancel closes it here without sending it again."
+            "description": "`{accepted: true}`; 404 no such order; 422 already closed, a stop that triggered while its market order is being sent, a bot's own order (`bot-order`; but an individual cancel of a stopped or errored bot's leftover order is taken, as is the person's cancel of a take-profit or stop-loss of a bot in repair, and the bot treats it as the exchange's cancel: that exit's repair item, the bot never stops), gone at the exchange (`gone`), the exchange's refusal, or no answer from the exchange (`unknown`: not sent again); to a trading key 422 `key.account` or `key.noLimits` for an account not ticked for it, 403 when a person stopped it. Protected position exits return 422 `key.order`. For an order placed outside goodcryptoX, 200 `{accepted: true}` without `acknowledged` confirms cancellation. A receipt returns 200 `{accepted: true, acknowledged: true}`: the exchange received the cancel request, but the order may still be open. `gone` requires a read that finds the order filled or canceled. Repeating the same `requestId` returns its saved answer, including `unknown` when no reply was recorded; nothing is sent again. If goodcryptoX has confirmed the exchange never placed its order, cancel closes it here without sending it again."
           },
           "400": {
             "description": "The request does not match its schema.",
@@ -13810,7 +14067,7 @@
         "x-gcx-tool": {
           "name": "cancel_order",
           "title": "Cancel an order",
-          "description": "Cancels an order on an account ticked for this key (its own, the person's, another key's, or one placed outside goodcryptoX by `ext:<the exchange's id>`; never a running bot's own), by its id. Cancel also ends a goodcryptoX order confirmed never placed, without sending it again. `body` is `{requestId}`: new for each new cancel, the same when retrying.",
+          "description": "Cancels an order on an account ticked for this key (its own, the person's, another key's, or one placed outside goodcryptoX by `ext:<the exchange's id>`; never a running bot's own), by its id. For position exits this key attached, it also needs permission to close the position. Cancel also ends a goodcryptoX order confirmed never placed, without sending it again. `body` is `{requestId}`: new for each new cancel, the same when retrying.",
           "annotations": {
             "title": "Cancel an order",
             "readOnlyHint": false,
@@ -14481,7 +14738,7 @@
         "x-gcx-tool": {
           "name": "modify_order",
           "title": "Change an order",
-          "description": "Changes an order this key placed; a take-profit or stop-loss the person made the position's is the person's to change. `body` is `{requestId, changes}` with only the fields that change (`size`, `price`, `triggerPrice`, `triggerTimeout`, `distance`, `trailStart`, decimal strings; `postOnly`, `reduceOnly`, `improveOnly`, booleans; `sizeUnit`, `base`, `quote` or `coin`, sent with `size`: an order sized in a value keeps that value when its price changes, and `size` alone means coins; `caps` for a level set as a market cap, in US dollars as a decimal string, with `trigger`, `trailStart` or `trailDistance`; a trail set by market cap takes no `distance` amount or `trailStart` price, only a percent `distance`), or `{requestId, field, price}` to move its price or trigger. A refusal is an error with the reason; nothing changed. The changed order is judged by this key's limits as a new one would be, and counts against its 24 hours at its new value. For an unsent swap order you placed, use `changes.amm.set` to change settings. Use `changes.amm.unset` to follow the person's set for orders again, or, on a take-profit or stop-loss, the parent order's settings. `exits` sets the order's take-profit and stop-loss in the same change (`exits: {bracket}`; `bracket: null` turns both off); `attach_exits`, `edit_exits` and `cancel_exits` do it alone. `changes.note` changes the order's note (at most 500 characters). `changes.turned` changes a trigger or trailing start written the other way up, and `exits.turned` the take-profits and stop-loss. Set changes.custody to \"venue\" or \"internal\" on the stop or conditional exit leg. Omit it to keep the current custody. The exchange must confirm its cancel before goodcryptoX takes over. A price through the level during the move fires the order once at market. Moving a started trail to the exchange returns 422 `{\"rejected\": \"custody\", \"text\": \"A trailing stop cannot move to the exchange once it starts trailing\"}`.",
+          "description": "Changes an order this key placed; use `edit_exits` for the position's TP/SL. `body` is `{requestId, changes}` with only the fields that change (`size`, `price`, `triggerPrice`, `triggerTimeout`, `distance`, `trailStart`, decimal strings; `postOnly`, `reduceOnly`, `improveOnly`, booleans; `sizeUnit`, `base`, `quote` or `coin`, sent with `size`: an order sized in a value keeps that value when its price changes, and `size` alone means coins; `caps` for a level set as a market cap, in US dollars as a decimal string, with `trigger`, `trailStart` or `trailDistance`; a trail set by market cap takes no `distance` amount or `trailStart` price, only a percent `distance`), or `{requestId, field, price}` to move its price or trigger. A refusal is an error with the reason; nothing changed. The changed order is judged by this key's limits as a new one would be, and counts against its 24 hours at its new value. For an unsent swap order you placed, use `changes.amm.set` to change settings. Use `changes.amm.unset` to follow the person's set for orders again, or, on a take-profit or stop-loss, the parent order's settings. `exits` sets the order's take-profit and stop-loss in the same change (`exits: {bracket}`; `bracket: null` turns both off); `attach_exits`, `edit_exits` and `cancel_exits` do it alone. `changes.note` changes the order's note (at most 500 characters). `changes.turned` changes a trigger or trailing start written the other way up, and `exits.turned` the take-profits and stop-loss. Set changes.custody to \"venue\" or \"internal\" on the stop or conditional exit leg. Omit it to keep the current custody. The exchange must confirm its cancel before goodcryptoX takes over. A price through the level during the move fires the order once at market. Moving a started trail to the exchange returns 422 `{\"rejected\": \"custody\", \"text\": \"A trailing stop cannot move to the exchange once it starts trailing\"}`.",
           "annotations": {
             "title": "Change an order",
             "readOnlyHint": false,
@@ -15088,7 +15345,7 @@
                                     },
                                     "pattern": "^0*(?:[0-9]{1,10}|[12][0-9]{10}|30[0-9]{9}|31[0-4][0-9]{8}|315[0-2][0-9]{7}|3153[0-5][0-9]{6}|31536000000)$",
                                     "default": "31536000000",
-                                    "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
+                                    "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill or its end (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
                                   },
                                   "cancelAt": {
                                     "type": "string",
@@ -17706,7 +17963,7 @@
         },
         "responses": {
           "200": {
-            "description": "DCA: `{price, receipts: {buy?, sell?}}`, the instrument's price now and one receipt per side the bot can enter on. Grid: the bot's row as the `bots` topic would carry it, with `feeRates` (the account's maker and taker rates for the market, fractions, `at` when they were read; optional `complete: false` means incomplete fee coverage) and `warnings` (a step under the price tick, levels that round to one price). Retains the last account rates after a failed read; otherwise the venue's published base rates with a null `at`; with neither, `feeRates` is left out, never zero. A null at means no account rate has been read. Grid Est. liquidation: {side, price}, buy for long, sell for short; price is a decimal string. Cross uses Available, assuming no other account changes; if unread, planned margin. Isolated uses planned openings. Neutral uses the form’s side. \"0\": no liquidation price. Null: spot, portfolio margin or no planned position. Omitted: unavailable estimate. A refusal is 422 `{rejected, text}` (settings the bot cannot run, `settings`; an instrument not traded on the account); no price yet is 503 `{error}`. Nothing is journaled.",
+            "description": "DCA: `{price, receipts: {buy?, sell?}}`, the instrument's price now and one receipt per side the bot can enter on. Grid: the bot's row as the `bots` topic would carry it, with `feeRates` (the account's maker and taker rates for the market, fractions, `at` when they were read; optional `complete: false` means incomplete fee coverage) and `warnings` (a step under the price tick, levels that round to one price). Retains the last account rates after a failed read; otherwise the venue's published base rates with a null `at`; with neither, `feeRates` is left out, never zero. A null at means no account rate has been read. Grid Est. liquidation: {side, price}, buy for long, sell for short; price is a decimal string. Cross uses Available, assuming no other account changes; if unread, planned margin. Isolated uses planned openings. Neutral uses the form’s side. \"0\": no liquidation price. Null: spot, portfolio margin (except on Hyperliquid) or no planned position. Omitted: unavailable estimate. A refusal is 422 `{rejected, text}` (settings the bot cannot run, `settings`; an instrument not traded on the account); no price yet is 503 `{error}`. Nothing is journaled.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17801,7 +18058,7 @@
         "x-gcx-tool": {
           "name": "preview_bot",
           "title": "Preview a bot",
-          "description": "Checks a DCA or Grid bot's settings without creating it (`kind: grid` for Grid; absent means DCA): the receipt the bot form shows, at goodcryptoX's price of the market now (each order of the ladder with its price, size and value, and what the bot needs), one per side it can enter on; for Grid, the bot's row as it would run, with the account's fee rates (`feeRates`, fractions) and the levels' warnings. `body` is `{sourceId, instrumentId, settings}`, with `leverage` and `marginMode` if you set them: create_bot's body without its `requestId`. Investment account percentages on buying spot use the pair's quote coin total balance, including holds, in native units; unrelated coins and USD conversions do not contribute. On perpetuals they target Approx. margin. Limits are checked at create only. Start conditions use candle periods served by the instrument's exchange. Grid Est. liquidation: {side, price}, buy for long, sell for short; price is a decimal string. Cross uses Available, assuming no other account changes; if unread, planned margin. Isolated uses planned openings. Neutral uses the form’s side. \"0\": no liquidation price. Null: spot, portfolio margin or no planned position. Omitted: unavailable estimate. A Solana Grid by market cap: caps.low and caps.high in USD with count and log, or rangeUnit cap with band; range stops in %. One-at-a-time: averagingOrderType=limit(default)/trailing, averagingTrailingDistancePct=rebound after activation. Pump-and-dump protection: averagingProtection + averagingMinIntervalMs(default 1800000). All modify now. Wait/reference: completed execution or error/skip decision-time market. Pending/partial keeps slot.",
+          "description": "Checks a DCA or Grid bot's settings without creating it (`kind: grid` for Grid; absent means DCA): the receipt the bot form shows, at goodcryptoX's price of the market now (each order of the ladder with its price, size and value, and what the bot needs), one per side it can enter on; for Grid, the bot's row as it would run, with the account's fee rates (`feeRates`, fractions) and the levels' warnings. `body` is `{sourceId, instrumentId, settings}`, with `leverage` and `marginMode` if you set them: create_bot's body without its `requestId`. Investment account percentages on buying spot use the pair's quote coin total balance, including holds, in native units; unrelated coins and USD conversions do not contribute. On perpetuals they target Approx. margin. Limits are checked at create only. Start conditions use candle periods served by the instrument's exchange. Grid Est. liquidation: {side, price}, buy for long, sell for short; price is a decimal string. Cross uses Available, assuming no other account changes; if unread, planned margin. Isolated uses planned openings. Neutral uses the form’s side. \"0\": no liquidation price. Null: spot, portfolio margin (except on Hyperliquid) or no planned position. Omitted: unavailable estimate. A Solana Grid by market cap: caps.low and caps.high in USD with count and log, or rangeUnit cap with band; range stops in %. One-at-a-time: averagingOrderType=limit(default)/trailing, averagingTrailingDistancePct=rebound after activation. Pump-and-dump protection: averagingProtection + averagingMinIntervalMs(default 1800000). All modify now. Wait/reference: completed execution or error/skip decision-time market. Pending/partial keeps slot.",
           "annotations": {
             "title": "Preview a bot",
             "readOnlyHint": true
@@ -22142,7 +22399,7 @@
     "/api/v1/exits": {
       "post": {
         "operationId": "post_exits",
-        "summary": "Attaches a take-profit and stop-loss to a futures position (`bracket.followPosition` true: each Size is a percent of your part, less bots', and follows it; false: fixed at Save; left out: they follow the whole position) or to an order placed by goodcryptoX (sized from what it filled). A trading key attaches them to an order it placed; a position's are the person's.",
+        "summary": "Attaches a take-profit and stop-loss to a futures position (`bracket.followPosition` true: each Size is a percent of your part, less bots', and follows it; false: fixed at Save; left out in a person’s request: they follow the whole position) or to an order placed by goodcryptoX (sized from what it filled). A Trade key may attach them to a position it can close or an order it placed.",
         "requestBody": {
           "required": true,
           "content": {
@@ -22155,7 +22412,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{id}`: the exits' id (`x1`, ... on a position; the order's id on an order), with `warnings` (`[{key, text}]`, additive) when other open orders can close the same position, the exits set as sent; 422 a refusal (`exits.handed` on an order whose take-profit and stop-loss the position took over; a level already crossed is `trade.msgImmediateStop` until sent anyway, with the additive `passed` naming each one, `{leg: \"sl\"}` or `{leg: \"tp\", target}`, `target` its place in `targets` from 0; a second TP/SL on one position names the first); 404 no such order; to a trading key 422 `key.order` for a position or an order it did not place, `key.account` or `key.noLimits`, 403 when a person stopped the key. A futures exit leg with `custody: \"venue\"` and Reduce only off returns 422 `{\"rejected\": \"custody\", \"text\": \"A take profit or stop loss runs on the exchange only with Reduce only on\"}`."
+            "description": "`{id}`: the exits' id (`x1`, ... on a position; the order's id on an order), with `warnings` (`[{key, text}]`, additive) when other open orders can close the same position, the exits set as sent; 422 a refusal (`exits.handed` on an order whose take-profit and stop-loss the position took over; a level already crossed is `trade.msgImmediateStop` until sent anyway, with the additive `passed` naming each one, `{leg: \"sl\"}` or `{leg: \"tp\", target}`, `target` its place in `targets` from 0; a second TP/SL on one position names the first); 404 no such order; to a trading key 422 `key.order` for an order it did not place, or `key.account`, `key.market` or `key.noLimits` for reach. Immediately executable position exits use Close limits (`key.perOrder`, `key.per24h`). Reversing position limits are refused as `adopt.not-adoptable`. A stopped key gets 403. A futures exit leg with `custody: \"venue\"` and Reduce only off returns 422 `{\"rejected\": \"custody\", \"text\": \"A take profit or stop loss runs on the exchange only with Reduce only on\"}`."
           },
           "400": {
             "description": "The request does not match its schema, or TP/SL expiry is refused: Custom lies between the entry's expiry and one year after it (on a position or a filled order, within one year of acceptance); a duration cannot exceed one year. The house reason is in error (at runtime validation also as {rejected, text}). Omitted expiry defaults to one year for new API/MCP submissions, independently of panel Settings.",
@@ -22240,7 +22497,7 @@
         "x-gcx-tool": {
           "name": "attach_exits",
           "title": "Add a take-profit and stop-loss",
-          "description": "Adds a take-profit and stop-loss to an order this key placed, open or filled: `body` is `{requestId, subject: {order}, bracket, overrides}`, `bracket` the order form's take-profit and stop-loss, as `place_order` takes them. They are sized from what the order filled. Answers `{id}`, the exits' id, which is the order's id. A position's take-profit and stop-loss are the person's, and so are an order's own once the person made them the position's: such an order (`handed` on its row) takes no new ones. Connected to the order, they count nothing against this key's limits; a separate stop order is counted as any order. On a Solana pair `body.turned` (`takeProfit` with one per target, `stopLoss`) sets those levels written the other way up, their values left out.",
+          "description": "Adds TP/SL to a position this key can close or an order it placed. `body` is `{requestId, subject, bracket, overrides}`. Use `subject: {position: {sourceId, instrumentId}}` for reduce-only exits sized from your part after bots, with `bracket.followPosition` true by default or false for fixed sizes. Use `subject: {order}` for exits sized from that order's fills. Answers `{id}`, the position's exits id or the order's id. Waiting position exits and exits attached to an order add no charge. An exit that can execute immediately counts as a Close. A key cannot create a position limit that can reverse the position. On a Solana pair `body.turned` (`takeProfit` with one per target, `stopLoss`) sets those levels written the other way up, their values left out.",
           "annotations": {
             "title": "Add a take-profit and stop-loss",
             "readOnlyHint": false,
@@ -22253,7 +22510,7 @@
             "additionalProperties": false,
             "properties": {
               "body": {
-                "description": "The request's JSON, as the operation's request body. Attach a take-profit and stop-loss. On a position: one per account and coin, sized from the position and following it as it changes (reduce-only as `bracket.reduceOnly` says, default true whatever Settings say; existing exits retain it); the answer `{id}` names the exits (`x1`, ...). On an order of gcx's: open, partly filled or filled, not a bot's, not an exit; sized from what it filled; the exits take the order's id.",
+                "description": "The request's JSON, as the operation's request body. Attach a take-profit and stop-loss. On a position: one per account and coin, sized from the position and following it as it changes (reduce-only as `bracket.reduceOnly` says, default true whatever Settings say; existing exits retain it); the answer `{id}` names the exits (`x1`, ...). On an order of gcx's: open, partly filled or filled, not a bot's, not an exit; sized from what it filled; the exits take the order's id. A Trade key attaches to its own order or to a position it can close. The key's position exits are reduce-only and cover your part after bots. For the key, followPosition defaults to true.",
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
@@ -22653,7 +22910,7 @@
                         },
                         "pattern": "^0*(?:[0-9]{1,10}|[12][0-9]{10}|30[0-9]{9}|31[0-4][0-9]{8}|315[0-2][0-9]{7}|3153[0-5][0-9]{6}|31536000000)$",
                         "default": "31536000000",
-                        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
+                        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill or its end (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
                       },
                       "cancelAt": {
                         "type": "string",
@@ -22914,7 +23171,7 @@
     "/api/v1/exits/adopt": {
       "post": {
         "operationId": "post_exits_adopt",
-        "summary": "Adopt as TP/SL: an open futures order of yours that closes your position becomes its take-profit or stop-loss, by its price against your average, a plain limit order placed on the exchange itself (`ext:…`) included; or the take-profit and stop-loss of your filled order become the position's own. They keep their prices and sizes, and nothing is sent to the exchange. Send `order` and `version` as the `adopt` on their order rows gives them; with `followPosition` true they then grow and shrink with your part of the position, and their prices move with your average when you add to it. The person's: a trading key is refused.",
+        "summary": "Adopt as TP/SL: an open futures order of yours that closes your position becomes its take-profit or stop-loss, by its price against your average, a plain limit order placed on the exchange itself (`ext:…`) included; or the take-profit and stop-loss of your filled order become the position's own. They keep their prices and sizes, and adoption sends no order to the exchange. Send `order` and `version` from the order row's `adopt` offer. With `followPosition` true, they then grow and shrink with your part of the position, and their prices move with your average when you add to it. An open order joining existing position exits inherits their Follow position setting. Only the person adopts. An order that can reverse the position may be adopted with fixed sizing.",
         "requestBody": {
           "required": true,
           "content": {
@@ -22927,7 +23184,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{id}`: the position's exits (`a12`), which `POST /api/v1/exits/{id}/edit` and `/cancel` take. 422, nothing changed: `exits.changed` when the position or a leg is not what `version` saw, with `adopt` as it stands now to send again, or without it when they can't be adopted any more; `exits.larger`, with `adopt`, when one is larger than your part of the position; `exits-taken` when the position has a TP/SL of its own and an order's take-profit and stop-loss can't join it (an open order does); for an open order `adopt.over` or `adopt.same-move` when your exits would sell more than you hold with it, `adopt.not-reducing`, `adopt.has-bracket`, `adopt.no-position`, `adopt.done` or `adopt.not-adoptable`; for one placed on the exchange itself `gone` when the exchange does not list it now, `unread` when it did not answer and `external` when goodcryptoX can only cancel it; `trade.msgPositionNotReady` when the exchange could not say what you hold; `exits.cannotAdopt` when the exits would not stay as they are; to a trading key `key.order`. 404 no such order of yours."
+            "description": "`{id}`: the position's exits (`a12`), which `POST /api/v1/exits/{id}/edit` and `/cancel` take. 422, nothing changed: `exits.changed` when the position or a leg is not what `version` saw, with `adopt` as it stands now to send again, or without it when they can't be adopted any more; `exits.larger`, with `adopt`, when one is larger than your part of the position; `exits-taken` when the position has a TP/SL of its own and an order's take-profit and stop-loss can't join it (an open order does); for an open order `adopt.over` or `adopt.same-move` when your exits would sell more than you hold with it, `adopt.not-reducing`, `adopt.has-bracket`, `adopt.no-position`, `adopt.done` or `adopt.not-adoptable`; for one placed on the exchange itself `gone` when the exchange does not list it now, `unread` when it did not answer and `external` when goodcryptoX can only cancel it; `trade.msgPositionNotReady` when the exchange could not say what you hold; `exits.cannotAdopt` when the exits would not stay as they are; a Trade key gets `key.order`, or 403 when stopped. 404 no such order of yours."
           },
           "400": {
             "description": "The request does not match its schema, or TP/SL expiry is refused: Custom lies between the entry's expiry and one year after it (on a position or a filled order, within one year of acceptance); a duration cannot exceed one year. The house reason is in error (at runtime validation also as {rejected, text}). Omitted expiry defaults to one year for new API/MCP submissions, independently of panel Settings.",
@@ -23012,7 +23269,7 @@
         "x-gcx-tool": {
           "name": "adopt_order",
           "title": "Make an order the position's TP or SL",
-          "description": "Makes an open order the take-profit or stop-loss of the position it closes, or an order's take-profit and stop-loss the position's own: `body` is `{requestId, order, followPosition, version}`, `order` and `version` from `adopt` on the row the `order` tool returns. Only the person does it, since a position's TP/SL are theirs: a key gets 422 `key.order` and nothing changes. Tell them to press Adopt as TP or Adopt as SL in the position's Open orders.",
+          "description": "Adopts an eligible open futures order that closes the position or a filled order's TP/SL. Send `body` with `{requestId, order, followPosition, version}`, using `order` and `version` from `adopt` on the order row. Exits that follow the position cover your part after bots. An open order joining existing exits inherits Follow position. Success returns `{id}` for the position's exits. Only the person can adopt. An order that can reverse the position may be adopted with fixed sizing. An access key receives 422 `key.order` and nothing changes. Direct the person to Adopt as TP or Adopt as SL in the position's Open orders.",
           "annotations": {
             "title": "Make an order the position's TP or SL",
             "readOnlyHint": false,
@@ -23025,7 +23282,7 @@
             "additionalProperties": false,
             "properties": {
               "body": {
-                "description": "The request's JSON, as the operation's request body. Make the take-profit and stop-loss of a filled order, or an open order that closes your position, the position's (Adopt as TP/SL): they keep their prices and sizes, and nothing is sent to the exchange. `version` is the one the order's `adopt` was shown with (order-row.schema.json#/$defs/adopt); if the position or a leg changed since, nothing is adopted and the refusal carries the new figures. The answer `{id}` names the position's exits (`a12`). A person's: a key is refused.",
+                "description": "The request's JSON, as the operation's request body. Make an eligible open futures order that closes the position, including an eligible exchange-placed plain limit, or a filled order's TP/SL the position's exits. The adopted orders keep their prices and sizes, and adoption sends no order to the exchange. Send the `order` and `version` from the row's `adopt` offer (order-row.schema.json#/$defs/adopt). An oversized exit returns 422 `exits.larger` with its offer before the version check. Otherwise, a changed position or leg returns 422 `exits.changed` with a fresh offer if adoption is still available. An open order joining existing exits inherits their Follow position setting. An order that can reverse the position may be adopted with fixed sizing. Success returns `{id}` for the position's exits. Only the person can adopt. An access key receives 422 `key.order`.",
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
@@ -23049,7 +23306,7 @@
                   },
                   "followPosition": {
                     "type": "boolean",
-                    "description": "true: they grow and shrink with your part of the position, and their prices move with your average when you add to it, as `bracket.followPosition`. false: they keep their sizes. An open order that is added to a TP/SL the position has (`adopt.joins`) takes that one's."
+                    "description": "true: they grow and shrink with your part of the position, and their prices move with your average when you add to it, as `bracket.followPosition`. false: they keep their sizes. An open order joining existing position exits (`adopt.joins`) inherits their Follow position setting."
                   },
                   "version": {
                     "type": "string",
@@ -23069,7 +23326,7 @@
     "/api/v1/exits/{id}/edit": {
       "post": {
         "operationId": "post_exits_id_edit",
-        "summary": "Edit TP/SL: the whole block again, re-sized from what is still held; a filled target is never sent again; a leg whose kind changes is cancelled and created again, the new one sent once the exchange confirms the cancel. A trading key edits those of an order it placed.",
+        "summary": "Edit TP/SL: the whole block again, re-sized from what is still held; a filled target is never sent again; a leg whose kind changes is cancelled and created again, the new one sent once the exchange confirms the cancel. A Trade key can edit its order's exits or position exits it attached where it can still close.",
         "parameters": [
           {
             "name": "id",
@@ -23093,7 +23350,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{accepted: true}`, with the `warnings` of `POST /api/v1/exits` when it adds a take-profit or a stop-loss that was not set; 422 with the reason (`done`, `cancelling` naming the leg, a level already crossed as in `POST /api/v1/exits`); to a trading key 422 `key.order` for exits not of an order it placed. A futures exit leg with `custody: \"venue\"` and Reduce only off returns 422 `{\"rejected\": \"custody\", \"text\": \"A take profit or stop loss runs on the exchange only with Reduce only on\"}`."
+            "description": "`{accepted: true}`, with the `warnings` of `POST /api/v1/exits` when it adds a take-profit or a stop-loss that was not set; 422 with the reason (`done`, `cancelling` naming the leg, a level already crossed as in `POST /api/v1/exits`); Trade keys get `key.order` for exits they do not control, or the same reach and allowance refusals as attach. A key cannot set a reversing position limit. A futures exit leg with `custody: \"venue\"` and Reduce only off returns 422 `{\"rejected\": \"custody\", \"text\": \"A take profit or stop loss runs on the exchange only with Reduce only on\"}`."
           },
           "400": {
             "description": "The request does not match its schema, or TP/SL expiry is refused: Custom lies between the entry's expiry and one year after it (on a position or a filled order, within one year of acceptance); a duration cannot exceed one year. The house reason is in error (at runtime validation also as {rejected, text}). Omitted expiry defaults to one year for new API/MCP submissions, independently of panel Settings.",
@@ -23188,7 +23445,7 @@
         "x-gcx-tool": {
           "name": "edit_exits",
           "title": "Change a take-profit and stop-loss",
-          "description": "Changes the take-profit and stop-loss of an order this key placed, not once the person made them the position's: `id` is the order's id, `body` is `{requestId, bracket, overrides}` with the whole block again (targets are positional). A filled target is never sent again. On a Solana pair `body.turned` (`takeProfit` with one per target, `stopLoss`) sets those levels written the other way up, their values left out; an edit sent without it sets every level by price.",
+          "description": "Changes exits this key attached to a position it can still close, or exits on an order it placed. A person's edit takes control of the set. Use the position's exits id or the order's id. `body` is `{requestId, bracket, overrides}`, with the whole block and positional targets. Position exits cover your part after bots. An exit that can execute immediately counts as a Close for newly covered size. A key cannot set a reversing position limit. A filled target is never sent again. On a Solana pair `body.turned` (`takeProfit` with one per target, `stopLoss`) sets those levels written the other way up, their values left out; an edit sent without it sets every level by price.",
           "annotations": {
             "title": "Change a take-profit and stop-loss",
             "readOnlyHint": false,
@@ -23205,7 +23462,7 @@
                 "description": "The exits' id."
               },
               "body": {
-                "description": "The request's JSON, as the operation's request body. Edit TP/SL: the whole block again. Targets are positional: target i of the block is take-profit i, filled ones included, in their place; a take-profit or stop-loss that was cancelled has left the block and is never made again unless sent as a new one. A filled target is never sent again; the rest are re-sized from what is still held. `bracket.reduceOnly` absent: an order's TP/SL keep what they have; sent: it wins; a position's keep the choice made at attach. `bracket.profitInCoin` absent with a take profit: the TP/SL keep the choice they have; `false` switches it off.",
+                "description": "The request's JSON, as the operation's request body. Edit TP/SL: the whole block again. Targets are positional: target i of the block is take-profit i, filled ones included, in their place; a take-profit or stop-loss that was cancelled has left the block and is never made again unless sent as a new one. A filled target is never sent again; the rest are re-sized from what is still held. `bracket.reduceOnly` absent: an order's TP/SL keep what they have; sent: it wins; a position's keep the choice made at attach when you edit them. A Trade key can edit its order's exits or position exits it attached where it can still close. A person's edit takes control of the set. `bracket.profitInCoin` absent with a take profit: the TP/SL keep the choice they have; `false` switches it off.",
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
@@ -23559,7 +23816,7 @@
                         },
                         "pattern": "^0*(?:[0-9]{1,10}|[12][0-9]{10}|30[0-9]{9}|31[0-4][0-9]{8}|315[0-2][0-9]{7}|3153[0-5][0-9]{6}|31536000000)$",
                         "default": "31536000000",
-                        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
+                        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill or its end (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
                       },
                       "cancelAt": {
                         "type": "string",
@@ -23820,7 +24077,7 @@
     "/api/v1/exits/{id}/cancel": {
       "post": {
         "operationId": "post_exits_id_cancel",
-        "summary": "Ends every take-profit and stop-loss of these exits still working. A trading key ends those of an order it placed.",
+        "summary": "Ends every take-profit and stop-loss of these exits still working. A Trade key can cancel its order's exits or position exits it attached where it can still close.",
         "parameters": [
           {
             "name": "id",
@@ -23844,7 +24101,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{accepted: true}`; 422 `done` when none is working, `triggering` while a stop-loss that triggered has its market order being sent (one never sent is cancelled); to a trading key 422 `key.order` for exits not of an order it placed."
+            "description": "`{accepted: true}`; 422 `done` when none is working, `triggering` while a stop-loss that triggered has its market order being sent (one never sent is cancelled); Trade keys get `key.order` for exits they do not control, or the same account, market and scope refusals as attach."
           },
           "400": {
             "description": "The request does not match its schema, or TP/SL expiry is refused: Custom lies between the entry's expiry and one year after it (on a position or a filled order, within one year of acceptance); a duration cannot exceed one year. The house reason is in error (at runtime validation also as {rejected, text}). Omitted expiry defaults to one year for new API/MCP submissions, independently of panel Settings.",
@@ -23939,7 +24196,7 @@
         "x-gcx-tool": {
           "name": "cancel_exits",
           "title": "Cancel a take-profit and stop-loss",
-          "description": "Cancels every take-profit and stop-loss still working on an order this key placed: `id` is the order's id, `body` is `{requestId}`. The order itself stays.",
+          "description": "Cancels exits this key attached to a position it can still close, or exits on an order it placed. Use the position's exits id or the order's id. `body` is `{requestId}`. The person cancels adopted orders through their order row.",
           "annotations": {
             "title": "Cancel a take-profit and stop-loss",
             "readOnlyHint": false,
@@ -23956,7 +24213,7 @@
                 "description": "The exits' id."
               },
               "body": {
-                "description": "The request's JSON, as the operation's request body. End every take-profit and stop-loss of these exits that is still working.",
+                "description": "The request's JSON, as the operation's request body. End the planned take-profit and stop-loss legs still working. A Trade key cancels its order's exits or position exits it attached where it can still close.",
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
@@ -24140,7 +24397,7 @@
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "Confirmed modes keyed by futures family or Bybit contract ID. `dual` is true in hedge mode and false in one-way mode. OKX reports one account-wide setting under `swap` and `futures`. OKX US reports modes only when the account's contract catalogue confirms access. Use `instruments` with `sourceId` to check availability. `contractsUnread: true` means availability is unknown. An absent mode is unreported. Only the person changes position mode.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24202,7 +24459,7 @@
         "x-gcx-tool": {
           "name": "position_mode",
           "title": "Read position modes",
-          "description": "Read confirmed futures position modes for an account (`id`, sourceId): Binance usdm/coinm, AsterDEX usdm (account-wide), OKX Global/Europe swap/futures (one account-wide setting), or Bybit contract ids. OKX US has no derivative scopes. Pass `refresh: \"true\"` to refresh from the exchange. Only the person changes position mode.",
+          "description": "Read confirmed futures position modes for an account (`id`, sourceId). The result maps Binance usdm/coinm, AsterDEX usdm, OKX swap/futures or Bybit contract IDs to mode entries. `dual` is true in hedge mode. OKX has one account-wide setting, including OKX US when the account's contract catalogue confirms access. Check `instruments` with `sourceId` for eligibility. `contractsUnread: true` means unknown. Pass `refresh: \"true\"` to refresh from the exchange. Only the person changes position mode.",
           "annotations": {
             "title": "Read position modes",
             "readOnlyHint": true
@@ -24230,7 +24487,7 @@
       },
       "post": {
         "operationId": "post_accounts_id_position_mode",
-        "summary": "Changes position mode for a Binance futures family, AsterDEX linear perpetuals (usdm), a Bybit contract or an OKX Global/Europe account.",
+        "summary": "The person changes position mode for a Binance futures family, AsterDEX linear perpetuals (usdm), a Bybit contract or an OKX account with contracts, including eligible OKX US accounts.",
         "parameters": [
           {
             "name": "id",
@@ -24254,7 +24511,7 @@
         },
         "responses": {
           "200": {
-            "description": "Confirmed modes after a fresh read. Send {family, dual} for Binance (unchanged) or {instrumentId, dual} for one Bybit contract; no coin-wide switch. OKX Global/Europe accept family swap/futures or a contract id of their registration, changing the account-wide setting. Foreign selectors and US derivative requests write nothing. 422 when the exchange refuses or the state cannot be read. The person's control only; trading keys cannot change position mode. A refusal has our text and optional raw exchange text. No trading command is sent.",
+            "description": "Returns the modes held after the write. Binance can return the previously read modes if the reread fails. Send `{family, dual}` for Binance or AsterDEX (`usdm`), or `{instrumentId, dual}` for one Bybit contract. On OKX, use `family` (`swap` or `futures`) or an `instrumentId` from the account's registration, plus `dual`. Either selector changes one account-wide setting. Send `dual: true` for hedge mode or `dual: false` for one-way mode. OKX US requires confirmed contract access. OKX Portfolio margin fixes one-way mode. Unsupported selectors are refused before any write. A refusal can return 422 with a message and optional raw exchange text. Only the person can change it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -30649,7 +30906,7 @@
                         },
                         "pattern": "^0*(?:[0-9]{1,10}|[12][0-9]{10}|30[0-9]{9}|31[0-4][0-9]{8}|315[0-2][0-9]{7}|3153[0-5][0-9]{6}|31536000000)$",
                         "default": "31536000000",
-                        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
+                        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill or its end (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it. Above zero and at most one year, 31536000000 milliseconds; over the limit is HTTP 400 with the house limit message, never silently cut."
                       },
                       "cancelAt": {
                         "description": "Cancel both TP/SL legs at this UTC moment, not with timeInForce. Not before the entry's expiry and (a market or gc-market entry expires at its send; on a position or an order already filled, counted from acceptance): before the entry's expiry is HTTP 400, equality accepted; more than one year after it is the overridable warning trade.bracket.msgExpiryTooLong (HTTP 422 until named in overrides). A late full fill retains this end; the old journal failure path expires elapsed exits without placing. Older readers ignore this field and do not support absolute TP/SL expiry.",
@@ -38902,7 +39159,7 @@
         }
       },
       "accounts-api.check": {
-        "description": "POST /api/v1/accounts/{id}/check: Check again on a Binance or Coinbase account's card, or retry a Solana wallet balance read; no fields. The key's permissions read now (goodcryptoX reads them by itself once when it starts). 200 `checked`; Solana returns {sourceId, balancesRead}: true only if every scope completed, false retains known balances and times in the balances snapshot; active and removing records are readable without a signer. Older hosts without this reader return 404. 404 for other unsupported accounts; 503 `{error: \"unread\", text}` when the permission read failed, the last lines kept. Coinbase keeps successful facts in its existing source.active record; Binance keeps lines in memory. Creates no new trading intent; normal reconciliation can record newly learned activity and advance already-authorized work. Added 2026-11-05. A Hyperliquid or AsterDEX account waiting for its first deposit (2026-12-23) is read now and answers {sourceId, unfunded}: true while the exchange still shows no deposit.",
+        "description": "POST /api/v1/accounts/{id}/check: Check again for an account in scope. Send an empty object. Reads API key permissions for Binance, Binance.US, Coinbase, Bybit, Bybit EU, Kraken, OKX Global, OKX Europe and OKX US. goodcryptoX also checks these permissions at startup. 200 `checked`; Solana returns {sourceId, balancesRead}: true only if every scope completed, false retains known balances and times in the balances snapshot; active and removing records are readable without a signer. Older hosts without this reader return 404. 404 for missing, unsupported or out-of-scope accounts. 503 `{error: \"unread\", text}` when key facts or deposit status could not be read. Any previous key lines are kept. Creates no new trading intent; normal reconciliation can record newly learned activity and advance already-authorized work. Added 2026-11-05. A Hyperliquid account waiting for its first deposit, or an AsterDEX account awaiting its first deposit or with active approval, returns `{sourceId, unfunded}`. True means the exchange still shows no deposit.",
         "type": "object",
         "additionalProperties": false,
         "properties": {}
@@ -43467,6 +43724,148 @@
         },
         "description": "CFM owns cash plus current unrealized once. CBI/total/available figures inside cfm are non-additive facts. Scope is local authenticated access, not a venue-issued portfolio id; unresolved cross-key overlaps are omitted from combined totals with incomplete coverage."
       },
+      "book-frame": {
+        "title": "Orderbook frame",
+        "description": "The `data` of a `book` topic message on the panel socket: a full snapshot of the aggregated book for one venue, instrument and aggregation rung. Prices and sizes are decimal strings.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "venue",
+          "instrument",
+          "agg",
+          "venueTime",
+          "bids",
+          "asks"
+        ],
+        "properties": {
+          "venue": {
+            "type": "string",
+            "description": "Venue id, e.g. hyperliquid."
+          },
+          "instrument": {
+            "type": "string",
+            "description": "The venue's instrument id, e.g. BTC or xyz:SPCX."
+          },
+          "agg": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "nSigFigs"
+            ],
+            "description": "The venue-native aggregation rung this frame was subscribed with (attributed by connection, never by spacing).",
+            "properties": {
+              "nSigFigs": {
+                "enum": [
+                  2,
+                  3,
+                  4,
+                  5,
+                  null
+                ],
+                "description": "Significant figures; null is the finest book."
+              },
+              "mantissa": {
+                "enum": [
+                  1,
+                  2,
+                  5
+                ],
+                "description": "Only with nSigFigs 5."
+              }
+            }
+          },
+          "venueTime": {
+            "type": "integer",
+            "description": "The venue's timestamp of the snapshot, milliseconds since the epoch."
+          },
+          "bids": {
+            "$ref": "#/components/schemas/book-frame.side",
+            "description": "Best (highest) first."
+          },
+          "asks": {
+            "$ref": "#/components/schemas/book-frame.side",
+            "description": "Best (lowest) first."
+          },
+          "coverage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bid",
+              "ask"
+            ],
+            "description": "Additive: the outer prices of the REST snapshot's proven range. Diffs beyond these edges do not extend that range; coarse buckets crossing an edge are omitted. Absent: no declared snapshot edge.",
+            "properties": {
+              "bid": {
+                "$ref": "#/components/schemas/book-frame.decimal"
+              },
+              "ask": {
+                "$ref": "#/components/schemas/book-frame.decimal"
+              }
+            }
+          },
+          "spread": {
+            "$ref": "#/components/schemas/book-frame.decimal",
+            "description": "The venue's own spread, sent with aggregated books."
+          },
+          "fast": {
+            "const": true,
+            "description": "The fast book: 5 levels about every 0.5 s (default: 20 levels, following the exchange's live book)."
+          }
+        }
+      },
+      "book-frame.decimal": {
+        "type": "string",
+        "pattern": "^\\d+(\\.\\d+)?$",
+        "description": "A plain non-negative decimal string. Never a JSON number."
+      },
+      "book-frame.side": {
+        "type": "array",
+        "items": {
+          "type": "array",
+          "oneOf": [
+            {
+              "prefixItems": [
+                {
+                  "$ref": "#/components/schemas/book-frame.decimal",
+                  "description": "Price (a bucket edge when aggregated)."
+                },
+                {
+                  "$ref": "#/components/schemas/book-frame.decimal",
+                  "description": "Size in the base asset."
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of orders at the level; 0 where the exchange's live book states none."
+                }
+              ],
+              "items": false,
+              "minItems": 3
+            },
+            {
+              "description": "The exact touch in a coarse frame. Its price and size are from one level.",
+              "prefixItems": [
+                {
+                  "$ref": "#/components/schemas/book-frame.decimal"
+                },
+                {
+                  "$ref": "#/components/schemas/book-frame.decimal"
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Number of orders at the level; 0 where the exchange's live book states none."
+                },
+                {
+                  "const": true
+                }
+              ],
+              "items": false,
+              "minItems": 4
+            }
+          ]
+        }
+      },
       "bot-row": {
         "title": "Bot row",
         "description": "One DCA bot as the `bots` topic carries it: its state as the reducer holds it, its own position and PnL, its counters and settings, written by the runtime from the bot's fold. Total PnL = realizedPnl + unrealizedPnl + funding.",
@@ -44302,7 +44701,8 @@
                 "type": [
                   "string",
                   "null"
-                ]
+                ],
+                "description": "Why the Grid ended, or null. price-changed (added in 3.3.2): on Solana, the first buy would have brought over 1% less than the quote read at Launch, so it wasn't sent. Launch a new bot to try again."
               },
               "repair": {
                 "type": "object",
@@ -47955,9 +48355,10 @@
               "solanatracker",
               "codex",
               "mobula",
+              "coinmarketcap",
               "unknown"
             ],
-            "description": "On Solana, geckoterminal identifies a GeckoTerminal dollar candle and sampled denotes a bar updated from the live price. crossed denotes a pair view derived from the plotted dollar series. Older candles name the service that supplied them, with unknown for cached candles whose source was never recorded. Volume is null if unobserved. A volume of zero is an observed zero."
+            "description": "On Solana, geckoterminal identifies a GeckoTerminal dollar candle and sampled denotes a bar updated from the live price. crossed denotes a pair view derived from the plotted dollar series. Older candles name the service that supplied them, and so do the newest ones while GeckoTerminal is not answering (coinmarketcap among them, on a chart only), with unknown for cached candles whose source was never recorded. Volume is null if unobserved. A volume of zero is an observed zero."
           },
           "currency": {
             "enum": [
@@ -58120,6 +58521,10 @@
                   "coin",
                   "summary"
                 ]
+              },
+              "unsent": {
+                "const": true,
+                "description": "The KyberSwap quote or unsigned build ran out of admission time before dispatch. The active payment can ask again."
               }
             }
           },
@@ -59567,7 +59972,7 @@
         "additionalProperties": true
       },
       "exits-command.adopt": {
-        "description": "Make the take-profit and stop-loss of a filled order, or an open order that closes your position, the position's (Adopt as TP/SL): they keep their prices and sizes, and nothing is sent to the exchange. `version` is the one the order's `adopt` was shown with (order-row.schema.json#/$defs/adopt); if the position or a leg changed since, nothing is adopted and the refusal carries the new figures. The answer `{id}` names the position's exits (`a12`). A person's: a key is refused.",
+        "description": "Make an eligible open futures order that closes the position, including an eligible exchange-placed plain limit, or a filled order's TP/SL the position's exits. The adopted orders keep their prices and sizes, and adoption sends no order to the exchange. Send the `order` and `version` from the row's `adopt` offer (order-row.schema.json#/$defs/adopt). An oversized exit returns 422 `exits.larger` with its offer before the version check. Otherwise, a changed position or leg returns 422 `exits.changed` with a fresh offer if adoption is still available. An open order joining existing exits inherits their Follow position setting. An order that can reverse the position may be adopted with fixed sizing. Success returns `{id}` for the position's exits. Only the person can adopt. An access key receives 422 `key.order`.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -59588,7 +59993,7 @@
           },
           "followPosition": {
             "type": "boolean",
-            "description": "true: they grow and shrink with your part of the position, and their prices move with your average when you add to it, as `bracket.followPosition`. false: they keep their sizes. An open order that is added to a TP/SL the position has (`adopt.joins`) takes that one's."
+            "description": "true: they grow and shrink with your part of the position, and their prices move with your average when you add to it, as `bracket.followPosition`. false: they keep their sizes. An open order joining existing position exits (`adopt.joins`) inherits their Follow position setting."
           },
           "version": {
             "type": "string",
@@ -59598,7 +60003,7 @@
         }
       },
       "exits-command.attach": {
-        "description": "Attach a take-profit and stop-loss. On a position: one per account and coin, sized from the position and following it as it changes (reduce-only as `bracket.reduceOnly` says, default true whatever Settings say; existing exits retain it); the answer `{id}` names the exits (`x1`, ...). On an order of gcx's: open, partly filled or filled, not a bot's, not an exit; sized from what it filled; the exits take the order's id.",
+        "description": "Attach a take-profit and stop-loss. On a position: one per account and coin, sized from the position and following it as it changes (reduce-only as `bracket.reduceOnly` says, default true whatever Settings say; existing exits retain it); the answer `{id}` names the exits (`x1`, ...). On an order of gcx's: open, partly filled or filled, not a bot's, not an exit; sized from what it filled; the exits take the order's id. A Trade key attaches to its own order or to a position it can close. The key's position exits are reduce-only and cover your part after bots. For the key, followPosition defaults to true.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -59672,7 +60077,7 @@
         }
       },
       "exits-command.cancel": {
-        "description": "End every take-profit and stop-loss of these exits that is still working.",
+        "description": "End the planned take-profit and stop-loss legs still working. A Trade key cancels its order's exits or position exits it attached where it can still close.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -59785,7 +60190,7 @@
         ]
       },
       "exits-command.edit": {
-        "description": "Edit TP/SL: the whole block again. Targets are positional: target i of the block is take-profit i, filled ones included, in their place; a take-profit or stop-loss that was cancelled has left the block and is never made again unless sent as a new one. A filled target is never sent again; the rest are re-sized from what is still held. `bracket.reduceOnly` absent: an order's TP/SL keep what they have; sent: it wins; a position's keep the choice made at attach. `bracket.profitInCoin` absent with a take profit: the TP/SL keep the choice they have; `false` switches it off.",
+        "description": "Edit TP/SL: the whole block again. Targets are positional: target i of the block is take-profit i, filled ones included, in their place; a take-profit or stop-loss that was cancelled has left the block and is never made again unless sent as a new one. A filled target is never sent again; the rest are re-sized from what is still held. `bracket.reduceOnly` absent: an order's TP/SL keep what they have; sent: it wins; a position's keep the choice made at attach when you edit them. A Trade key can edit its order's exits or position exits it attached where it can still close. A person's edit takes control of the set. `bracket.profitInCoin` absent with a take profit: the TP/SL keep the choice they have; `false` switches it off.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -62997,7 +63402,7 @@
                 },
                 "code": {
                   "type": "string",
-                  "description": "Names the refusal where one is known: `read-only` (a wallet without a signing key), `bot-order` (a bot's own order: its bot's Stop cancels it) or `bot-position` (a position a running bot holds: the bot's Close pos. or Stop closes it; added 2026-10-09) or `below-minimum` (deprecated 2026-11-13 and never answered: Close all's part of a position bots hold part of under the exchange's minimum order value is sent, and the exchange answers; was added 2026-10-09) or `request.stale` (an agent's Close all expired before this member was admitted) or `cancel-unknown`, `close-unknown`, `stop-unknown` (that one's Cancel, Close or Stop failed inside gcx and its result is unknown until it is read again; added 2026-11-12) or `positions-unread` (Close all could not read the positions of one part of the account, `part`, a dex or a futures family, in `account`; what was read is closed; added 2026-11-12). Absent for a refusal with no code, and from a runtime older than this field; a client says the code in its own language and shows `text` for one it does not know. Added 2026-10-05."
+                  "description": "Names the refusal where one is known: `read-only` (a wallet without a signing key), `bot-order` (a bot's own order: its bot's Stop cancels it), `key.order` (protected position TP/SL) or `bot-position` (a position a running bot holds: the bot's Close pos. or Stop closes it; added 2026-10-09) or `below-minimum` (deprecated 2026-11-13 and never answered: Close all's part of a position bots hold part of under the exchange's minimum order value is sent, and the exchange answers; was added 2026-10-09) or `request.stale` (an agent's Close all expired before this member was admitted) or `cancel-unknown`, `close-unknown`, `stop-unknown` (that one's Cancel, Close or Stop failed inside gcx and its result is unknown until it is read again; added 2026-11-12) or `positions-unread` (Close all could not read the positions of one part of the account, `part`, a dex or a futures family, in `account`; what was read is closed; added 2026-11-12). Absent for a refusal with no code, and from a runtime older than this field; a client says the code in its own language and shows `text` for one it does not know. Added 2026-10-05."
                 }
               }
             }
@@ -63596,8 +64001,94 @@
           }
         ]
       },
+      "lists-api.botProfit": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "range",
+          "period",
+          "bars"
+        ],
+        "description": "A bot's booked profit by period: the bars of its Profitability chart, oldest first, side by side. A bot younger than the range starts at its start.",
+        "properties": {
+          "range": {
+            "enum": [
+              "7d",
+              "30d",
+              "90d",
+              "1y",
+              "all"
+            ]
+          },
+          "period": {
+            "enum": [
+              "hour",
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "description": "What one bar holds. In 90d a week starts on Monday, in 1y a month is the calendar's, and in all a year is the calendar's; the first and the last bar hold what falls inside the range. In 7d and 30d a day is 24 hours back from now; in all an hour is the clock's and a day, a week (7 days) and a month (30 days) count from the bot's start. The calendar is that of the machine gcx runs on."
+          },
+          "bars": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "from",
+                "to",
+                "realized"
+              ],
+              "properties": {
+                "from": {
+                  "type": "integer",
+                  "description": "The start of the bar, in it: milliseconds since 1970."
+                },
+                "to": {
+                  "type": "integer",
+                  "description": "The end of the bar, not in it; now for the bar that holds now, the bot's end for the last bar of a stopped bot."
+                },
+                "realized": {
+                  "$ref": "#/components/schemas/order-row.signed",
+                  "description": "The bar's whole profit after fees, funding included; 0 for a period with nothing booked."
+                },
+                "funding": {
+                  "$ref": "#/components/schemas/order-row.signed",
+                  "description": "The part of `realized` that is funding, negative when it was paid. Absent for a Grid, whose record keeps the two together."
+                },
+                "apr": {
+                  "$ref": "#/components/schemas/order-row.signed",
+                  "description": "The bot's APR in percent from its start to the end of the bar, over its Invested. Absent before its first close, as each APR here."
+                },
+                "aprPeak": {
+                  "$ref": "#/components/schemas/order-row.signed",
+                  "description": "DCA: the same over the most it held at once."
+                },
+                "aprCurrent": {
+                  "$ref": "#/components/schemas/order-row.signed",
+                  "description": "Grid: the same over what its levels and sizes take now."
+                },
+                "aprAverage": {
+                  "$ref": "#/components/schemas/order-row.signed",
+                  "description": "The same over what it held on average."
+                },
+                "current": {
+                  "const": true,
+                  "description": "The bar that holds now; it still grows."
+                },
+                "open": {
+                  "type": "string",
+                  "pattern": "^\\d{1,2}(,\\d{1,2})?$",
+                  "description": "Send it back as `open` with the same range to get what is inside the bar. Absent on an hour and a day."
+                }
+              }
+            }
+          }
+        }
+      },
       "lists-api.cancelAllBody": {
-        "description": "POST /api/v1/orders/cancel-all: every open order the filter matches, as the Open orders list shows them, each cancelled as its own cancel would be (one request per order, scoped to the batch), orders placed outside gcx included when they match. A bot's order is never cancelled here: it is listed in refused (\"This order is a bot's: stop the bot to cancel its orders.\"), as its row has no Cancel; the bot's Stop cancels it. Every filter field is optional; without one, every order the caller may see: a person's every open order, a trading key's only the orders it placed. Answers allAnswer.",
+        "description": "POST /api/v1/orders/cancel-all: every open order the filter matches, as the Open orders list shows them, each cancelled as its own cancel would be (one request per order, scoped to the batch), orders placed outside gcx included when they match. A bot's order is never cancelled here: it is listed in refused (\"This order is a bot's: stop the bot to cancel its orders.\"), as its row has no Cancel; the bot's Stop cancels it. Every filter field is optional; without one, every order the caller may see: a person's every open order, a Trade key uses the same authority as individual Cancel. Answers allAnswer.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -64767,7 +65258,7 @@
         }
       },
       "lists-api.historyPage": {
-        "description": "GET /api/v1/history?…&cursor: terminal orders by (closedAt, id), newest first, with the list's filter applied by the same predicate the panel uses. Defaults to manual orders across all pairs and accounts; an explicit botId retains access to that bot’s terminal orders. No query or row field is removed. Never sorted by a money column.",
+        "description": "GET /api/v1/history?…&cursor: terminal orders by (closedAt, id), newest first. The account, the pair, who placed the order, and errors with cancelled both hidden are applied before the page is cut, by the same predicate the panel uses. Type, side, text and one of errors and cancelled alone are the reader's to apply. With botId, parentId or children=true, only botId and scope narrow the page before it is cut. Then agentOnly filters that page, using keyId when supplied. Defaults to manual orders across all pairs and accounts. No query or row field is removed. Never sorted by a money column.",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -64782,6 +65273,9 @@
           },
           "nextCursor": {
             "type": "string"
+          },
+          "hasManualHistory": {
+            "type": "boolean"
           },
           "order": {
             "const": "changedAt",
@@ -65222,6 +65716,26 @@
             },
             "description": "The state of each account the page reads from the exchange (positions and orders), by account id: an account unavailable or stale is only its own rows'. Absent for Bots and History (local facts) and from a runtime older than this field. Added 2026-11-12."
           },
+          "unreadMarkets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "sourceId",
+                "instrumentId"
+              ],
+              "properties": {
+                "sourceId": {
+                  "type": "string"
+                },
+                "instrumentId": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Optional, Positions only (added 2026-12-25): contracts whose position the exchange sent and it could not be read, so no row, or an older one, does not mean flat. `instrumentId` is the contract's own id, for every margin mode and side of it; an empty one is any contract of the account with no row here. The account's other positions stand. Absent when none and on older runtimes."
+          },
           "waitingFor": {
             "type": "array",
             "items": {
@@ -65242,6 +65756,9 @@
             "type": "integer",
             "minimum": 0,
             "description": "Matching-row count; a visited-match lower bound for default newest-first History pages, an exact count for explicitly requested other sorts."
+          },
+          "hasManualHistory": {
+            "type": "boolean"
           },
           "names": {
             "type": "object",
@@ -66084,7 +66601,13 @@
                         "sent-again-refused",
                         "found",
                         "bot-holds-rest",
-                        "route-fee"
+                        "route-fee",
+                        "fee-in-coin",
+                        "fee-updated",
+                        "available-to-close",
+                        "trigger-price",
+                        "limit-price",
+                        "fill-size-corrected"
                       ]
                     },
                     "size": {
@@ -66129,7 +66652,7 @@
                       "type": "string"
                     }
                   },
-                  "description": "Modified facts only (added 2026-12-25): what goodcryptoX changed on the order by itself. `size` and `price` (the trigger's on a stop) are given only where they moved, from what to what; `why` is the cause: the position grew or got smaller, its average price moved, a take-profit filled, a bot's averaging order filled, the person changed the take-profit or stop-loss (`edited`), the exchange refused the person's change (`refused`), the change could not be placed (`not-placed`), or after either the order was placed again as it was (`restored`); these three have no figures; this order became its position's take-profit or stop-loss (`adopted`), or its own exits became the position's (`exits-adopted`): `exits` says which. `by` is the order whose fill caused it, where one is known: its later fills update the same fact. Also: what a bot changed on its own order (`leverage`, `investment`, `level-filled`, `bot-changed`), a coin's supply that moved a level set by market cap (`supply`), a stock split (`split`, `value` its ratio, `2:1` for two new shares for one old), and a change with no known cause (`moved`); `trail` says that `price` is where a trailing order starts. With `value` alone: `trail-started` (the price that started it), `rest-sent` (the size sent), `both-stops` (both stop-losses filled: the extra size closed again), `held` (goodcryptoX holds the order for now: why, in English), `route-fee` (added 2026-12-26: the fee the swap's route took for itself, a percent). With neither: `released` (no longer held), `post-only-on`, `post-only-off`, `not-taken` (the exchange refused to hold the stop, so goodcryptoX watches its price), `taken-over` (goodcryptoX watches it instead of the exchange), `to-exchange` (the exchange holds it again), `sent-again` (it was never placed), `sent-again-refused`, `found` (on the exchange, after it was taken as not placed). `bot-holds-rest` (added 2026-12-26, with `size`): a take-profit or stop-loss that triggered beside a bot is sent for your own part of the position, the bot holds the rest. Absent: a Modify of this order."
+                  "description": "What goodcryptoX changed on the order by itself, on a modified fact or on a trailing limit’s trigger when it resized. `size` and `price` (the trigger's on a stop) are given only where they moved, from what to what; `why` is the cause: the position grew or got smaller, its average price moved, a take-profit filled, a bot's averaging order filled, the person changed the take-profit or stop-loss (`edited`), the exchange refused the person's change (`refused`), the change could not be placed (`not-placed`), or after either the order was placed again as it was (`restored`); these three have no figures; this order became its position's take-profit or stop-loss (`adopted`), or its own exits became the position's (`exits-adopted`): `exits` says which. `by` is the order whose fill or fee caused the resize, where one is known. Its later fills or consecutive revisions of the same fee reason update the same fact. Also: what a bot changed on its own order (`leverage`, `investment`, `level-filled`, `bot-changed`), a coin's supply that moved a level set by market cap (`supply`), a stock split (`split`, `value` its ratio, `2:1` for two new shares for one old), and a change with no known cause (`moved`); `trail` says that `price` is where a trailing order starts. `rest-sent` carries the size sent in `value`; when a position read restored the total based on what was left to close, `size` gives the total before and after the read. With `value` alone: `trail-started` (the price that started it), `both-stops` (both stop-losses filled: the extra size closed again), `held` (goodcryptoX holds the order for now: why, in English), `route-fee` (added 2026-12-26: the fee the swap's route took for itself, a percent). With neither: `released` (no longer held), `post-only-on`, `post-only-off`, `not-taken` (the exchange refused to hold the stop, so goodcryptoX watches its price), `taken-over` (goodcryptoX watches it instead of the exchange), `to-exchange` (the exchange holds it again), `sent-again` (it was never placed), `sent-again-refused`, `found` (on the exchange, after it was taken as not placed). `bot-holds-rest` (added 2026-12-26, with `size`): a take-profit or stop-loss that triggered beside a bot is sent for your own part of the position, the bot holds the rest. A resized exit can also say “the fee was paid in the coin this exit trades” (`fee-in-coin`), “the fee for the earlier trade was updated” (`fee-updated`), the available amount to close set the size (`available-to-close`), the exit was sized at its price when it triggered (`trigger-price`), a fired trail was sized at its limit (`limit-price`, with that price in `value`), or “the amount filled on an earlier order was corrected” (`fill-size-corrected`). Absent: a Modify of this order."
                 },
                 "cause": {
                   "enum": [
@@ -66157,6 +66680,25 @@
                     "nothing-left"
                   ],
                   "description": "Cancelled facts only (added 2026-12-25): why the order ended, where it is known: its position closed, its position changed side, its other exit closed the position (`oco`), its other exit filled what the two covered (`exit-filled`: more of the position may remain), the stop-loss triggered, the order it belonged to ended (`order-ended`), the person took it off (`taken-off`) or canceled all orders (`all-cancelled`), the exchange canceled it, its account was removed, an agent's key was stopped (`key-stopped`), nothing was left to close (`nothing-left`), or its bot did it: stopped, paused, ended its cycle, started its trailing take-profit, put its stop-loss first (`stop-first`), was changed by the person (`bot-changed`), moved its range, placed the level again (`level-again`), had the level filled already, or changed its leverage. Absent: not known, or the person canceled it."
+                },
+                "bookFallback": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "last"
+                  ],
+                  "properties": {
+                    "last": {
+                      "$ref": "#/components/schemas/order-row.decimal"
+                    },
+                    "price": {
+                      "$ref": "#/components/schemas/order-row.decimal"
+                    },
+                    "percent": {
+                      "$ref": "#/components/schemas/order-row.decimal"
+                    }
+                  },
+                  "description": "The trade used after the book wait and, when the send needed a limit, its signed price and tolerance."
                 },
                 "slippagePercent": {
                   "$ref": "#/components/schemas/order-row.decimal",
@@ -67999,7 +68541,7 @@
           },
           "timeInForce": {
             "$ref": "#/components/schemas/order-command.exitTimeInForce",
-            "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it."
+            "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill or its end (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it."
           },
           "cancelAt": {
             "$ref": "#/components/schemas/order-command.instant",
@@ -68052,7 +68594,7 @@
       },
       "order-command.bracket.properties.timeInForce": {
         "$ref": "#/components/schemas/order-command.exitTimeInForce",
-        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it."
+        "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill or its end (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it."
       },
       "order-command.cancelAt": {
         "$ref": "#/components/schemas/order-command.instant",
@@ -68543,7 +69085,7 @@
           },
           "timeInForce": {
             "$ref": "#/components/schemas/order-command.exitTimeInForce",
-            "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it."
+            "description": "Added 2026-10-05: the take-profit and stop-loss's own time in force, one for both, counted from the order's full fill or its end (on a position, from when they are set); at its end every one still open is cancelled, with one notice. Absent with no cancelAt: one year (31536000000 ms) for new API/MCP submissions, independent of panel Settings. Old journal rows retain no expiry. An older build ignores it."
           },
           "cancelAt": {
             "$ref": "#/components/schemas/order-command.instant",
@@ -69825,7 +70367,7 @@
           },
           "unarmed": {
             "const": true,
-            "description": "Added 2026-10-18: a take-profit or stop-loss leg whose parent order has not filled in full: a plan, nothing of it on the exchange. The lists leave it out (Open orders and History); its parent's details show it. Absent once the parent has filled, and from older runtimes (an older panel lists the leg as before)."
+            "description": "Added 2026-10-18: A planned take-profit or stop-loss leg. It can become an order at the parent’s full fill or end, or a minute after a partial fill. Open orders and History omit planned legs. The parent’s details show them."
           },
           "startsAt": {
             "type": "integer",
@@ -69848,7 +70390,7 @@
                 "minimum": 0
               }
             },
-            "description": "Added 2026-10-18: on a parent order that ended (cancelled) before it filled in full, how many take-profits and stop-losses it had planned; their legs are `unarmed` and no list rows, so History's +TP/+SL tags read this. Absent on every other row, and from older runtimes."
+            "description": "Added 2026-10-18: The number of planned take-profits and stop-losses on an entry that ended before those exits armed. History uses this count in its TP and SL tags."
           },
           "leftBracket": {
             "const": true,
@@ -70875,9 +71417,73 @@
           },
           "data": {
             "description": "The topic's own frame, as the topic's schema defines it."
+          },
+          "state": {
+            "enum": [
+              "LIVE",
+              "QUIET",
+              "STALE",
+              "ABSENT"
+            ],
+            "description": "The feed state accompanying a public book or recent trades read by an access key."
           }
         },
         "allOf": [
+          {
+            "if": {
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "topic": {
+                  "type": "string",
+                  "pattern": "^book/"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "data": {
+                  "$ref": "#/components/schemas/book-frame"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "topic": {
+                  "type": "string",
+                  "pattern": "^trades/"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "data": {
+                  "$ref": "#/components/schemas/trades-frame",
+                  "type": "object",
+                  "properties": {
+                    "replay": {
+                      "const": true
+                    },
+                    "trades": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "own": false
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           {
             "if": {
               "properties": {
@@ -71099,7 +71705,7 @@
           "points": {
             "type": "array",
             "maxItems": 401,
-            "description": "One point per bucket that has one, oldest first. A missing bucket is a gap. Each account is summed at its bucket's kept point (its first whole point, else its first).",
+            "description": "One point per bucket that has one, oldest first. The series can include reconstructed points for gaps with supporting records and prices. A missing bucket is a gap. Each account is summed at its bucket's kept point (its first whole point, else its first).",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -75334,7 +75940,7 @@
             }
           },
           "over": {
-            "description": "What came of the `over-sell`. `said`: refused: the exchange refused it for lack of funds, so it doesn't lend the coin; rested: it took the order, which was then canceled: that doesn't prove it lends; filled: it filled, and nothing buys it back (`sold`: how much of the coin); unanswered: anything else, a refusal for another reason or a run cut off by a restart among them; left-out: not sent, for `why`, one of the plan's own `over` or moved: the price came within 20% of its limit. `at`: when it was sent, in ms; `reason`: the exchange's own words.",
+            "description": "What came of the `over-sell`. `said`: refused: the exchange refused this spot order on this account for lack of funds; rested: it took the order, which was then canceled; filled: it filled, and nothing buys it back (`sold`: how much of the coin); unanswered: anything else, a refusal for another reason or a run cut off by a restart among them; left-out: not sent, for `why`, one of the plan's own `over` or moved: the price came within 20% of its limit. `at`: when it was sent, in ms; `reason`: the exchange's own words.",
             "type": "object",
             "additionalProperties": false,
             "required": [
@@ -76322,7 +76928,7 @@
                         "$ref": "#/components/schemas/runtime-api.decimal"
                       }
                     ],
-                    "description": "First isolated liquidation on the price path, else the final position; Cross keeps the final-position estimate, if nothing else in the account changes. \"0\" means no liquidation price (a position the backing fully covers), on every branch; null only with no position. The object is null where the exchange gives a position no liquidation price (portfolio margin)"
+                    "description": "First isolated liquidation on the price path, else the final position; Cross keeps the final-position estimate, if nothing else in the account changes. \"0\" means no liquidation price (a position the backing fully covers), on every branch; null only with no position. The object is null where the exchange gives a position no liquidation price (portfolio margin, except on Hyperliquid)"
                   },
                   "rows": {
                     "type": "array",
@@ -77179,7 +77785,7 @@
         }
       },
       "runtime-api.futuresModes": {
-        "description": "Confirmed position modes: Binance futures families (unchanged), OKX Global/Europe account-wide swap and futures scopes, or Bybit market ids plus the existing currently viewed side-id aliases. An absent scope has not been read. For OKX, disabled means Portfolio margin fixes one-way mode; US has no derivative scopes. For Binance, disabled is always false; the venue decides whether a mode change is allowed. For Bybit, disabled means the latest mode read failed or the market does not support changing mode.",
+        "description": "Confirmed position modes by Binance futures family, AsterDEX usdm, OKX swap and futures, or Bybit market ID (including viewed side aliases). OKX reports one account-wide setting. OKX US reports it only when the account's contract catalogue confirms access. An absent scope is unreported. For OKX, disabled means Portfolio margin fixes one-way mode. For Binance, disabled is always false; the venue decides whether a mode change is allowed. For Bybit, disabled means the latest mode read failed or the market does not support changing mode.",
         "type": "object",
         "additionalProperties": false,
         "properties": {
@@ -77301,7 +77907,7 @@
                 "description": "The levels' warnings: a step under the price tick, levels that round to the same price."
               },
               "liquidation": {
-                "description": "The Grid form's Est. liquidation. Cross uses Available and assumes nothing else in the account changes as the planned orders fill. With Available unread, Cross uses the planned orders' margin. Isolated follows the planned opening orders. Neutral shows the side selected by the form. Null for spot, portfolio margin or no planned position. Omitted when an estimate is unavailable or the runtime predates this field.",
+                "description": "The Grid form's Est. liquidation. Cross uses Available and assumes nothing else in the account changes as the planned orders fill. With Available unread, Cross uses the planned orders' margin. Isolated follows the planned opening orders. Neutral shows the side selected by the form. Null for spot, portfolio margin (except on Hyperliquid) or no planned position. Omitted when an estimate is unavailable or the runtime predates this field.",
                 "oneOf": [
                   {
                     "type": "null"
@@ -78621,6 +79227,30 @@
                       "value": {
                         "type": "string",
                         "pattern": "^-?(0|[1-9]\\d*)(\\.\\d*[1-9])?$"
+                      },
+                      "accounts": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "sourceId",
+                            "value",
+                            "current"
+                          ],
+                          "properties": {
+                            "sourceId": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "string",
+                              "pattern": "^-?(0|[1-9]\\d*)(\\.\\d*[1-9])?$"
+                            },
+                            "current": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
                       }
                     }
                   },
@@ -78702,6 +79332,13 @@
                   "type": "string"
                 }
               },
+              "elsewhere": {
+                "description": "The counted accounts whose trades made by the route they left (Binance: Classic or Portfolio Margin) are not read yet after a start: the amounts may be short of those trades until they are. A key sees only its own accounts. Absent when there is none, and on older answers.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "coverage": {
                 "description": "Optional on older runtimes. Included local wallet sources only; history stays incomplete from connection. missingBasis/missingCosts count economic events with unresolved basis/cost valuations; cashflows count retained outside transfers, never profit. Freshness remains partial.ok. A key sees only allowed sources. Percentages are null while a counted local wallet has no comparable return series.",
                 "type": "array",
@@ -78769,6 +79406,11 @@
                 },
                 "staked": {
                   "$ref": "#/components/schemas/runtime-api.startValue"
+                },
+                "supplementsPending": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Cached supplements are awaiting a current read."
                 },
                 "holdingsKey": {
                   "description": "The Hyperliquid account's Perp cash and Spot amounts, as one opaque key, that vaults, led and staked were read beside; a balances frame with another key is not current with them. Absent: not keyed.",
@@ -80479,6 +81121,11 @@
           "canUpdate": {
             "type": "boolean",
             "description": "A press installs at once (POST /api/v1/updates/apply, the panel's Update and Try again): a newer release, a helper that swaps the app (gcx.app) or, on a server, the updater beside gcx in the compose file, and not a development build, which reports a release but is never updated by gcx. Also true for a build the helper could not install or put back (refused: never installed again by itself). Also true during a check and during the silent download (a press joins it); false while `installing`."
+          },
+          "minimumReaderBuild": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The earliest build allowed by the live data folder's reader floor. Absent when the folder sets no minimum build."
           },
           "manualUpdate": {
             "const": true,
@@ -83620,6 +84267,77 @@
             }
           }
         ]
+      },
+      "trades-frame": {
+        "title": "Trades frame",
+        "description": "The `data` of a `trades` topic message on the panel socket: public trades for one venue and instrument, oldest first. The first frame after subscribing is the runtime's ring of recent trades (replay). Prices and sizes are decimal strings.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "venue",
+          "instrument",
+          "replay",
+          "trades"
+        ],
+        "properties": {
+          "venue": {
+            "type": "string"
+          },
+          "instrument": {
+            "type": "string"
+          },
+          "replay": {
+            "type": "boolean",
+            "description": "True for the ring sent on subscribe: it replaces the panel's buffer; an empty one leaves it. Live frames are prepended."
+          },
+          "trades": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "time",
+                "side",
+                "price",
+                "size",
+                "key"
+              ],
+              "properties": {
+                "time": {
+                  "type": "integer",
+                  "description": "Trade time, milliseconds since the epoch."
+                },
+                "side": {
+                  "enum": [
+                    "buy",
+                    "sell"
+                  ],
+                  "description": "The taker's side (Hyperliquid B = buy, A = sell)."
+                },
+                "price": {
+                  "$ref": "#/components/schemas/trades-frame.decimal"
+                },
+                "size": {
+                  "$ref": "#/components/schemas/trades-frame.decimal",
+                  "description": "In the base asset."
+                },
+                "key": {
+                  "type": "string",
+                  "description": "time|tid|side|price|size. Unique per trade; the venue's hash is not."
+                },
+                "own": {
+                  "const": true,
+                  "description": "Present when our master account is the buyer or the seller."
+                }
+              }
+            }
+          }
+        }
+      },
+      "trades-frame.decimal": {
+        "type": "string",
+        "pattern": "^\\d+(\\.\\d+)?$",
+        "description": "A plain non-negative decimal string. Never a JSON number."
       },
       "trading-volume": {
         "title": "Retained trading volume",

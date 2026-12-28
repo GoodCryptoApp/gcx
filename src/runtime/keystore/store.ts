@@ -654,12 +654,19 @@ export class KeyStore {
     });
   }
 
-  /** A key venue's key and its API key deleted, zeroed, durable before this resolves (0037 §8 d5, Replace API key, a failed check). */
+  /**
+   * A key venue's key and its API key deleted, zeroed, durable before this resolves (0037 §8 d5, Replace API key, a failed check). The secret goes
+   * last and alone: its entry is what a later pass finds the key by, so one that failed or was cut short is finished (0008 amendment 7).
+   */
   async removeKey(keyId: string): Promise<void> {
     let gone: CexEntry | undefined;
+    await this.#chain(async () => {
+      this.#cexWritable();
+      const { [keyId]: had, ...rest } = this.#readableApiKeys();
+      if (had !== undefined) await this.#writeApiKeys(rest);
+    });
     await this.#mutateCex((cex) => { gone = cex.get(keyId); return cex.delete(keyId); });
     gone?.key.fill(0);
-    await this.#chain(async () => { await this.#writeApiKeys(Object.fromEntries(Object.entries(this.#readableApiKeys()).filter(([id]) => id !== keyId))); });
   }
 
   /** The connect flow: a fresh agent key for a new source; only its address leaves. `waiting`: the last resort's, marked so in the same write. */
@@ -989,18 +996,22 @@ export class KeyStore {
    */
   #mutateCex(change: ((cex: Map<string, CexEntry>) => void) | ((cex: Map<string, CexEntry>) => boolean)): Promise<void> {
     return this.#chain(async () => {
-      if (this.#moved) throw new SignerRefused("moved", "this data folder was exported; its key store changes nothing more");
-      this.#unlocked();
-      this.#readableApiKeys();
-      const sealer = this.#cexSealer;
-      if (sealer === null) throw new KeystoreError("damaged", `the second key file (${CEX_FILE}) could not be read, so it is not written over`);
-      const next = new Map(this.#cex);
+      const sealer = this.#cexWritable(), next = new Map(this.#cex);
       if (change(next) === false) return;
       await writeSealed(join(this.#dir, CEX_FILE), sealer, encodeCex(next), () => {
         this.#generation.cex++;
         this.#cex = next;
       });
     });
+  }
+
+  /** The second file's sealer; refuses while the folder is moved, the store is locked, or either of the exchange keys' files could not be read. */
+  #cexWritable(): Sealer {
+    if (this.#moved) throw new SignerRefused("moved", "this data folder was exported; its key store changes nothing more");
+    this.#unlocked();
+    this.#readableApiKeys();
+    if (this.#cexSealer === null) throw new KeystoreError("damaged", `the second key file (${CEX_FILE}) could not be read, so it is not written over`);
+    return this.#cexSealer;
   }
 
   async #writeApiKeys(next: Record<string, string>): Promise<void> {

@@ -163,6 +163,10 @@
             "Compute Budget",
             "Associated Token Account",
             "Memo",
+            "Metaplex Bubblegum",
+            "SPL Noop",
+            "Metaplex Token Metadata",
+            "pump-stables-router",
             "other",
             "Raydium LaunchLab",
             "SolFi",
@@ -662,6 +666,10 @@
             "public"
           ]
         },
+        "fallback": {
+          "description": "Outcome of trying a different RPC backend within this logical read.",
+          "enum": ["recovered", "exhausted", "not-attempted"]
+        },
         "send": {
           "description": "The kind of send the occurrence's order was: a person's own order, a bot's level, a stop loss, or an exit (a take profit or a close). Absent where no order is known.",
           "enum": [
@@ -691,19 +699,31 @@
           "properties": {
             "endpoint": {
               "const": "rpc"
-            },
-            "cls": {
-              "const": "UNKNOWN"
             }
-          }
+          },
+          "anyOf": [
+            { "properties": { "cls": { "const": "UNKNOWN" } } },
+            { "required": ["fallback"] }
+          ]
         },
         "node": {
           "properties": {
             "endpoint": {
               "const": "rpc"
+            }
+          },
+          "anyOf": [
+            { "properties": { "cls": { "const": "UNKNOWN" } } },
+            { "required": ["fallback"] }
+          ]
+        },
+        "fallback": {
+          "properties": {
+            "endpoint": {
+              "const": "rpc"
             },
-            "cls": {
-              "const": "UNKNOWN"
+            "stage": {
+              "enum": ["read", "settle"]
             }
           }
         }

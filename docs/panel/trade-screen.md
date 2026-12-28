@@ -41,7 +41,7 @@ On coin-margined markets the book and Trades show sizes in USD until you pick th
 
 ## Trades
 
-The trades stream lists the latest public trades, newest first, up to 100. Green is a trade where the buyer took the offer, red where the seller hit the bid. The bar behind a trade is its size as a share of the largest trade in the list. Your own trades are shown in bold. When you open the screen, the recent trades the runtime already holds appear at once. In a bounded desktop pane, only complete rows are painted; growing the pane reveals more retained trades. Narrow page layouts keep the natural list height.
+The trades stream lists the latest public trades, newest first, up to 100. Green is a trade where the buyer took the offer, red where the seller hit the bid. The bar behind a trade is its size as a share of the largest trade in the list. Your own trades are shown in bold. When you open or return to Trades, goodcryptoX shows the trades it already has for that market. Where the exchange supplies recent trades, the list can fill before the next live trade. On a computer, make the panel taller to see more trades.
 
 ## When data is late or missing
 
@@ -50,7 +50,7 @@ The runtime watches every market data stream and tells the screen its state:
 - **Delayed**: the book or the trades are greyed out with "Delayed since" and the time the data stopped. A click on the book still inserts that row's price, so it does the same whether the book is fresh or not; the grey and the time tell you how old it is.
 - **No data**: the runtime says there is no data for the stream. Right after you open the page it says so for a moment while it starts; the screen waits with a spinner rather than saying so, and only when nothing has come for 30 seconds (no book, or for the trades no trade at all, even an empty answer counting as nothing) does the view say "No data from {venue} since {time}", with the displayed market’s exchange and time. If the stream was live and then stops, the last rows stay, greyed, with the same line; a click on one still inserts its price.
 - **Quiet**: a market with no trades for a while is normal; the trades stream is not greyed for that.
-- **Offline since 14:02**: when the page loses its connection to goodcryptoX, the book and the trades keep their last prices and the sign in the bottom right corner says since when. A click on the book still puts its price into the form; Buy and Sell wait until the connection is back.
+- **Reconnecting** appears when Trade loses its connection to goodcryptoX. If the connection stays down, you see **Offline since** with the time and the book and trades keep their last prices. You can still browse and edit your drafts. Sending orders and other actions that need goodcryptoX wait for the connection to return.
 
 ## For developers
 

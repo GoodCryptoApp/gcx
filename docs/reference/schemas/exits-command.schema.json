@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gcx.ai/schemas/exits-command.schema.json",
   "title": "Exits command",
-  "description": "Take-profit and stop-loss on what is already held: `attach` (POST /api/v1/exits) on a futures position or on an order placed by gcx, `adopt` (POST /api/v1/exits/adopt) of a filled order's own as the position's, `edit` (POST /api/v1/exits/{id}/edit), `cancel` (POST /api/v1/exits/{id}/cancel). Every number is a decimal string. The take-profit and stop-loss block is the order form's (order-command.schema.json#/$defs/bracket), every field of it. The runtime deduplicates on requestId, reads the position fresh, and validates with its own last price: a level already crossed is the warning trade.msgImmediateStop, sent anyway through `overrides`. New API/MCP exits default to one year independently of panel Settings; a duration is limited to one year (HTTP 400 beyond it); a Custom date more than a year after the entry's expiry is the overridable warning trade.bracket.msgExpiryTooLong (HTTP 422 until named in overrides), and one before it is HTTP 400. See docs/trading/tp-sl.md.",
+  "description": "Take-profit and stop-loss on what is already held: `attach` (POST /api/v1/exits) on a futures position or on an order placed by gcx, `adopt` (POST /api/v1/exits/adopt) for an eligible open futures order or a filled order's TP/SL to become the position's exits, `edit` (POST /api/v1/exits/{id}/edit), `cancel` (POST /api/v1/exits/{id}/cancel). Every number is a decimal string. The take-profit and stop-loss block is the order form's (order-command.schema.json#/$defs/bracket), every field of it. The runtime deduplicates on requestId, reads the position fresh, and validates with its own last price: a level already crossed is the warning trade.msgImmediateStop, sent anyway through `overrides`. New API/MCP exits default to one year independently of panel Settings; a duration is limited to one year (HTTP 400 beyond it); a Custom date more than a year after the entry's expiry is the overridable warning trade.bracket.msgExpiryTooLong (HTTP 422 until named in overrides), and one before it is HTTP 400. See docs/trading/tp-sl.md.",
   "$defs": {
     "requestId": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Caller-minted id (the panel uses a UUID); the runtime answers the same request once." },
     "overrides": {
@@ -39,7 +39,7 @@
       }
     },
     "attach": {
-      "description": "Attach a take-profit and stop-loss. On a position: one per account and coin, sized from the position and following it as it changes (reduce-only as `bracket.reduceOnly` says, default true whatever Settings say; existing exits retain it); the answer `{id}` names the exits (`x1`, ...). On an order of gcx's: open, partly filled or filled, not a bot's, not an exit; sized from what it filled; the exits take the order's id.",
+      "description": "Attach a take-profit and stop-loss. On a position: one per account and coin, sized from the position and following it as it changes (reduce-only as `bracket.reduceOnly` says, default true whatever Settings say; existing exits retain it); the answer `{id}` names the exits (`x1`, ...). On an order of gcx's: open, partly filled or filled, not a bot's, not an exit; sized from what it filled; the exits take the order's id. A Trade key attaches to its own order or to a position it can close. The key's position exits are reduce-only and cover your part after bots. For the key, followPosition defaults to true.",
       "type": "object", "additionalProperties": false, "required": ["requestId", "subject", "bracket", "overrides"],
       "properties": {
         "requestId": { "$ref": "#/$defs/requestId" },
@@ -59,22 +59,22 @@
       }
     },
     "adopt": {
-      "description": "Make the take-profit and stop-loss of a filled order, or an open order that closes your position, the position's (Adopt as TP/SL): they keep their prices and sizes, and nothing is sent to the exchange. `version` is the one the order's `adopt` was shown with (order-row.schema.json#/$defs/adopt); if the position or a leg changed since, nothing is adopted and the refusal carries the new figures. The answer `{id}` names the position's exits (`a12`). A person's: a key is refused.",
+      "description": "Make an eligible open futures order that closes the position, including an eligible exchange-placed plain limit, or a filled order's TP/SL the position's exits. The adopted orders keep their prices and sizes, and adoption sends no order to the exchange. Send the `order` and `version` from the row's `adopt` offer (order-row.schema.json#/$defs/adopt). An oversized exit returns 422 `exits.larger` with its offer before the version check. Otherwise, a changed position or leg returns 422 `exits.changed` with a fresh offer if adoption is still available. An open order joining existing exits inherits their Follow position setting. An order that can reverse the position may be adopted with fixed sizing. Success returns `{id}` for the position's exits. Only the person can adopt. An access key receives 422 `key.order`.",
       "type": "object", "additionalProperties": false, "required": ["requestId", "order", "followPosition", "version"],
       "properties": {
         "requestId": { "$ref": "#/$defs/requestId" },
         "order": { "type": "string", "minLength": 1, "maxLength": 128, "description": "The order whose take-profit and stop-loss it is, or the open order itself, as `adopt.order` gives it." },
-        "followPosition": { "type": "boolean", "description": "true: they grow and shrink with your part of the position, and their prices move with your average when you add to it, as `bracket.followPosition`. false: they keep their sizes. An open order that is added to a TP/SL the position has (`adopt.joins`) takes that one's." },
+        "followPosition": { "type": "boolean", "description": "true: they grow and shrink with your part of the position, and their prices move with your average when you add to it, as `bracket.followPosition`. false: they keep their sizes. An open order joining existing position exits (`adopt.joins`) inherits their Follow position setting." },
         "version": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "`adopt.version`, sent back unchanged." }
       }
     },
     "edit": {
-      "description": "Edit TP/SL: the whole block again. Targets are positional: target i of the block is take-profit i, filled ones included, in their place; a take-profit or stop-loss that was cancelled has left the block and is never made again unless sent as a new one. A filled target is never sent again; the rest are re-sized from what is still held. `bracket.reduceOnly` absent: an order's TP/SL keep what they have; sent: it wins; a position's keep the choice made at attach. `bracket.profitInCoin` absent with a take profit: the TP/SL keep the choice they have; `false` switches it off.",
+      "description": "Edit TP/SL: the whole block again. Targets are positional: target i of the block is take-profit i, filled ones included, in their place; a take-profit or stop-loss that was cancelled has left the block and is never made again unless sent as a new one. A filled target is never sent again; the rest are re-sized from what is still held. `bracket.reduceOnly` absent: an order's TP/SL keep what they have; sent: it wins; a position's keep the choice made at attach when you edit them. A Trade key can edit its order's exits or position exits it attached where it can still close. A person's edit takes control of the set. `bracket.profitInCoin` absent with a take profit: the TP/SL keep the choice they have; `false` switches it off.",
       "type": "object", "additionalProperties": false, "required": ["requestId", "bracket", "overrides"],
       "properties": { "requestId": { "$ref": "#/$defs/requestId" }, "bracket": { "$ref": "order-command.schema.json#/$defs/orderBracket" }, "turned": { "$ref": "order-command.schema.json#/$defs/exitsTurned" }, "transferFees": { "$ref": "#/$defs/transferFeesChain" }, "overrides": { "$ref": "#/$defs/overrides" } }
     },
     "cancel": {
-      "description": "End every take-profit and stop-loss of these exits that is still working.",
+      "description": "End the planned take-profit and stop-loss legs still working. A Trade key cancels its order's exits or position exits it attached where it can still close.",
       "type": "object", "additionalProperties": false, "required": ["requestId"],
       "properties": { "requestId": { "$ref": "#/$defs/requestId" } }
     },

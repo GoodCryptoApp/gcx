@@ -1,6 +1,6 @@
 # Connect OKX
 
-With goodcryptoX, you can trade on OKX manually or with the [DCA](../bots/dca.md) and [Grid](../bots/grid.md) bots: spot, USDT, USDC and USD perpetuals and dated futures, and coin-margined contracts. You can also see your balances, positions and orders. Choose **OKX**, **OKX Europe** or **OKX US** to match where your account is registered: each is its own exchange in goodcryptoX, and an account stays on the one you chose. OKX US is spot only for accounts in the US; accounts in Australia can have perpetuals and futures too.
+Trade spot on OKX in goodcryptoX, by hand or with the [DCA](../bots/dca.md) and [Grid](../bots/grid.md) bots. You can also trade the perpetuals and dated futures your account can trade, including coin-margined contracts. You can see your balances, positions and orders. Choose **OKX**, **OKX Europe** or **OKX US** to match where your account is registered.
 
 ## Connect your OKX account
 
@@ -36,16 +36,18 @@ With goodcryptoX, you can trade on OKX manually or with the [DCA](../bots/dca.md
 
 **11.** In goodcryptoX, open **Settings › Accounts**, choose **OKX**, **OKX Europe** or **OKX US**, paste the API key, the secret and the passphrase, name the account and save it. The passphrase is kept with the key and secret, encrypted, on your computer.
 
+If OKX refuses a key on the registration you chose during Add, goodcryptoX can connect the account under another OKX registration that accepts the key. **Replace API key** keeps the account on its existing registration.
+
 These steps and pictures are from OKX's global site. On OKX Europe and OKX US, the markets you tick in step 6 and where you copy the secret in step 10 may look different.
 
 ## Account modes
 
-OKX's account mode is read from your account and shown; change it on OKX.
+goodcryptoX shows the account mode OKX reports. Change the account mode on OKX. On OKX US, the account's contract list shows which perpetuals or dated futures it can trade. If the contract list hasn't been read, availability is unknown.
 
 | Account mode | What you can trade |
 |---|---|
 | Spot mode | Spot |
-| Futures mode | Spot and every futures market, one-way or hedge, cross or isolated |
+| Futures mode | Spot and the account's eligible futures markets, one-way or hedge, cross or isolated |
 | Multi-currency margin | As Futures mode, with shared collateral; OKX opens no new isolated position |
 | Portfolio margin | As Multi-currency margin, one-way only |
 
@@ -67,7 +69,7 @@ goodcryptoX holds the stop itself where OKX holds none for your account and mark
 
 ## Orders awaiting confirmation
 
-If OKX's answer is missing, the order shows **Unknown** and goodcryptoX keeps checking with OKX until it knows. An order is never sent twice on a guess: goodcryptoX sends it again only once OKX has said twice, past the order's own deadline, that it does not have it, and its open orders, order history and fills agree. A stop placed on OKX whose answer was lost is never sent again by itself: only a read that finds it settles it.
+If OKX's answer is missing, the order shows **Unknown** while goodcryptoX checks what happened. This includes stops held by OKX. goodcryptoX can send an order again once it confirms that OKX never placed it.
 
 ## Fees
 
@@ -75,5 +77,6 @@ OKX's trading fees apply to manual orders and both bots. goodcryptoX's fee on OK
 
 ## Good to know
 
+* **Transfers** shows deposits and withdrawals from your connected OKX account. Agents can read them through [Transfers](../agents/api.md#transfers).
 * When OKX ends an order, goodcryptoX shows OKX's own reason: cancelled by you, for margin, for a liquidation, as a post-only order that would have traded at once, for self-trade prevention, or by OKX.
 * The [privacy policy](../legal/privacy.md) describes how keys are kept and which OKX services goodcryptoX contacts.

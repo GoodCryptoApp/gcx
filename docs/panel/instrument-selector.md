@@ -4,7 +4,7 @@ Open the instrument in the Trade header to choose another pair. The pill at the 
 
 Inside Spot or Perps, **All | Crypto | TradFi** appears below the tabs when the exchange lists both kinds. All shows both. Your choice is remembered separately for Spot and Perps in this browser. Opening the selector chooses the current market’s tab. It keeps your kind choice if that choice includes the current market; otherwise it shows the market’s own kind for that opening.
 
-Search covers both kinds in the current tab and selects All while you type. A matching market from the other kind appears in the same list. Clearing search restores your choice; pressing Crypto or TradFi clears search and shows that kind.
+Search covers both kinds in the current tab and selects All while you type. Type the full pair with a dot or a hyphen, such as `BTC.USDT` or `BTC-USDT` to find that pair. A matching market from the other kind appears in the same list. Clearing search restores your choice; pressing Crypto or TradFi clears search and shows that kind.
 
 You can also find a product by the ticker or name of what it tracks when that link is known. “Tesla” finds TSLA and TSLL, with TSLA first in the usual search order.
 

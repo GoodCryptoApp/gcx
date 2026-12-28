@@ -314,6 +314,10 @@
                 "coin",
                 "summary"
               ]
+            },
+            "unsent": {
+              "const": true,
+              "description": "The KyberSwap quote or unsigned build ran out of admission time before dispatch. The active payment can ask again."
             }
           }
         },
