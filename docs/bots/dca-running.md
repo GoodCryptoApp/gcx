@@ -38,7 +38,7 @@ The header names the account, pair and bot, with status, cycle, position and tot
 - **Close** at the right end of **Unrealized PnL** in Profitability does the same while the bot holds a position. Where the row is narrow it shows only its cross; where not even the cross fits beside the figure, use **Close pos.** above.
 - **Chart** shows the bot on the chart.
 - **Fix failed** is available for failed orders on a Place all ladder or one-at-a-time Limit ladder with protection off. It sends those orders again at their prices. The wrench sends just that order.
-- **Start now** starts a scheduled bot's entry process immediately. If an entry fails because it's below the exchange minimum, choose **Edit size**, save the new **Entry size** or **Investment**, then press **Retry** on the entry.
+- **Start now** starts a scheduled bot's entry process immediately. If an entry fails because it's below the exchange minimum, choose **Edit**, save the new **Entry size** or **Investment**, then press **Retry** on the entry.
 - **Copy** fills the form with these settings. Change what you like and press Launch to start another bot.
 
 ### Parameters
@@ -89,7 +89,7 @@ On tokens that charge a transfer tax, **Token tax** shows the tax from both buys
 
 PnL percentages use Max planned. **APR** projects the realized return on Invested over a year; **ROE** does the same on Own funds. Neither promises future earnings. The chart shows realized PnL bars and an APR line; historical APR is estimated, and older history may show only the current point.
 
-The chart opens on All.
+The chart opens on All, which starts with the bot: hours on its first day, then days up to 30, weeks up to 13, thirty-day months up to 13, then years.
 
 7D, 30D, 90D and 1Y show up once your bot has run longer than each period.
 

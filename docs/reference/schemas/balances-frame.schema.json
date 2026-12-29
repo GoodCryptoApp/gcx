@@ -1503,6 +1503,10 @@
           "const": true,
           "description": "A part no stream carries has not been read under the account's latest event, and the account has had no whole frame yet, so the frame makes no Total and no bot size. Once it has had one, the reader serves that frame's money with `balanceState` stale instead. Absent: every part is current."
         },
+        "spotReadAt": {
+          "type": "integer",
+          "description": "Added, optional: when the spot wallet (OKX's trading account) was last read, in epoch milliseconds, kept while its next reads fail. A coin with no row in `spot` was not held at that read; it is not a free balance, which is `assets`. Absent: never read, or the frame does not state it."
+        },
         "walletPending": {
           "const": true,
           "description": "The frame carries the last whole wallet amounts while the current wallet read is pending."

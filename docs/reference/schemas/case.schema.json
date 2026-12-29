@@ -204,6 +204,14 @@
           ],
           "description": "The shell's log at the next start (24 Dec, additive): none, there is none to read (a server, Docker); missing, its last 64 KiB do not hold the run's lines; held, they do; shell-restarted, they do and the tray or the menu bar app itself started again after them."
         },
+        "shellEnd": {
+          "enum": [
+            "own-error",
+            "windows-asked",
+            "none-seen"
+          ],
+          "description": "How the Windows tray that held the run last ended itself, in its own three words (29 Dec, additive), when its log says it started again after the run: own-error, an error of its own; windows-asked, Windows asked it to close (a sign-out, a restart or a shutdown); none-seen, neither, so it was ended from outside. Absent on a Mac, on a server and under a tray that doesn't write how it ends."
+        },
         "beat": {
           "$ref": "#/$defs/time",
           "description": "The last recorded liveness beat, or the last log line's time when no beat is available."
@@ -697,7 +705,14 @@
               },
               "state": {
                 "type": "string",
-                "maxLength": 40
+                "maxLength": 40,
+                "enum": [
+                  "planned", "sending", "open", "waiting",
+                  "cancel-unknown", "cancelled-by-you", "coins-short", "failed-to-trigger", "fills-missing", "modify-rejected",
+                  "native-missed", "never-placed", "proof-failed", "rejected", "resend-limit", "resize-rejected", "unclassified",
+                  "unknown", "upgrade-stop-breached", "venue-cancelled"
+                ],
+                "description": "Waiting means an unarmed take-profit or stop-loss still waiting for the entry fill. Older builds can report those exits as open or planned."
               },
               "size": {
                 "$ref": "#/$defs/decimal"
@@ -953,6 +968,24 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "crash": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "exact": {
+              "enum": ["shellEnd"]
+            }
+          }
+        },
+        "occurrence": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "exact": {
+              "enum": ["name"]
+            }
+          }
+        },
         "trigger": {
           "type": "object",
           "additionalProperties": false,

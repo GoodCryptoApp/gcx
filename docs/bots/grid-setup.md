@@ -139,7 +139,7 @@ Actions you take yourself send no message when their result is there at once. La
 
 On Solana, the top of the Grid form shows two cards: **Spend**, the coin the grid pays with, and **Get**, the coin it trades, each with your balance inside it; press a coin to pick another one. A spot Grid is always long: it spends the coin in **Spend**. The round switch between the cards turns the pair, ZEC/USDC to USDC/ZEC, so the grid spends the other coin. The form keeps your levels, percentages and switches. The prices start again at the new pair's price, and amounts set in the old pair's money are cleared; **% of account** stays.
 
-On Solana, the Grid's **Max slippage**, **Broadcast mode** and priority fee or Jito tip sit in one closed **Settings** fold above Funds needed (the swap order form's fold), following the **Solana swaps** card in Trading settings until you change them for this bot (choosing the card's value again makes a row follow the card); the start's **Price impact** stands beside Funds needed. A running Grid's **Parameters** show the same fold under **Trading**; its pencil changes the three rows.
+On Solana, the Grid's **Max slippage**, **Broadcast mode** and priority fee or Jito tip sit in one closed **Settings** fold above Funds needed (the swap order form's fold), following the **Solana swap defaults** card in Trading settings until you change them for this bot (choosing the card's value again makes a row follow the card); the start's **Price impact** stands beside Funds needed. A running Grid's **Parameters** show the same fold under **Trading**; its pencil changes the three rows.
 
 On spot, **Funds needed** shows coins and quote currency, with the starting purchase. **You hold** and **Use them** let free coins replace part of that purchase. Starting fees are included. Review both currencies before launching.
 
@@ -151,7 +151,7 @@ On any venue, when your grid needs a start trade, it sends that trade first. The
 
 Levels below the exchange minimum are still placed, and the exchange may refuse them: a refused level joins the bot's failed orders, and **Fix failed** sends it again. Increase Investment or use fewer levels if needed; the warning still offers **Launch anyway**.
 
-Add a **Bot name** and **Note**, review the summary under **Launch**, then launch. **Launch** asks once more and shows that summary; press **Launch** in it to start the bot, or **Back** to leave the form as it is. **Don't ask again** skips the question, and the switch **Launching a bot** in Settings brings it back. Manual starts now; Price and Signal wait. If goodcryptoX can't confirm a launch, **Launch** waits until it finds out, after a reload and in another tab too; then the bot is running, or the message says "Not sent. Try again". Open the bot to [monitor it and change settings](grid-running.md).
+Add a **Bot name** and **Note**, review the summary under **Launch**, then launch. **Launch** asks once more and shows that summary; press **Launch** in it to start the bot, or **Back** to leave the form as it is. **Do not ask again** skips the question, and the switch **Launching a bot** in Settings brings it back. Manual starts now; Price and Signal wait. If goodcryptoX can't confirm a launch, **Launch** waits until it finds out, after a reload and in another tab too; then the bot is running, or the message says "Not sent. Try again". Open the bot to [monitor it and change settings](grid-running.md).
 
 ## Coin-margined contracts and hedge mode
 

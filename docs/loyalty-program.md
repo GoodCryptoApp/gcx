@@ -40,7 +40,7 @@ An Ultimate NFT halves your trading fees on top of your volume discount. It is r
 
 Hold it in any Ethereum wallet you control, or move it there. Open the robot, press **Connect wallet**, connect that wallet and sign the text goodcryptoX shows. This EIP-191 signature proves the wallet is yours; it is not a transaction and moves no funds.
 
-goodcryptoX sends a Telegram message and a Notice when the NFT leaves the wallet or its benefit moves to another goodcryptoX. When the wallet no longer holds the NFT or it is linked elsewhere, your fee returns to your level discount (and any referral discount still applies). To keep it after moving to another wallet you control, reconnect the new wallet. One NFT counts for one installation at a time; linking it to another installation moves the benefit there, at most once every 48 hours. A successful link refreshes the runtime's fee terms before returning, so your next order can use the updated discount.
+goodcryptoX sends a Telegram message and a Notice when the NFT leaves the wallet or its benefit moves to another goodcryptoX. When the wallet no longer holds the NFT or it is linked elsewhere, your fee returns to your level discount (and any referral discount still applies). To keep it after moving to another wallet you control, reconnect the new wallet. One NFT counts for one installation at a time; linking it to another installation moves the benefit there, at most once every 48 hours. Once it is linked, goodcryptoX updates your fees at once, and your next order can use the new discount.
 
 ### Don't own an Ultimate NFT
 

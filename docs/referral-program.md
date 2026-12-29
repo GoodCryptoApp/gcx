@@ -40,7 +40,7 @@ If you have only an **Ethereum or Tron** wallet, contact support for payment by 
 
 Existing partners keep their agreed terms.
 
-A partner of goodcryptoX brings people to goodcryptoX. With his code they pay less of goodcryptoX's fee, and he earns a share of it.
+A partner of goodcryptoX brings people to goodcryptoX. With the partner's code they pay less of goodcryptoX's fee, and the partner earns a share of it.
 
 ### If a partner gave you a code
 
@@ -51,8 +51,6 @@ Open **Settings › General › Referral program** ("Have a referral code? Paste
 - **It cannot be changed or removed once entered**, even if it is not the one you meant.
 - **What the page says when it refuses a code:** "Invalid code" (not a partner code of goodcryptoX's), "You're already referred" (this goodcryptoX has a code already), "You can't refer yourself" (the code is your own, from your own partner key on this goodcryptoX).
 - **Once joined** the page shows what you get: "You joined with a friend's code: 10% off your fees". The partner's share is not shown to you.
-
-If the page refuses a code, it says why: "Invalid code" (not a goodcryptoX partner code), "You're already referred" (this goodcryptoX has a code already) or "You can't refer yourself" (the code is your own).
 
 ### If you are a partner
 

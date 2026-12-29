@@ -51,7 +51,7 @@ Unless you turn reports off (Settings › General › Reports to goodcryptoX), g
 | `exchange-error` | a leverage or margin change, an external order's cancel or the referral line refused, with its class | the account |
 | `notify-alert`, `notify-page` | goodcryptoX sent you an alert or a page (`template`: which message) | the order, the bot, or goodcryptoX itself |
 | `journal-only` | goodcryptoX noted something it did not expect: an answer for a send it never made (`unknown-send`), a change to an order the exchange refused (`modify-rejected`), or a fill that carried no goodcryptoX fee where one was due (`fee-missing`: the first such fill of an account each UTC day; a buy on a spot market is not one) | the order |
-| `crash` | goodcryptoX stopped without its stop: `crash` holds the error when it was an error in goodcryptoX | goodcryptoX itself |
+| `crash` | goodcryptoX stopped without its stop: `crash` holds the error when it was an error in goodcryptoX. On Windows, when the tray program went down too, `shellEnd` says how it ended: an error of its own (`own-error`), Windows asked it to close (`windows-asked`) or neither was seen (`none-seen`) | goodcryptoX itself |
 | `refusal` | an answer or a stream message from the exchange goodcryptoX could not read (`status`: which) | the account |
 | `unreachable` | The exchange did not answer for two minutes | the account, or goodcryptoX itself |
 | `cut` | a price bound cut an order short: an immediate order filled only in part, or the rest sent again | the order |
@@ -60,6 +60,8 @@ Unless you turn reports off (Settings › General › Reports to goodcryptoX), g
 | `own-connection` | this computer's own connection dropped: two or more unrelated services (exchanges and other services) did not answer at all within ten seconds of each other. Only copies older than 3.3.2 send it: a drop of the computer's own connection is planned for, so it is one line in the log and no case. The reports those services' failures would have made (an exchange that did not answer for two minutes, a Solana request with no answer) are not made | goodcryptoX itself |
 
 **Joining.** The same kind, class (or reason) and pattern on the same order, bot or account joins the case while it is open: `trigger.occurrences` counts them. Of one kind, class and pattern, one case is opened in a UTC day, 20 when it's about an order, a bot or margin, and 5 when it's about a start, the data folder, a crash or an update you pressed. Past them an occurrence joins the day's last case as `trigger.more` (on one already sent, it is counted beside it in the list's `more`), and one case after midnight UTC says how many there were of each kind. A case closes 2 minutes after its last occurrence once none of its order's sends has an unknown outcome, or 30 minutes after it opened, and is then built with each row's sentence (`say`). A command the API refuses (a 422) opens no case, unless goodcryptoX itself refuses the same press again (below); nor does a planned stop or update, or anything on a demo account. In `GET /api/v1/cases` a case still open has `sending: "collecting"`; a closed one waiting has `sending: "queued"` (sent by itself), `"off"` (closed while reports were off) or `"skipped"` (past the backlog of 500 or 50 MB): those last two go only when you press Send.
+
+**A failed Solana call.** Its report names the method that failed only by a name on goodcryptoX's own list of the programs it knows; any other method goes without a name, and nothing a program wrote about itself is sent.
 
 **Slow trips.** When an exchange's answer, a Solana chart, a coin's card or your phone's return takes over a second, goodcryptoX counts it. Once the UTC day is over it opens one case about itself for each exchange and kind, and sends you nothing: how many there were, how long the middle one and the longest took, where the longest one's time went, and whether goodcryptoX itself was held up. A slow order, cancel or leverage change has a case of its own at once. None says which coin, pair or account it was for.
 
@@ -76,6 +78,8 @@ Unless you turn reports off (Settings › General › Reports to goodcryptoX), g
 **The daily usage record** is not a case: `GET /api/v1/usage` lists each one built (or, with reports off, the daily sign that goodcryptoX exists) with where it stands, and the random number that stands for your goodcryptoX ([pulse.schema.json](../schemas/pulse.schema.json)). Even with reports off, goodcryptoX tells us when one of its orders fills without our fee, once a day per account, and when it keeps stopping, without saying who you are.
 
 With reports on, each daily record also says how many reports wait on your computer, since which hour, and when goodcryptoX's server last took one.
+
+With reports on, each daily record also says which lists an exchange refused that day for the country you connect from: the exchange and the kind of list (its markets, stock tokens, coin names or prices), never the country or an address.
 
 With reports on, each daily record also says goodcryptoX's build, the size of its data on disk and how long it took to start.
 

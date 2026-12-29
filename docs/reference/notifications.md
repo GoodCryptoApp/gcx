@@ -20,7 +20,7 @@ Nothing you or a bot planned is ever sent as an alert.
 | A Grid or DCA bot is still stopping or launching after 5 minutes of goodcryptoX running. The alert says what goodcryptoX is still trying or checking. It comes once per stop or launch, skips planned waits, and waits while an order's own message already asks you to act. | `bot.stuck-stopping`, `bot.stuck-launching`, `bot.stuck-entry` (a DCA's market entry has yet to fill) | alert | none |
 | The stop reaches the same threshold with a cancel the exchange has yet to confirm. The message names the exchange and what is still open, when there is a position. | `bot.stuck-canceling`, `bot.stuck-canceling-flat` | needs you | none |
 | A running Grid's order for the levels you added has waited on the exchange for over 5 minutes; the bot keeps running (once per order) | `bot.stuck-levels`, `bot.stuck-levels-sell` | alert | none |
-| A Grid or DCA bot has waited 1 minute for its entry signal's candles, a fresh price, or prices used to check the agent’s limits. goodcryptoX keeps trying. | `bot.stuck-reading` | alert | none |
+| A Grid or DCA bot has waited 1 minute for its entry signal's candles, a fresh price, or prices used to check the agent’s limits. goodcryptoX keeps trying. On an exchange that makes no new candle while nobody trades a coin, that wait sends nothing. | `bot.stuck-reading` | alert | none |
 
 | A bot needs SOL for network fees | `bot.sol-required` | alert | none |
 | Binance or AsterDEX sends a margin call, or OKX sends a liquidation warning | `position.margin-call` | alert | Covers Binance USD-M, COIN-M and Portfolio Margin (excluding Portfolio Margin Pro), AsterDEX and OKX accounts. One message per call, naming up to two positions and counting the rest. A call sent while goodcryptoX is off or disconnected is not told. |
@@ -35,7 +35,9 @@ Nothing you or a bot planned is ever sent as an alert.
 | The exchange cancels a DCA bot's averaging order (in full, in part, or the remainder after a partial fill); the bot keeps trading and offers **Fix failed** | `dca.avg-canceled`, `dca.avg-part-canceled`, `dca.executed-safety-canceled` | alert | none |
 | A DCA bot puts back extra coins/position after a repair, or still has part left to put back | `dca.restored`, `dca.restore-unresolved` | information / needs you | none |
 | A deposit or one or more incoming transfers arrive on a connected account or wallet | `transfer.deposit`, `transfer.incoming`, `transfer.incomingMany` | information | Incoming transfers and deposits |
-| A Grid bot's orders are refused or canceled: one message for all of them, once the grid has put back what it can, with the count still failed; nothing more until you press **Fix failed** or the count is back at zero | `grid.failed`, `grid.failed-mixed` | alert | none |
+| A Grid bot's orders are refused or canceled: one message for all of them, once the grid has put back what it can, with the count still failed, and the reason when the exchange needs you to accept its agreement first; nothing more until you press **Fix failed** or the count is back at zero | `grid.failed`, `grid.failed-mixed` | alert | none |
+| A Grid that had started but was still waiting for its entry price, so its take-profit and stops didn't work, is put right; once per Grid | `grid.start-repaired` | alert | none |
+| goodcryptoX finds orders of a Grid bot that should rest on the exchange and don't, and is placing them again: one message for the bot, once | `grid.levels-back` | alert | none |
 | A manual order fills (in part, or in full) | `order.partial`, `order.fill` | information | Manual orders placed from goodcryptoX |
 | A manual stop triggers; a trailing stop starts trailing | `order.open-stop`, `order.trail-active` | information | Manual orders placed from goodcryptoX |
 | An order placed outside goodcryptoX fills: title "… fill (external)", the fill's size and price | `order.fill-outside` | information | Orders placed outside goodcryptoX |

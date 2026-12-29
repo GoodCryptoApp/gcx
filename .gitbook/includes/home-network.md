@@ -55,7 +55,7 @@ A device you add here can do what you can do at your computer, trading and chang
 
 ### On a laptop
 
-On a laptop, turning on **Connect directly at home** first shows a warning: choose **Turn on** to continue, or **Cancel** to leave it off. This pop-up appears only on a laptop. While on, the card keeps the same words in quiet grey text at the switch: "On any Wi-Fi MacBook-Pro joins, anyone on it can open goodcryptoX with this link", with your machine's name. The home network is whichever Wi-Fi the laptop is on, a café's or a hotel's too: anyone there who has the link can add a device. Turn it off before you leave home, or keep the link to yourself. goodcryptoX knows a laptop by its battery or its case; it cannot tell from inside Docker (Docker Desktop on a laptop shows no line), and when the reading fails it shows none.
+On a laptop, turning on **Connect directly at home** first shows a warning: choose **Turn on** to continue, or **Back** to leave it off. This pop-up appears only on a laptop. While on, the card keeps the same words in quiet grey text at the switch: "Anyone on the same Wi-Fi as MacBook-Pro can open goodcryptoX with this link", with your machine's name. The home network is whichever Wi-Fi the laptop is on, a café's or a hotel's too: anyone there who has the link can add a device. Turn it off before you leave home, or keep the link to yourself. goodcryptoX knows a laptop by its battery or its case; it cannot tell from inside Docker (Docker Desktop on a laptop shows no line), and when the reading fails it shows none.
 
 ### What "home network" means
 

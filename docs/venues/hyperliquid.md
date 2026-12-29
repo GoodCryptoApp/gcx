@@ -16,9 +16,9 @@ You need the wallet that controls your Hyperliquid account: a browser wallet (Me
 
 <figure><img src="../pictures/hyperliquid/hl-1-exchanges.webp" alt="Settings, Accounts, the arrow at Hyperliquid" width="563"><figcaption></figcaption></figure>
 
-**2.** Press **Connect automatically** (**Add Hyperliquid account** for the next ones):
+**2.** Press **Connect account** (**Add Hyperliquid account** for the next ones):
 
-<figure><img src="../pictures/hyperliquid/hl-2-connect.webp" alt="The Hyperliquid page before the first account, the arrow at Connect automatically" width="563"><figcaption></figcaption></figure>
+<figure><img src="../pictures/hyperliquid/hl-2-connect.webp" alt="The Hyperliquid page before the first account, the arrow at the row that connects it" width="563"><figcaption></figcaption></figure>
 
 **3.** Select the wallet that controls your Hyperliquid account. Connecting signs nothing:
 

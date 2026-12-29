@@ -136,7 +136,7 @@ If payments cannot be read, the page keeps what it knows and offers **Try again*
 
 **Your goodcryptoX ID** names this goodcryptoX. In Add credits, the **Not added yet** support line shows the ID with **Copy**. For a Solana payment, this line appears after thirty minutes when the payment is confirmed and the credits have yet to arrive. Include it with the transaction when you write to us about credits. [Moving goodcryptoX](install/moving.md) takes the balance with it.
 
-goodcryptoX reports each such trade's fee to goodcryptoX's server, never the account or the coin, so your balance stays right; this cannot be turned off while you trade there ([Privacy policy](legal/privacy.md)).
+goodcryptoX sends each such trade's fee to goodcryptoX's server with the exchange it was charged for and goodcryptoX's version, never the size or the price, so your balance stays right. The time of the trade goes with it only when the fee is sent in the last 15 minutes of a month (UTC), or in a later month than the trade. This cannot be turned off while you trade there ([Privacy policy](legal/privacy.md)).
 
 ## Questions
 

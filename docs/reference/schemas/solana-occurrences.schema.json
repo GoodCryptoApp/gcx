@@ -648,6 +648,7 @@
           "maximum": 255
         },
         "name": {
+          "description": "The failed method's or the error's name, out of goodcryptoX's own lists. Our server drops any other name and keeps the report.",
           "type": "string",
           "pattern": "^[A-Za-z][A-Za-z0-9_]{1,79}$",
           "not": {
@@ -726,7 +727,7 @@
           },
           "anyOf": [
             { "properties": { "cls": { "const": "UNKNOWN" } } },
-            { "required": ["fallback"] }
+            { "required": ["fallback"], "properties": { "fallback": true } }
           ]
         },
         "node": {
@@ -737,7 +738,7 @@
           },
           "anyOf": [
             { "properties": { "cls": { "const": "UNKNOWN" } } },
-            { "required": ["fallback"] }
+            { "required": ["fallback"], "properties": { "fallback": true } }
           ]
         },
         "rpcProvider": {

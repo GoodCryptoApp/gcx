@@ -24,11 +24,11 @@ The **+ level** and **− level** controls add or remove a level at that edge. C
 
 A change to **Grid top**, **Grid bottom**, **Levels** or **Between levels** keeps your **Investment** and changes the **Level size**. The **+ level** and **− level** controls keep the **Level size** and change the **Investment**.
 
-A change that moves other figures asks first. **Grid top**, **Grid bottom**, **Levels**, **Between levels**, **Investment**, **Level size** and the **+ level** and **− level** controls each change the figures that depend on them and move orders. After the tick, a **Save changes?** window shows the figures that change, before and after, how many orders are new, resized or canceled alongside **Unchanged orders**, and the new **Approx. margin** (**Funds needed** on spot) and **PnL per level**. **Save** applies the change; **Cancel** returns the setting to its value. Every other setting saves when you confirm it.
+A change that moves other figures asks first. **Grid top**, **Grid bottom**, **Levels**, **Between levels**, **Investment**, **Level size** and the **+ level** and **− level** controls each change the figures that depend on them and move orders. After the tick, a **Save changes?** window shows the figures that change, before and after, how many orders are new, resized or canceled alongside **Unchanged orders**, and the new **Approx. margin** (**Funds needed** on spot) and **PnL per level**. **Save** applies the change; **Cancel** returns the setting to its value. So does a lower entry price on a waiting Grid on a coin-margined contract with the size in USD: the same size takes more of the coin there. Every other setting saves when you confirm it.
 
 For a Grid launched by market cap, edit **Grid top** and **Grid bottom** in market cap. The Grid keeps the unit it was launched with. Check the before-and-after orders and funds in **Save changes?** before applying the new range.
 
-**Entry condition** and **Grid mode** record how the grid started. While waiting, you can edit the entry price or signal conditions. Once it starts, use the live settings to adjust the trading plan.
+**Entry condition** and **Grid mode** record how the grid started. While waiting, you can edit the entry price or signal conditions. A range set in percent moves with the entry price: your **Investment** stays the same and the **Level size** changes. On a coin-margined contract with the size in USD it is the other way round: the **Level size** stays the same and the **Investment** changes, and an entry price that raises it asks first. Once it starts, use the live settings to adjust the trading plan.
 
 A newly launched Grid that needs a starting trade waits for that trade before placing its levels. If it can start from coins you already hold, the levels go live once the Grid takes those coins into its position. If the starting trade ends with no fill and the Grid took in none of the coins you already held, the Grid stops before its levels go live.
 
@@ -56,7 +56,7 @@ Choose a base under **Invested** or **Own funds**:
 
 Own funds, on perpetuals, is what the bot needs from your account to reach its stop loss, worked out as **Approx. margin** is on the form. **APR** projects the realized return on Invested over a year; **ROE** does the same on Own funds. PnL percentages use Current. The chart shows realized PnL bars and an APR line.
 
-The chart opens on All.
+The chart opens on All, which starts with the bot: hours on its first day, then days up to 30, weeks up to 13, thirty-day months up to 13, then years.
 
 7D, 30D, 90D and 1Y show up once your bot has run longer than each period.
 
@@ -127,6 +127,8 @@ A failed order does not stop the grid: the rest keeps trading, and the level is 
 ### Failed orders
 
 When an order is refused or canceled for money, the grid puts it back by itself once its own trades free the money: nearest the price first, at most three times a level an hour. Money from anywhere else (a deposit, another bot) is used only when you press **Fix failed**.
+
+When an exchange refuses a new order because your position limit at this leverage is reached, the grid keeps the rest trading, its exits too, and that order waits. Close a position or lower the leverage, then press **Fix failed**. An order goes by itself only when the money the grid freed with its own sales covers it, and something changed on that market: one of its sales, a position you close (on the exchange too), an order you cancel in goodcryptoX, or a new leverage. Every other one waits for **Fix failed**: an order of a new grid that has sold nothing yet, or one that costs more than the grid freed, as after a lower leverage. By itself one order goes first, and the next follows once the exchange takes it, at most three times a level an hour. You get one message for the bot, and another if an order is then refused for a different reason. goodcryptoX never changes the leverage by itself.
 
 The bot's card and the Bots list count the grid's failed orders. They don't go into **Needs your attention**: the bot keeps running. Add money and press **Fix failed** on the bot: it places the failed orders nearest the price first, as far as your free balance goes, and says what the rest needs. What still doesn't fit stays failed; press again later. An order the price has already passed goes at once, at the market.
 

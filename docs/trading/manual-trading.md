@@ -88,7 +88,7 @@ The row shows only on spot, with a take-profit or a stop-loss on and an entry kn
 
 An attached Take Profit and Stop Loss have their own Time in force. A duration counts from the entry order's full fill, rather than when you first placed it. An explicit deadline remains that deadline. The entry's expiry does not expire exits that already armed after its full fill.
 
-**Delayed**: the order is sent that long after you press the button. If its time comes while goodcryptoX is off, it is sent when goodcryptoX is back, however late.
+**Send**: when the order goes out. Leave it on **now**, or pick a delay or a date and time. If its time comes while goodcryptoX is off, it is sent when goodcryptoX is back, however late.
 
 **Expected price** (stops and trailing orders): the price the order is expected to fill at, shown in place of a price field.
 

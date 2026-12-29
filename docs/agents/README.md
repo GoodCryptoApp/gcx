@@ -57,7 +57,7 @@ A **Propose** or **Trade** key can prepare orders and bots for you to review and
 
 No key can withdraw or transfer funds, change your settings or create another key. Within its limits, a Trade key can change its own orders and bots and the position exits it controls. When a bot needs an answer from you, only you can give it. The key manages its bots' orders through the bot commands. You can cancel a stopped bot's leftover order yourself.
 
-A key's **Order proposal** and **Bot proposal**, and the moment it is **at its limit**, reach you in Telegram, named after the key. **Order accepted**, **Cancel accepted** and **Bot created** come too unless you turn off **Notify me in Telegram** in the key's details; it starts on. What you do yourself in the panel sends none. The key's details in **Settings › MCP & API** keep its activity under **What it did**: the orders it placed and canceled, the leverage it set and the margin it added or took out.
+A key's **Order proposal** and **Bot proposal**, and the moment it is **at its limit**, reach you in Telegram, named after the key. **Order accepted**, **Cancel accepted** and **Bot created** come too unless you turn off **Notify me in Telegram** in the key's details; it starts on. What you do yourself in the panel sends none. goodcryptoX puts the key's name on its orders and bots, in **History** too, and **Agents** in the lists shows what your keys placed. The **Dashboard** shows what each key last did with an order, leverage or margin. Its whole list, bots included, is in the API for you, signed in (`GET /api/v1/keys/{keyId}/activity`); the agent reads its own last three with `my_key`.
 
 
 Use `q` with `instruments` to find a product by its own ticker or name or by what it tracks when that link is known. For example, `q: "Tesla"` can return both TSLA and TSLL.
@@ -341,7 +341,7 @@ The funding of its standalone orders is not counted (its bots' is). If the excha
 
 ### When a key meets a limit
 
-The Dashboard shows **At its limit**, and Telegram names the agent and the limit reached. Open the key in **Settings › MCP & API** and review its activity and usage. Reduce the request, wait for allowance to free up, or change the limits yourself; the agent cannot raise them. Lowering them does not close existing exposure. Review **Orders → Open**, **Positions** and **Bots** when you need to reduce what is already running.
+The Dashboard shows **At its limit**, and Telegram names the agent and the limit reached. Open the key in **Settings › MCP & API** to see its limits. Reduce the request, wait for allowance to free up, or change the limits yourself; the agent cannot raise them. Lowering them does not close existing exposure. Review **Orders → Open**, **Positions** and **Bots** when you need to reduce what is already running.
 
 ### Checking an order first
 
@@ -377,7 +377,7 @@ It reaches you in Telegram, with an **Open** link once you have paired a device,
 
 A proposal launches once. What you launch is yours: the key cannot change it. A key set to **Read** discards its waiting proposals, and so does revoking it.
 
-A program can also take back a proposal of its own while it waits, with the `withdraw_proposal` tool or [the API](api.md#withdrawing-a-proposal). It leaves your list and **Needs your attention** at once and nothing is sent to you; the key's card lists it as withdrawn. It cannot withdraw another key's proposal, or one you have launched.
+A program can also take back a proposal of its own while it waits, with the `withdraw_proposal` tool or [the API](api.md#withdrawing-a-proposal). It leaves your list and **Needs your attention** at once and nothing is sent to you. It cannot withdraw another key's proposal, or one you have launched.
 
 <details>
 <summary>Example: a strategy sheet turned into a DCA bot</summary>
@@ -388,7 +388,7 @@ Here an AI agent turns a strategy sheet, a description of the bots you want to r
 2. **Connect it** using [Connect any MCP app or program](#connect-any-mcp-app-or-program). For goodcryptoX on another computer, use [From another computer](#from-another-computer) to pair through the relay; an SSH tunnel is an alternative.
 3. **Give it the sheet and your choice.** Start with one profile: “Prepare this ETH profile on my trading sub-account. Show me the settings before creating it.” Say which profiles you want; several profiles on the same market add their exposure.
 4. **Compare the preview with the sheet.** Ask for goodcryptoX's bot preview. Check the entry, every averaging order, total investment, exits and repeat choices. With Propose, [open the proposal](#proposals) and check the filled form before **Launch**. With Trade, tell the agent when to create it. The preview's stop loss (`stop.loss`) has the fees included: every order's and the stop's. A DCA bot's Max loss is `slMaxLossPct`, a percent of its Investment. A bot made before 3.2.1 may hold `slLossPct` instead, a percent of the margin: show it as `slLossPct ÷` the row's `leverage`, rounded down to 0.01 (20 at 10x is 2), and send `slMaxLossPct` to change it.
-5. **Check the result.** Open **Bots** and the bot's details. Review what the key did in **Settings › MCP & API**.
+5. **Check the result.** Open **Bots** and the bot's details: they name the key it came from.
 
 Here is one ETH DCA profile. Its entry and four averaging orders are each 359.35 USDC: five orders total 1,796.75 USDC for one cycle. The Take Profit is 1.61% above the average entry price. That target does not guarantee a profit after every cost or a fill at the target price.
 

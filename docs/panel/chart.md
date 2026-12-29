@@ -49,14 +49,14 @@ Choosing another instrument resets the price scale and visible time range after 
 
 | Line | Meaning |
 |---|---|
-| Solid, "Buy" or "Sell" | A limit order resting on the exchange. |
-| Dotted | An order goodcryptoX watches and sends itself when its price is reached (a stop, a trailing stop), or one that is not on the exchange yet. |
-| Solid, "Trigger" | A stop placed on the exchange itself. |
+| Solid, "Buy" or "Sell" | A limit order the exchange has taken. It is dotted while it is being sent. |
+| Dotted | An order goodcryptoX watches and sends itself when its price is reached (a stop, a trailing stop, a bot's level on Solana), or one that is not on the exchange yet. |
+| Solid, "Trigger" or "Start Trail" | A stop or a trailing order placed on the exchange itself. |
 | "Start Trail" | Where an ordinary trailing order starts. Its admitted current waiting stop is grey while it waits; older records without that fact keep only the guides their recorded values support. |
 | "Activate" | An improve-only order’s recorded activation price: side colour while waiting, grey after trailing starts. |
 | Grey with a warning sign, "Unknown: …" | goodcryptoX did not get an answer about this order; the reason is on the line. Check the order before doing anything else. |
 
-A waiting Stop Limit has dotted trigger and limit rays. Once fired, its limit is solid from the recorded fire time. A fired trailing limit keeps its earlier stop path grey, with a side-coloured duration through its recorded end. Cancel and error marks remain at the recorded stop.
+A waiting Stop Limit has two lines. Its trigger is solid when the exchange holds it and dotted when goodcryptoX does; the limit it will place is dotted. Once it fires, its limit starts at the recorded fire time, dotted until the exchange takes it and solid from then on. A fired trailing limit keeps its earlier stop path grey, with a side-coloured duration through its recorded end. Cancel and error marks remain at the recorded stop.
 
 A small hollow circle marks where an order was placed. A filled averaging Stop Market keeps that circle; a live averaging Stop Market or an order rejected as it was placed has none. A running bot uses its recorded Entry and VWAP as grey lines across the chart, labelled at the right end: the higher line's label above it, the lower one's below it. Each averaging order of the cycle is a dotted line in its side's colour, starting where the cycle entered, with its price on the right axis. Once it is on the exchange, a solid Buy or Sell line runs on top from the moment it was placed; a level that filled is dotted in its side's colour until its order was placed, solid while it rested, and grey dotted after the fill. A refused or cancelled level is grey dotted before and after. Take-profit and stop-loss captions follow their order state, such as TP: Trigger. Resting rays are solid; watched or pending guides are dotted. A bot re-sends its resting take-profit or stop-loss after each averaging fill; its line starts where it was last placed.
 
@@ -146,7 +146,7 @@ Waiting for first candles keeps the chart’s existing waiting surface. When a S
 
 Focused text and number fields in the chart keep their own thin border: half-strength white in the dark theme, half-strength black in the light theme.
 
-When you open a bot's **Chart** and edit the form, the bot's lines stay visible beside your draft. Returning from a bot chart to Manual restores your resting-order markers. Chart labels show full integer digits rather than k/M abbreviations.
+When you open a bot's **Chart** and edit the form, the bot's lines stay visible beside your draft. **Copy** on a bot shows your new bot's lines alone; the bot you copied stays open as its tab, and its **Chart** brings its lines back. Beside your draft, a bot's **Chart** turns only that bot's lines on and off. Returning from a bot chart to Manual restores your resting-order markers. Chart labels show full integer digits rather than k/M abbreviations.
 
 On a narrow chart, the hovered candle header shows Volume and Close together, Change, and High/Low. Wider charts also show date/time and Open. Volume is what traded in the candle, with its unit after the figure: on an exchange the coin (or contracts, where the market counts them; a stock market states none), on Solana the US dollar value swapped in the coin's main pool.
 
@@ -156,7 +156,7 @@ A DCA averaging level canceled by the bot has no planned line. Once its take pro
 
 ### Grid bot
 
-Every live trailing order draws its solid path to the current candle, with its dotted Trigger line starting there. The path uses the order's recorded stops. After a grid's trailing exit ends, its level is dotted from placement until trailing started, then its path runs to the fill.
+Every live trailing order draws its solid path to the current candle, with its Trigger line starting there, solid when the exchange holds the order and dotted when goodcryptoX does. The path uses the order's recorded stops. After a grid's trailing exit ends, its level is dotted from placement until trailing started, then its path runs to the fill.
 
 A Grid chart shows every level alike. On a bot's chart, a level whose size differs from the Level size shows its size at the left end of its line, and the others show none; Neutral pos. and the maximum position at the first and the last level name theirs, at the left end when no level differs and on the orders' side otherwise. The start order, bought or sold at once when the grid starts, shows as its fill. Stop and Activate mark the configured prices. On spot the grid draws its own Average; on derivatives the position line shows the account's position.
 

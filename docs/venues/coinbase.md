@@ -76,7 +76,7 @@ Across Spot, US and European futures, and Global Derivatives perpetuals, stops a
 | "Cannot transfer" | Leave **Transfer** off. |
 | "Needs a newer goodcryptoX" | With a working key, open **Dashboard** to see the balances. |
 | "Not up to date: the last values received are shown" | Check the connection and any key warning on this card; the figures shown may be old. |
-| "Could not be read yet; the runtime keeps trying" | Check that goodcryptoX is running and connected to the internet, then reload the page. |
+| "Not read yet" | Check that goodcryptoX is running and connected to the internet, then reload the page. |
 | "Not done. Try again" | Try connecting again. |
 | "goodcryptoX did not answer. Is it running?" | Open goodcryptoX on the computer where it runs, then try again. |
 | "Not signed in: open goodcryptoX from its menu or run gcx open" | Open goodcryptoX from its menu or run `gcx open`, then try again. |

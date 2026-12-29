@@ -1458,7 +1458,7 @@
             "name": "range",
             "in": "query",
             "required": false,
-            "description": "7d and 30d use 24-hour days, 90d uses seven-day weeks and 1y uses thirty-day months. Rolling boundaries count back from the start of the observation minute or the bot's exact stop time. All (default) counts from the bot's start, in at most 12 bars, with 365-day years.",
+            "description": "7d and 30d use 24-hour days, 90d uses seven-day weeks and 1y uses thirty-day months. Rolling boundaries count back from the start of the observation minute or the bot's exact stop time. All (default) counts from the bot's start: up to 12 hours by the hour, 30 days by the day, 13 weeks, 13 thirty-day months, then 365-day years, at most 12 bars of them.",
             "schema": {
               "enum": [
                 "7d",
@@ -1567,7 +1567,7 @@
                   "all"
                 ],
                 "default": "all",
-                "description": "7d and 30d use 24-hour days, 90d uses seven-day weeks and 1y uses thirty-day months. Rolling boundaries count back from the start of the observation minute or the bot's exact stop time. All (default) counts from the bot's start, in at most 12 bars, with 365-day years."
+                "description": "7d and 30d use 24-hour days, 90d uses seven-day weeks and 1y uses thirty-day months. Rolling boundaries count back from the start of the observation minute or the bot's exact stop time. All (default) counts from the bot's start: up to 12 hours by the hour, 30 days by the day, 13 weeks, 13 thirty-day months, then 365-day years, at most 12 bars of them."
               },
               "open": {
                 "type": "string",
@@ -2630,7 +2630,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Coin identity, available blocks, source states and CoinGecko attribution. Figures are decimal strings with Unix receipt times. 404 for a market the runtime does not know.",
+            "description": "Coin identity, available blocks, source states and CoinGecko attribution. On an exchange coin, supply and all-time high and low are CoinGecko's; the price can be CoinLore's newer one, and market cap and FDV are then CoinGecko's circulating and total supply times that price. Figures are decimal strings with Unix receipt times. 404 for a market the runtime does not know.",
             "headers": {
               "Vary": {
                 "schema": {
@@ -3316,7 +3316,7 @@
     "/api/v1/instruments": {
       "get": {
         "operationId": "get_instruments",
-        "summary": "Every instrument of a venue with its trading rules. dailyStats: false means no 24h figures; dailyChange: false means no 24h change. iconsMatched: false means the coin pictures are still being matched to the markets; read the list again for them. contractsUnread: true means the account has not said yet whether it has contracts. whole: true, with part=head, means this is the venue's whole list as held; with coins, that the answer was cut out of the whole list. Absent flags mean supplied; a figure nobody has read is null, never zero. caps.nativeStops lists the exchange's stop capabilities by market kind (perp or spot). A kind with no stop facts is omitted. Empty types means no supported order types.",
+        "summary": "Every instrument of a venue with its trading rules. dailyStats: false means no 24h figures; dailyChange: false means no 24h change. iconsMatched: false means the coin pictures are still being matched to the markets; read the list again for them. contractsUnread: true means the account has not said yet whether it has contracts. locationRefused names the parts (spot, perp) the exchange refuses to serve in the country this installation connects from; a 404 carries it too. whole: true, with part=head, means this is the venue's whole list as held; with coins, that the answer was cut out of the whole list. Absent flags mean supplied; a figure nobody has read is null, never zero. caps.nativeStops lists the exchange's stop capabilities by market kind (perp or spot). A kind with no stop facts is omitted. Empty types means no supported order types.",
         "parameters": [
           {
             "name": "instrumentId",
@@ -13909,7 +13909,7 @@
         "x-gcx-tool": {
           "name": "stop_all_bots",
           "title": "Stop all bots",
-          "description": "Stops every DCA or Grid bot this key created that matches the filter. `body` is `{requestId, sourceId?, instrumentId?, side?, type?, status?, q?}`: every filter optional; with none, all of this key's running bots. The answer names what was stopped (`ids`, `count`) and what was refused. `underWay` lists member IDs still running after 60 seconds. These actions can still complete. Check current state before sending another command. `count: 0` means zero completed members. `stopping` lists bots whose Stop was accepted and whose shutdown is still running.",
+          "description": "Stops every DCA or Grid bot this key created that matches the filter. `body` is `{requestId, sourceId?, instrumentId?, side?, type?, status?, q?}` (`type`: `dca` or `grid`): every filter optional; with none, all of this key's running bots. The answer names what was stopped (`ids`, `count`) and what was refused. `underWay` lists member IDs still running after 60 seconds. These actions can still complete. Check current state before sending another command. `count: 0` means zero completed members. `stopping` lists bots whose Stop was accepted and whose shutdown is still running.",
           "annotations": {
             "title": "Stop all bots",
             "readOnlyHint": false,
@@ -13951,8 +13951,10 @@
                   },
                   "type": {
                     "enum": [
-                      "dca"
-                    ]
+                      "dca",
+                      "grid"
+                    ],
+                    "description": "The bot's kind, as the list's DCA | Grid choice. Absent: both."
                   },
                   "status": {
                     "enum": [
@@ -14653,7 +14655,7 @@
     "/api/v1/orders/{id}/modify": {
       "post": {
         "operationId": "post_orders_id_modify",
-        "summary": "Changes an open order of goodcryptoX's: `{field, price}` moves one level (the chart's drag), `{changes}` any field goodcryptoX let that order change (its caps table). An order goodcryptoX watches changes in place; one resting on the exchange is cancelled, and placed again with the new values once the exchange confirms the cancel. An ordinary price or size replacement that the exchange refuses restores the old values. A trading key changes only the orders it placed. Set changes.custody to \"venue\" or \"internal\" on the stop or conditional exit leg. Omit it to keep the current custody. The exchange must confirm its cancel before goodcryptoX takes over. A price through the level during the move fires the order once at market.",
+        "summary": "Changes an open order of goodcryptoX's: `{field, price}` moves one level (the chart's drag), `{changes}` any field goodcryptoX let that order change (its caps table). An order goodcryptoX watches changes in place; one resting on the exchange is cancelled, and placed again with the new values once the exchange confirms the cancel. An ordinary price or size replacement that the exchange refuses restores the old values. A trading key changes only the orders it placed. Set changes.custody to \"venue\" or \"internal\" on the stop or conditional exit leg. Omit it to keep the current custody. The exchange must confirm its cancel before goodcryptoX takes over. A price through the level during the move fires the order once at market. Turning improveOnly off on a trailing stop the exchange holds, with no trail start, moves it to goodcryptoX too: it trails at once.",
         "parameters": [
           {
             "name": "id",
@@ -14685,7 +14687,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{accepted: true}`; 400 `sizeUnit` sent without `size`; 404 no such order; 422 a change the order cannot take now (its `rejected` names why: `not-changeable` for the caps table, `not-active` for a TP/SL whose order has not filled, `repair`, `triggering`, `external` for an order placed outside goodcryptoX that goodcryptoX can only cancel (a take-profit or position TP/SL placed on the exchange, a grouped leg, an order with a term goodcryptoX doesn't place, another copy's order), `unread` when the exchange's open orders could not be read for an order placed outside goodcryptoX, `gone` when they do not list it now, `bot-order`, a validation key such as `error.InvalidPrice`), a closed order, or one whose last send has no answer yet; to a trading key 422 `key.order` for an order it did not place, and its limits (the order the change produces judged as a place, its rise counted); 503 no price yet, or not while goodcryptoX starts or stops (one that adds risk, also while new orders wait). A futures exit leg with `custody: \"venue\"` and Reduce only off returns 422 `{\"rejected\": \"custody\", \"text\": \"A take profit or stop loss runs on the exchange only with Reduce only on\"}`. Moving a started trail to the exchange returns 422 `{\"rejected\": \"custody\", \"text\": \"A trailing stop cannot move to the exchange once it starts trailing\"}`. Turning on `postOnly` for a stop limit the exchange holds returns 422 `{\"rejected\": \"custody\"}` on an exchange that can’t keep one post-only (Hyperliquid, OKX, Kraken): send `custody: \"internal\"` in the same change and goodcryptoX holds the stop and places its limit post-only."
+            "description": "`{accepted: true}`, with `custody: \"internal\"` when the change took a trailing stop off the exchange by itself (one still waiting with no `trailStart` starts at once with `improveOnly` off, and one that has started and takes another size or distance keeps its best price: only goodcryptoX can do either); 400 `sizeUnit` sent without `size`; 404 no such order; 422 a change the order cannot take now (its `rejected` names why: `not-changeable` for the caps table, `not-active` for a TP/SL whose order has not filled, `repair`, `triggering`, `external` for an order placed outside goodcryptoX that goodcryptoX can only cancel (a take-profit or position TP/SL placed on the exchange, a grouped leg, an order with a term goodcryptoX doesn't place, another copy's order), `unread` when the exchange's open orders could not be read for an order placed outside goodcryptoX, `gone` when they do not list it now, `bot-order`, a validation key such as `error.InvalidPrice`), a closed order, or one whose last send has no answer yet; to a trading key 422 `key.order` for an order it did not place, and its limits (the order the change produces judged as a place, its rise counted); 503 no price yet, or not while goodcryptoX starts or stops (one that adds risk, also while new orders wait). A futures exit leg with `custody: \"venue\"` and Reduce only off returns 422 `{\"rejected\": \"custody\", \"text\": \"A take profit or stop loss runs on the exchange only with Reduce only on\"}`. Moving a started trail to the exchange returns 422 `{\"rejected\": \"custody\", \"text\": \"A trailing stop cannot move to the exchange once it starts trailing\"}`. Turning on `postOnly` for a stop limit the exchange holds returns 422 `{\"rejected\": \"custody\"}` on an exchange that can’t keep one post-only (Hyperliquid, OKX, Kraken): send `custody: \"internal\"` in the same change and goodcryptoX holds the stop and places its limit post-only."
           },
           "400": {
             "description": "The request does not match its schema.",
@@ -14780,7 +14782,7 @@
         "x-gcx-tool": {
           "name": "modify_order",
           "title": "Change an order",
-          "description": "Changes an order this key placed; use `edit_exits` for the position's TP/SL. `body` is `{requestId, changes}` with only the fields that change (`size`, `price`, `triggerPrice`, `triggerTimeout`, `distance`, `trailStart`, decimal strings; `postOnly`, `reduceOnly`, `improveOnly`, booleans; `sizeUnit`, `base`, `quote` or `coin`, sent with `size`: an order sized in a value keeps that value when its price changes, and `size` alone means coins; `caps` for a level set as a market cap, in US dollars as a decimal string, with `trigger`, `trailStart` or `trailDistance`; a trail set by market cap takes no `distance` amount or `trailStart` price, only a percent `distance`), or `{requestId, field, price}` to move its price or trigger. A refusal is an error with the reason; nothing changed. The changed order is judged by this key's limits as a new one would be, and counts against its 24 hours at its new value. For an unsent swap order you placed, use `changes.amm.set` to change settings. Use `changes.amm.unset` to follow the person's set for orders again, or, on a take-profit or stop-loss, the parent order's settings. `exits` sets the order's take-profit and stop-loss in the same change (`exits: {bracket}`; `bracket: null` turns both off); `attach_exits`, `edit_exits` and `cancel_exits` do it alone. `changes.note` changes the order's note (at most 500 characters). `changes.turned` changes a trigger or trailing start written the other way up, and `exits.turned` the take-profits and stop-loss. Set changes.custody to \"venue\" or \"internal\" on the stop or conditional exit leg. Omit it to keep the current custody. The exchange must confirm its cancel before goodcryptoX takes over. A price through the level during the move fires the order once at market. Moving a started trail to the exchange returns 422 `{\"rejected\": \"custody\", \"text\": \"A trailing stop cannot move to the exchange once it starts trailing\"}`.",
+          "description": "Changes an order this key placed; use `edit_exits` for the position's TP/SL. `body` is `{requestId, changes}` with only the fields that change (`size`, `price`, `triggerPrice`, `triggerTimeout`, `distance`, `trailStart`, decimal strings; `postOnly`, `reduceOnly`, `improveOnly`, booleans; `sizeUnit`, `base`, `quote` or `coin`, sent with `size`: an order sized in a value keeps that value when its price changes, and `size` alone means coins; `caps` for a level set as a market cap, in US dollars as a decimal string, with `trigger`, `trailStart` or `trailDistance`; a trail set by market cap takes no `distance` amount or `trailStart` price, only a percent `distance`), or `{requestId, field, price}` to move its price or trigger. A refusal is an error with the reason; nothing changed. The changed order is judged by this key's limits as a new one would be, and counts against its 24 hours at its new value. For an unsent swap order you placed, use `changes.amm.set` to change settings. Use `changes.amm.unset` to follow the person's set for orders again, or, on a take-profit or stop-loss, the parent order's settings. `exits` sets the order's take-profit and stop-loss in the same change (`exits: {bracket}`; `bracket: null` turns both off); `attach_exits`, `edit_exits` and `cancel_exits` do it alone. `changes.note` changes the order's note (at most 500 characters). `changes.turned` changes a trigger or trailing start written the other way up, and `exits.turned` the take-profits and stop-loss. Set changes.custody to \"venue\" or \"internal\" on the stop or conditional exit leg. Omit it to keep the current custody. The exchange must confirm its cancel before goodcryptoX takes over. A price through the level during the move fires the order once at market. Turning improveOnly off on a trailing stop the exchange holds, with no trail start, moves it to goodcryptoX too: it trails at once. Moving a started trail to the exchange returns 422 `{\"rejected\": \"custody\", \"text\": \"A trailing stop cannot move to the exchange once it starts trailing\"}`.",
           "annotations": {
             "title": "Change an order",
             "readOnlyHint": false,
@@ -46268,6 +46270,14 @@
                 ],
                 "description": "The shell's log at the next start (24 Dec, additive): none, there is none to read (a server, Docker); missing, its last 64 KiB do not hold the run's lines; held, they do; shell-restarted, they do and the tray or the menu bar app itself started again after them."
               },
+              "shellEnd": {
+                "enum": [
+                  "own-error",
+                  "windows-asked",
+                  "none-seen"
+                ],
+                "description": "How the Windows tray that held the run last ended itself, in its own three words (29 Dec, additive), when its log says it started again after the run: own-error, an error of its own; windows-asked, Windows asked it to close (a sign-out, a restart or a shutdown); none-seen, neither, so it was ended from outside. Absent on a Mac, on a server and under a tray that doesn't write how it ends."
+              },
               "beat": {
                 "$ref": "#/components/schemas/case.time",
                 "description": "The last recorded liveness beat, or the last log line's time when no beat is available."
@@ -47742,7 +47752,30 @@
                 },
                 "state": {
                   "type": "string",
-                  "maxLength": 40
+                  "maxLength": 40,
+                  "enum": [
+                    "planned",
+                    "sending",
+                    "open",
+                    "waiting",
+                    "cancel-unknown",
+                    "cancelled-by-you",
+                    "coins-short",
+                    "failed-to-trigger",
+                    "fills-missing",
+                    "modify-rejected",
+                    "native-missed",
+                    "never-placed",
+                    "proof-failed",
+                    "rejected",
+                    "resend-limit",
+                    "resize-rejected",
+                    "unclassified",
+                    "unknown",
+                    "upgrade-stop-breached",
+                    "venue-cancelled"
+                  ],
+                  "description": "Waiting means an unarmed take-profit or stop-loss still waiting for the entry fill. Older builds can report those exits as open or planned."
                 },
                 "size": {
                   "$ref": "#/components/schemas/case.decimal"
@@ -63069,6 +63102,19 @@
             "const": true,
             "description": "Added 2026-12-23: on `part=head` and on `coins` only. With `coins`, the rows are cut out of the exchange's whole list, so a coin without one has no market that prices it. The app has read this exchange's whole list since it started, and this is that list as held now: the read without `part` adds only what the exchange listed since. Absent: this may be a part of the list, so ask without `part` for all of it. Never on Solana."
           },
+          "locationRefused": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "spot",
+                "perp"
+              ]
+            },
+            "description": "Added 2026-12-29: the parts of this list the exchange refuses to serve in the country this installation connects from, so an absent market here is no answer that the exchange has none. A 404 from this route carries the same field when no list is held. Absent: none is refused."
+          },
           "contractsUnread": {
             "const": true,
             "description": "Added 2026-12-24: on an account whose own list says whether it has contracts (OKX US), that list has not answered yet, so the spot markets here are no answer that there are none; read the list again when account-state's catalogueRevision moves. Absent: the list is complete."
@@ -65724,7 +65770,7 @@
           },
           "exchangeReason": {
             "const": true,
-            "description": "The exchange gave its own reason for the cancel (funds): the sentence is the fact."
+            "description": "The exchange gave its own reason for the cancel (funds), or refused the order: the sentence is the fact."
           },
           "title": {
             "type": "string"
@@ -66123,10 +66169,14 @@
                 },
                 "instrumentId": {
                   "type": "string"
+                },
+                "list": {
+                  "type": "string",
+                  "minLength": 1
                 }
               }
             },
-            "description": "Optional, Positions only (added 2026-12-25): contracts whose position the exchange sent and it could not be read, so no row, or an older one, does not mean flat. `instrumentId` is the contract's own id, for every margin mode and side of it; an empty one is any contract of the account with no row here. The account's other positions stand. Absent when none and on older runtimes."
+            "description": "Optional, Positions only (added 2026-12-25): contracts whose position the exchange sent and it could not be read, so no row, or an older one, does not mean flat. `instrumentId` is the contract's own id, for every margin mode and side of it; an empty one is any contract of the account with no row here. With `list` beside it (added 2026-12-29) it is only that list's: positions never read since the start, the list given by how its contracts' ids begin or by the currency they settle in. The account's other positions stand. Absent when none and on older runtimes."
           },
           "waitingFor": {
             "type": "array",
@@ -66886,8 +66936,26 @@
                     "cancelled",
                     "rejected",
                     "expired",
-                    "quote"
+                    "quote",
+                    "exit-past-protection"
                   ]
+                },
+                "exitPastProtection": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "impact",
+                    "limit"
+                  ],
+                  "properties": {
+                    "impact": {
+                      "$ref": "#/components/schemas/order-row.decimal"
+                    },
+                    "limit": {
+                      "$ref": "#/components/schemas/order-row.decimal"
+                    }
+                  },
+                  "description": "One event per distinct signed send of an exempt Solana exit above enabled Price protection. Reposting the same signed transaction adds no event. Both figures are decimal percentages from that send's preparation."
                 },
                 "price": {
                   "$ref": "#/components/schemas/order-row.decimal"
@@ -66976,6 +67044,7 @@
                         "leverage",
                         "investment",
                         "level-filled",
+                        "part-filled",
                         "bot-changed",
                         "supply",
                         "split",
@@ -67044,7 +67113,7 @@
                       "type": "string"
                     }
                   },
-                  "description": "What goodcryptoX changed on the order by itself, on a modified fact or on a trailing limit’s trigger when it resized. `size` and `price` (the trigger's on a stop) are given only where they moved, from what to what; `why` is the cause: the position grew or got smaller, its average price moved, a take-profit filled, a bot's averaging order filled, the person changed the take-profit or stop-loss (`edited`), the exchange refused the person's change (`refused`), the change could not be placed (`not-placed`), or after either the order was placed again as it was (`restored`); these three have no figures; this order became its position's take-profit or stop-loss (`adopted`), or its own exits became the position's (`exits-adopted`): `exits` says which. `by` is the order whose fill or fee caused the resize, where one is known. Its later fills or consecutive revisions of the same fee reason update the same fact. Also: what a bot changed on its own order (`leverage`, `investment`, `level-filled`, `bot-changed`), a coin's supply that moved a level set by market cap (`supply`), a stock split (`split`, `value` its ratio, `2:1` for two new shares for one old), and a change with no known cause (`moved`); `trail` says that `price` is where a trailing order starts. `rest-sent` carries the size sent in `value`; when a position read restored the total based on what was left to close, `size` gives the total before and after the read. With `value` alone: `trail-started` (the price that started it), `both-stops` (both stop-losses filled: the extra size closed again), `held` (goodcryptoX holds the order for now: why, in English), `route-fee` (added 2026-12-26: the fee the swap's route took for itself, a percent). With neither: `released` (no longer held), `post-only-on`, `post-only-off`, `not-taken` (the exchange refused to hold the stop, so goodcryptoX watches its price), `taken-over` (goodcryptoX watches it instead of the exchange), `to-exchange` (the exchange holds it again), `sent-again` (it was never placed), `sent-again-refused`, `found` (on the exchange, after it was taken as not placed). `bot-holds-rest` (added 2026-12-26, with `size`): a take-profit or stop-loss that triggered beside a bot is sent for your own part of the position, the bot holds the rest. A resized exit can also say “the fee was paid in the coin this exit trades” (`fee-in-coin`), “the fee for the earlier trade was updated” (`fee-updated`), the available amount to close set the size (`available-to-close`), the exit was sized at its price when it triggered (`trigger-price`), a fired trail was sized at its limit (`limit-price`, with that price in `value`), or “the amount filled on an earlier order was corrected” (`fill-size-corrected`). Absent: a Modify of this order."
+                  "description": "What goodcryptoX changed on the order by itself, on a modified fact or on a trailing limit’s trigger when it resized. `size` and `price` (the trigger's on a stop) are given only where they moved, from what to what; `why` is the cause: the position grew or got smaller, its average price moved, a take-profit filled, a bot's averaging order filled, the person changed the take-profit or stop-loss (`edited`), the exchange refused the person's change (`refused`), the change could not be placed (`not-placed`), or after either the order was placed again as it was (`restored`); these three have no figures; this order became its position's take-profit or stop-loss (`adopted`), or its own exits became the position's (`exits-adopted`): `exits` says which. `by` is the order whose fill or fee caused the resize, where one is known. Its later fills or consecutive revisions of the same fee reason update the same fact. Also: what a bot changed on its own order (`leverage`, `investment`, `level-filled`, `part-filled` for a Grid's start order placed again at what is left, `bot-changed`), a coin's supply that moved a level set by market cap (`supply`), a stock split (`split`, `value` its ratio, `2:1` for two new shares for one old), and a change with no known cause (`moved`); `trail` says that `price` is where a trailing order starts. `rest-sent` carries the size sent in `value`; when a position read restored the total based on what was left to close, `size` gives the total before and after the read. With `value` alone: `trail-started` (the price that started it), `both-stops` (both stop-losses filled: the extra size closed again), `held` (goodcryptoX holds the order for now: why, in English), `route-fee` (added 2026-12-26: the fee the swap's route took for itself, a percent). With neither: `released` (no longer held), `post-only-on`, `post-only-off`, `not-taken` (the exchange refused to hold the stop, so goodcryptoX watches its price), `taken-over` (goodcryptoX watches it instead of the exchange), `to-exchange` (the exchange holds it again), `sent-again` (it was never placed), `sent-again-refused`, `found` (on the exchange, after it was taken as not placed). `bot-holds-rest` (added 2026-12-26, with `size`): a take-profit or stop-loss that triggered beside a bot is sent for your own part of the position, the bot holds the rest. A resized exit can also say “the fee was paid in the coin this exit trades” (`fee-in-coin`), “the fee for the earlier trade was updated” (`fee-updated`), the available amount to close set the size (`available-to-close`), the exit was sized at its price when it triggered (`trigger-price`), a fired trail was sized at its limit (`limit-price`, with that price in `value`), or “the amount filled on an earlier order was corrected” (`fill-size-corrected`). Absent: a Modify of this order."
                 },
                 "cause": {
                   "enum": [
@@ -67794,8 +67863,10 @@
           },
           "type": {
             "enum": [
-              "dca"
-            ]
+              "dca",
+              "grid"
+            ],
+            "description": "The bot's kind, as the list's DCA | Grid choice. Absent: both."
           },
           "status": {
             "enum": [
@@ -70993,7 +71064,7 @@
           },
           "errorType": {
             "type": "string",
-            "description": "The exchange refusal's type, read from reason: post-only, funds, funds-margin, below-minimum, size-too-small, size-too-large, size-step, price-step, price-range, trigger-passed, reduce-only, no-liquidity, market-closed, order-type, open-orders, position-limit, oi-cap, key-permission, key-address, location, api-wallet, account-restricted, account-type, settings, unknown. A reader shows what it knows; values may be added. Absent where the order has no refusal from an exchange, including goodcryptoX's own refusals, unfilled and never-placed orders, and on older runtimes."
+            "description": "The exchange refusal's type, read from reason: post-only, funds, funds-margin, below-minimum, size-too-small, size-too-large, size-step, price-step, price-range, trigger-passed, reduce-only, no-liquidity, market-closed, order-type, open-orders, position-limit, oi-cap, key-permission, key-address, location, api-wallet, account-restricted, account-type, agreement, settings, unknown. A reader shows what it knows; values may be added. Absent where the order has no refusal from an exchange, including goodcryptoX's own refusals, unfilled and never-placed orders, and on older runtimes."
           },
           "exchangeWords": {
             "type": "object",
@@ -73811,6 +73882,23 @@
                 "maximum": 1000000000,
                 "description": "How long its last start took until every connected account was ready to trade, in whole seconds from the start's beginning, as app.startSeconds. Absent when that was not measured."
               },
+              "refusedLists": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 256,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]{1,32}/(market|stock|coin|price)$"
+                },
+                "description": "The lists an exchange refused that day for the installation's country, each once: one of goodcryptoX's exchanges and the kind of its list (its markets, its stock tokens, its coins' names, its prices), as binance/market. It names no country. Absent when none was refused."
+              },
+              "lateUpdates": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 144,
+                "description": "How many times that day the app started over ten minutes after an update had stopped it. Absent on a day with none."
+              },
               "reports": {
                 "type": "object",
                 "additionalProperties": false,
@@ -73872,7 +73960,7 @@
                     "volume": {
                       "type": "array",
                       "maxItems": 64,
-                      "description": "Per quote currency: the sum of price x size of the day's fills of orders gcx placed on this venue, summed with Dec, exact, fees excluded.",
+                      "description": "Per quote currency: the value (price x size x the contract's size; a coin-margined contract's own dollars, no price) of the day's fills of orders gcx placed on this venue, summed with Dec, exact, fees excluded.",
                       "items": {
                         "type": "object",
                         "additionalProperties": false,

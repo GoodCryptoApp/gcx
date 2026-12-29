@@ -48,7 +48,7 @@ For a Priority swap that Solana can prove did not land, goodcryptoX tries the di
 
 If the result of a signed swap is uncertain, check its order card. **Checking with Solana** means goodcryptoX is still verifying the attempt. **Never placed** describes an attempt that did not land or stopped before sending.
 
-Since MH’s 2 Dec 2026 ruling, a swap that hits an unexplained failure inside an AMM on its route immediately rebuilds with that AMM left out. A sent swap can do this on its next attempt after the failure is final. Known reasons, such as slippage or insufficient funds, and unexplained failures outside a route AMM follow their usual handling. The exclusion applies only to that swap and replaces ruling 104’s one-hour cooldown. Historical `solana-exclusion:*` rows remain on disk for compatibility and the Solana port leaves them unread.
+When a swap fails inside one of the AMMs on its route and Solana gives no reason goodcryptoX knows, goodcryptoX builds the swap again at once without that AMM. A swap already sent does this on its next attempt, once the failure is final. A known reason, such as slippage or not enough funds, is handled as usual, and so is a failure anywhere else on the route. The AMM is left out of that one swap only.
 
 | Order or bot | Starts from | May change in its own Settings fold |
 |---|---|---|

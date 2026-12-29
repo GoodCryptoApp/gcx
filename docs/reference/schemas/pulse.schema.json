@@ -104,6 +104,15 @@
           }
         },
         "armedSeconds": { "type": "integer", "minimum": 0, "maximum": 1000000000, "description": "How long its last start took until every connected account was ready to trade, in whole seconds from the start's beginning, as app.startSeconds. Absent when that was not measured." },
+        "refusedLists": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z0-9-]{1,32}/(market|stock|coin|price)$" },
+          "description": "The lists an exchange refused that day for the installation's country, each once: one of goodcryptoX's exchanges and the kind of its list (its markets, its stock tokens, its coins' names, its prices), as binance/market. It names no country. Absent when none was refused."
+        },
+        "lateUpdates": { "type": "integer", "minimum": 1, "maximum": 144, "description": "How many times that day the app started over ten minutes after an update had stopped it. Absent on a day with none." },
         "reports": {
           "type": "object",
           "additionalProperties": false,
@@ -131,7 +140,7 @@
               "volume": {
                 "type": "array",
                 "maxItems": 64,
-                "description": "Per quote currency: the sum of price x size of the day's fills of orders gcx placed on this venue, summed with Dec, exact, fees excluded.",
+                "description": "Per quote currency: the value (price x size x the contract's size; a coin-margined contract's own dollars, no price) of the day's fills of orders gcx placed on this venue, summed with Dec, exact, fees excluded.",
                 "items": {
                   "type": "object",
                   "additionalProperties": false,

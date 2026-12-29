@@ -61,7 +61,7 @@ All three OKX registrations support spot and the perpetuals and dated futures yo
 
 ## Solana
 
-On Solana, connect your own [trading wallet](panel/solana-wallets.md) to swap tokens by hand or with DCA and Grid bots. The wallet pays the network fee in SOL. The goodcryptoX swap fee comes from the trade. See [Connect Solana](venues/solana.md#our-fee) for the fee and [Trading credits](credits.md) for trading on Binance, Binance.US, Bybit and Coinbase.
+On Solana, connect your own [trading wallet](panel/solana-wallets.md) to swap tokens by hand or with DCA and Grid bots. The wallet pays the network fee in SOL. The goodcryptoX swap fee comes from the trade. See [Connect Solana](venues/solana.md#our-fee) for the fee and [Trading credits](credits.md) for trading on centralized exchanges.
 
 ## Is my IP address fixed?
 

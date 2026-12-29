@@ -6,7 +6,7 @@
 
 A failed order does not stop its bot. On a bot's failed order, **Retry** sends that order again. **Fix failed** on the bot's card tries its failed orders again. For a manual order the exchange never placed, choose **Place again** to send it again or **Cancel order** to end it and move it to History. When a closed manual order only offers **Copy**, correct the problem below before sending the copy.
 
-**Retry** and **Fix failed** send the same order again. Changes to DCA settings usually apply from the next cycle, so a failed order can still be refused this cycle. If a DCA entry is below the exchange minimum, choose **Edit size**, update **Entry size** or **Investment**, then press **Retry** on the failed entry. A change to **Avg orders post only** applies from the next order the bot sends. If you switched between One-way mode and Hedge mode on the exchange after the order was made, an order that opens a position goes out in the mode your account is in now. An order that closes your position, or a DCA bot's, is sent again on its own, so you don't have to press anything. On a Grid bot, saving new settings or adding or removing a level clears its failed orders and lays the grid out again.
+**Retry** and **Fix failed** send the same order again. Changes to DCA settings usually apply from the next cycle, so a failed order can still be refused this cycle. If a DCA entry is below the exchange minimum, choose **Edit**, update **Entry size** or **Investment**, then press **Retry** on the failed entry. A change to **Avg orders post only** applies from the next order the bot sends. If you switched between One-way mode and Hedge mode on the exchange after the order was made, an order that opens a position goes out in the mode your account is in now. An order that closes your position, or a DCA bot's, is sent again on its own, so you don't have to press anything. On a Grid bot, saving new settings or adding or removing a level clears its failed orders and lays the grid out again.
 
 ## Post only, but it would have filled at once <a href="#post-only" id="post-only"></a>
 
@@ -72,7 +72,7 @@ The account has reached the exchange's open-order limit. Cancel orders you no lo
 
 ## Over the exchange's position limit for this pair <a href="#position-limit" id="position-limit"></a>
 
-This order would take the position past the exchange's limit. Reduce the order or the position, then send it again.
+This order would take the position past the exchange's limit. Reduce the order or the position, then send it again. On perpetuals the limit often depends on the leverage: a lower leverage can raise it.
 
 ## The exchange isn't taking new positions on this pair now <a href="#oi-cap" id="oi-cap"></a>
 
@@ -101,6 +101,12 @@ The exchange has restricted this account's trading on this pair. Check the accou
 ## Your exchange account isn't set up for this market <a href="#account-type" id="account-type"></a>
 
 The exchange refused the order because the account lacks the kind of account the market needs: futures not opened or not active, or a unified account the exchange asks for. Set it up on the exchange, then send the order again.
+
+## The exchange needs you to accept its agreement first <a href="#agreement" id="agreement"></a>
+
+Some exchanges ask you to accept an agreement before you trade certain markets. Accept it on the exchange, then send the order again. A bot whose entry was refused waits: press **Retry** once you have accepted it.
+
+A stop loss, a take profit or a close that already triggered is sent again by itself, at most three times. If the exchange still refuses it, it waits for you.
 
 ## It would have traded with your own order <a href="#self-trade" id="self-trade"></a>
 
