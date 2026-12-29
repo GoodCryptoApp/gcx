@@ -2,16 +2,17 @@
  * Where the unlock secret comes from (0008 §7.2). One small interface: `read()` gives the secret or refuses with the
  * reason; sources the runtime writes to also `store()` it, and `provision` proves a store by reading it back through a
  * fresh child process. Every OS tool runs with a 5 s timeout (a background retry passes a longer one, cli/keys.ts), and a timeout is "locked", a handled state. A secret is
- * a Buffer, never on argv, never in an error: errors carry the tool, the exit code or "timed out", not its output.
+ * a Buffer, never on argv, never in an error: errors carry the tool and its status, not its output.
  *
  * What runs on which system, and what was tested where, is in docs/reference/runtime/keystore.md.
  */
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcessByStdio } from "node:child_process";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { open, readFile, rm } from "node:fs/promises";
 import { hostname, userInfo } from "node:os";
 import { dirname, join, win32 } from "node:path";
+import type { Readable, Writable } from "node:stream";
 import { keepOld, writeAtomic } from "../fs/atomic.js";
 import { KeystoreError, type KeystoreFault } from "./format.js";
 
@@ -36,11 +37,26 @@ export interface StoringSource extends UnlockSource {
   proves?: true;
 }
 
+/** Keep only the error identifiers Node gives us, since its spawn error can also hold the full path and arguments. */
+function startFailure(kind: string, error: unknown): string {
+  const reason = "could not be started";
+  if (kind !== "dpapi" || !(error instanceof Error)) return reason;
+  const { code, errno } = error as NodeJS.ErrnoException;
+  if (typeof code !== "string" || !/^[A-Z][A-Z0-9_]{0,31}$/.test(code)) return reason;
+  return `${reason} (spawn ${code}${Number.isSafeInteger(errno) ? `, errno ${String(errno)}` : ""})`;
+}
+
 /** Run an OS tool: secret input on stdin, secret output on stdout, killed at `limitMs` (5 s by default). stderr is not read, so never repeated. */
 export function runTool(kind: string, file: string, args: readonly string[], input?: Buffer, limitMs = TOOL_TIMEOUT_MS): Promise<Buffer> {
+  const unavailable = (why: string, fault: KeystoreFault) => new KeystoreError("unavailable", `${kind}: ${win32.basename(file)} ${why}`, fault);
   return new Promise((resolve, reject) => {
     // windowsHide: no console window on Windows (0008 amendment 1 d2.2), where the runtime itself runs with none.
-    const child = spawn(file, args, { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+    let child: ChildProcessByStdio<Writable, Readable, null>;
+    try { child = spawn(file, args, { stdio: ["pipe", "pipe", "ignore"], windowsHide: true }); } catch (e) {
+      if (kind !== "dpapi") throw e;
+      reject(unavailable(startFailure(kind, e), "blocked"));
+      return;
+    }
     const out: Buffer[] = [];
     const wipe = () => { for (const b of out) b.fill(0); };
     let settled = false;
@@ -49,13 +65,13 @@ export function runTool(kind: string, file: string, args: readonly string[], inp
       settled = true;
       clearTimeout(timer);
       wipe();
-      reject(new KeystoreError("unavailable", `${kind}: ${win32.basename(file)} ${why}`, fault)); // the tool's name, never its path
+      reject(unavailable(why, fault));
     };
     // Settles at the limit even if a grandchild keeps the pipe open; the tool is killed.
-    const timer = setTimeout(() => { child.kill("SIGKILL"); fail(`timed out after ${String(limitMs / 1000)} s`, "timeout"); }, limitMs);
+    const timer = setTimeout(() => { fail(`timed out after ${String(limitMs / 1000)} s`, "timeout"); child.kill("SIGKILL"); }, limitMs);
     child.stdout.on("data", (b: Buffer) => out.push(b));
     child.stdin.on("error", () => undefined); // a tool that exits without reading its input
-    child.on("error", () => { fail("could not be started", "blocked"); });
+    child.on("error", (e) => { fail(startFailure(kind, e), kind === "dpapi" && child.pid !== undefined ? "refused" : "blocked"); });
     child.on("close", (code) => {
       if (code !== 0) { fail(`exited with code ${String(code)}`, kind === "dpapi" && code === 3 ? "profile" : "refused"); return; }
       if (settled) return;
@@ -203,9 +219,17 @@ export function dpapi(dataDir: string): StoringSource {
   const blobPath = join(dataDir, "unlock.dpapi"), ownerPath = join(dataDir, DPAPI_OWNER);
   const note = (): string | null => { try { return readFileSync(ownerPath, "utf8"); } catch { return null; } };
   const tool = join(dirname(process.execPath), "gcx-dpapi.exe");
-  const transform = (op: "Protect" | "Unprotect", input: Buffer, limitMs?: number) => existsSync(tool)
-    ? runTool(kind, tool, [op.toLowerCase()], input, limitMs)
-    : runTool(kind, powershell(), ["-NoProfile", "-NonInteractive", "-Command", DPAPI(op)], input, limitMs);
+  const transform = async (op: "Protect" | "Unprotect", input: Buffer, limitMs = TOOL_TIMEOUT_MS) => {
+    const bundled = existsSync(tool), file = bundled ? tool : powershell();
+    const args = bundled ? [op.toLowerCase()] : ["-NoProfile", "-NonInteractive", "-Command", DPAPI(op)];
+    const end = performance.now() + limitMs;
+    try { return await runTool(kind, file, args, input, limitMs); } catch (e) {
+      // Only a tool that never started may be launched again, within the original time.
+      const left = Math.ceil(end - performance.now());
+      if (!(e instanceof KeystoreError) || e.fault !== "blocked" || left <= 0) throw e;
+      return runTool(kind, file, args, input, left);
+    }
+  };
   return {
     kind, proves: true,
     async store(secret, limitMs) {

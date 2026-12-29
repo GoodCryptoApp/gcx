@@ -34,8 +34,10 @@ import { AsterNonces, signAgent } from "../../venues/asterdex/signing.js";
 import { signAction } from "../../venues/hyperliquid/actions.js";
 import { keyEntityOf } from "../../shared/binance-entity.js";
 import { ed25519Der } from "../../shared/ed25519.js";
+import { nodeAddress } from "../../shared/node-address.js";
+import { heliusEndpointKey } from "../helius-credential.js";
 import { keepOld, writeAtomic, writeDeciding } from "../fs/atomic.js";
-import { ACCESS_BYTES, ADDRESSES_FILE, COINBASE_FILE, CEX_FILE, CEX_KEYS_FILE, KEYSTORE_FILE, KeystoreError, MOVED_FILE, OLD_MOVED_FILE, decodeCex, decodeEntries, encodeCex, removeKeyFiles, setAsideKeys, encodeEntries, newSealer, reopen, seal, unseal, type CexEntry, type Entry, type Sealer } from "./format.js";
+import { ACCESS_BYTES, ADDRESSES_FILE, COINBASE_FILE, CEX_FILE, CEX_KEYS_FILE, KEYSTORE_FILE, KeystoreError, MOVED_FILE, OLD_MOVED_FILE, decodeCex, decodeEntries, encodeCex, keyFilesIn, removeKeyFiles, setAsideKeys, encodeEntries, newSealer, reopen, seal, unseal, type CexEntry, type Entry, type Sealer } from "./format.js";
 import { SignerRefused, type CoinbaseGatewayAuthority, type CoinbaseCredential, type CoinbaseSignIntent, type Address, type CexSignIntent, type SolanaSignIntent, type SignIntent, type Signer } from "./signer.js";
 import { PATIENT_TOOL_MS, type UnlockSource } from "./sources.js";
 import { agentAddress, localWallet, newAgentKey } from "./wallet.js";
@@ -239,7 +241,7 @@ export class KeyStore {
     const secret = await readSecret(source);
     try {
       const opened = await unseal(file, secret);
-      try { ({ entries: this.#entries, access: this.#access } = decodeEntries(opened.plaintext)); } finally { opened.plaintext.fill(0); }
+      try { ({ entries: this.#entries, access: this.#access } = decodeEntries(opened.plaintext)); this.#diagnosticValues = undefined; } finally { opened.plaintext.fill(0); }
       this.#sealer = opened.sealer;
       await this.#readCex(secret);
       await this.#readCoinbase(secret);
@@ -252,6 +254,7 @@ export class KeyStore {
 
   /** Read independently at unlock and first-file creation: an unreadable second file never blocks the first or permits an overwrite. */
   async #readCex(secret: Buffer): Promise<void> {
+    this.#diagnosticValues = undefined;
     this.#cex = new Map();
     this.#cexUnreadable = null;
     this.#cexSealer = this.#sealer;
@@ -264,7 +267,7 @@ export class KeyStore {
       }
       const opened = await unseal(second, secret, this.#sealer);
       plaintext = opened.plaintext;
-      try { this.#cex = decodeCex(plaintext); } finally { opened.sealer.key.fill(0); }
+      try { this.#cex = decodeCex(plaintext); this.#diagnosticValues = undefined; } finally { opened.sealer.key.fill(0); }
     } catch (e) {
       this.#cexSealer = null;
       this.#cexUnreadable = `The second key file (${CEX_FILE}) could not be read (${e instanceof Error ? e.message : String(e)}); the exchange keys in it are not available`;
@@ -274,6 +277,7 @@ export class KeyStore {
   /** Independent of both older files. ENOENT alone means empty; opaque newer records remain carry-only. */
   async #readCoinbase(secret: Buffer): Promise<void> {
     this.#invalidateGateway();
+    this.#diagnosticValues = undefined;
     this.#coinbasePlain?.fill(0); this.#coinbasePlain = null; this.#coinbaseDisk = null; this.#coinbaseRecordsKept = null; this.#coinbaseUnreadable = null;
     try {
       let file: Buffer;
@@ -284,6 +288,7 @@ export class KeyStore {
       try {
         const records = readRecords(opened.plaintext);
         this.#coinbasePlain = opened.plaintext; this.#coinbaseRecordsKept = records;
+        this.#diagnosticValues = undefined;
         if (records === null) this.#coinbaseUnreadable = "The Coinbase key file needs a newer goodcryptoX. Update before changing its keys";
       } catch (e) { opened.plaintext.fill(0); throw e; }
       finally { opened.sealer.key.fill(0); }
@@ -333,6 +338,7 @@ export class KeyStore {
           this.#generation.coinbase++;
           this.#invalidateGateway(keyId);
           this.#coinbasePlain?.fill(0); this.#coinbasePlain = plain; this.#coinbaseRecordsKept = records;
+          this.#diagnosticValues = undefined;
           this.#coinbaseDisk = file;
         });
       } catch (e) { if (this.#coinbasePlain !== plain) plain.fill(0); throw e; }
@@ -634,6 +640,123 @@ export class KeyStore {
     return [...this.#cex].map(([id, e]) => ({ id, kind: e.kind }));
   }
 
+  #diagnosticValues: { values: ReadonlySet<string>; endpoints: ReadonlyMap<string, number> } | undefined;
+
+  #heldDiagnostics() {
+    const values = new Set<string>();
+    const endpoints = new Map<string, number>();
+    const add = (value: string): void => {
+      if (value === "") return;
+      values.add(value);
+      values.add(JSON.stringify(value).slice(1, -1));
+      values.add(value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"));
+      try { values.add(encodeURIComponent(value)); } catch { /* A lone surrogate has no URL encoding. */ }
+    };
+    for (const [id, value] of Object.entries(this.#apiKeys ?? {})) {
+      if (this.#cex.has(id) || /^(?:(?:binance|bybit|okx)(?:-us|-eu)?|kraken|coinbase):|^provider:(?:solana|stocks):[^:]+$/.test(id)) add(value);
+    }
+    const nodes = this.#apiKeys?.["nodes:solana"];
+    if (nodes) try {
+      const kept = JSON.parse(nodes) as { own?: { url: string }[] };
+      for (const node of kept.own ?? []) {
+        try {
+          const parsed = nodeAddress(node.url);
+          const url = "url" in parsed ? parsed.url : new URL(node.url);
+          add(decodeURIComponent(url.username));
+          add(decodeURIComponent(url.password));
+          for (const [name, value] of url.searchParams) if (/^(?:api[-_]?key|key|token|auth)$/i.test(name)) add(value);
+          add(heliusEndpointKey(node.url) ?? "");
+          if (url.hostname.endsWith(".alchemy.com")) add(url.pathname.match(/^\/v2\/([^/]+)/)?.[1] ?? "");
+          if ("url" in parsed) {
+            const path = url.pathname.split("/").filter(Boolean);
+            let hasNamedCredential = false;
+            for (const [i, encoded] of path.entries()) {
+              const named = /^(?:api[-_]?key|key|token|auth)$/i.test(path[i - 1] ?? "");
+              if (!named && i !== path.length - 1) continue;
+              let token: string;
+              try { token = decodeURIComponent(encoded); } catch { continue; }
+              // Only opaque final components are matched outside their configured endpoint.
+              const candidate = /^[A-Za-z0-9._~+=-]+$/.test(token) && !/^v\d+$/i.test(token);
+              const opaque = candidate && token.length >= 6 &&
+                (/[A-Za-z]/.test(token) && /\d/.test(token) || token.length >= 16 && /[A-Z]/.test(token) && /[a-z]/.test(token));
+              if (named || opaque) {
+                add(token);
+                add(encoded);
+                hasNamedCredential ||= named;
+              } else if (candidate && token.length < 6 && !(hasNamedCredential && token === "rpc")) {
+                // A short final component is private in this endpoint, and can be ordinary text elsewhere.
+                const endpoint = url.origin + url.pathname.replace(/\/+$/, "");
+                endpoints.set(endpoint, endpoint.length - encoded.length);
+              }
+            }
+          }
+        } catch { /* An unreadable endpoint has no parsed credentials. */ }
+      }
+    } catch { /* The nodes setting has no readable endpoints. */ }
+    for (const [id, entry] of this.#cex) {
+      const venue = keyEntityOf(id);
+      const okx = entry.kind === "hmac" && venue.startsWith("okx") ? okxParts(entry.key) : undefined;
+      if (okx) { add(okx.secret.toString("utf8")); add(okx.passphrase.toString("utf8")); }
+      else if (entry.kind === "hmac") add(entry.key.toString(venue === "kraken" ? "base64" : "utf8"));
+      else {
+        add(entry.key.toString("base64"));
+        if (entry.kind === "ed25519") {
+          const key = entry.key.subarray(-32);
+          add(key.toString("hex"));
+          add(base58.encode(key));
+          // Solana key imports can spell out both halves of the pair.
+          try {
+            const pub = createPublicKey(createPrivateKey({ key: entry.key, format: "der", type: "pkcs8" })).export({ format: "der", type: "spki" }).subarray(-32);
+            const raw = Buffer.concat([key, pub]);
+            try { add(base58.encode(raw)); } finally { raw.fill(0); }
+          } catch { /* A damaged entry has no readable public half. */ }
+        }
+      }
+    }
+    for (const entry of this.#entries.values()) {
+      add(`0x${entry.key.toString("hex")}`);
+      if (entry.pending !== null) add(`0x${entry.pending.toString("hex")}`);
+    }
+    for (const key of this.#unsigned.values()) add(`0x${key.toString("hex")}`);
+    for (const entry of this.#coinbaseRecordsKept?.values() ?? []) { add(entry.keyName); add(entry.pem.replace(/-----[^-]+-----/g, "").trim()); }
+    for (const value of this.#access.values()) { add(value.toString("base64url")); add(value.toString("base64")); add(value.toString("hex")); }
+    return { values, endpoints };
+  }
+
+  /** Match complete spellings on every call. Only cued outside text is compared with pieces. */
+  readonly maskDiagnostics = (text: string, refusal = false): string => {
+    if (text === "") return text;
+    if (refusal && (this.locked && keyFilesIn(this.#dir).length > 0 || !this.apiKeysReadable || this.#cexUnreadable !== null || this.#coinbaseUnreadable !== null)) return "";
+    const { values, endpoints } = this.#diagnosticValues ??= this.#heldDiagnostics();
+    const word = /[\p{L}\p{M}\p{N}_]/u;
+    return text.split(/(<(?:key|ip|path|email|long|hex64|stripped|provider-key|account|id|url|query|text|n|secret)>)/g).map((chunk, index) => {
+      if (index % 2 !== 0) return chunk;
+      let covered: Uint8Array | undefined;
+      const mark = (value: string, bounded: boolean, offset = 0): void => {
+        for (let at = chunk.indexOf(value); at >= 0; at = chunk.indexOf(value, at + 1)) {
+          const end = at + value.length;
+          if (bounded && (word.test(chunk[at - 1] ?? "") || word.test(chunk[end] ?? ""))) continue;
+          (covered ??= new Uint8Array(chunk.length)).fill(1, at + offset, end);
+        }
+      };
+      for (const value of values) {
+        mark(value, value.length < 6);
+        if (!refusal || value.length <= 6) continue;
+        for (let i = 0; i + 6 <= value.length; i++) mark(value.slice(i, i + 6), false);
+      }
+      for (const [endpoint, offset] of endpoints) mark(endpoint, true, offset);
+      if (covered === undefined) return chunk;
+      let out = "", start = 0;
+      for (let i = 0; i < covered.length; i++) {
+        if (covered[i] === 0) continue;
+        out += chunk.slice(start, i) + "<key>";
+        while (covered[i + 1] === 1) i++;
+        start = i + 1;
+      }
+      return out + chunk.slice(start);
+    }).join("");
+  };
+
   /** The API key kept for `keyId`; a locked store answers it (0037 §3 d3: the futures streams open with it alone). */
   apiKey(keyId: string): string | undefined { return this.#apiKeys !== null && Object.hasOwn(this.#apiKeys, keyId) ? this.#apiKeys[keyId] : undefined; }
   /** Distinguish an unreadable service-key file from a successfully read empty one. */
@@ -700,7 +823,10 @@ export class KeyStore {
   /** The address a wallet is asked to approve: the pending key's, else one in memory only, the same until `keepUnsigned`. Refuses while locked. */
   unsigned(sourceId: string): Address {
     const key = this.#unlocked().get(sourceId)?.pending ?? this.#unsigned.get(sourceId) ?? newAgentKey();
-    if (this.#entries.get(sourceId)?.pending !== key) this.#unsigned.set(sourceId, key);
+    if (this.#entries.get(sourceId)?.pending !== key && !this.#unsigned.has(sourceId)) {
+      this.#unsigned.set(sourceId, key);
+      this.#diagnosticValues = undefined;
+    }
     return agentAddress(key);
   }
   /** Its wallet signed: the key, durable before this resolves: the source's first one, or the pending one beside the key that signs. */
@@ -715,7 +841,10 @@ export class KeyStore {
       if (kept?.key === key || kept?.pending === key) this.#unsigned.delete(sourceId);
     }
   }
-  dropUnsigned(sourceId: string): void { this.#unsigned.get(sourceId)?.fill(0); this.#unsigned.delete(sourceId); }
+  dropUnsigned(sourceId: string): void {
+    this.#unsigned.get(sourceId)?.fill(0);
+    if (this.#unsigned.delete(sourceId)) this.#diagnosticValues = undefined;
+  }
 
   /** ORDER 120: a pending key no exchange approved, zeroed and gone, durable before this resolves; the current key signs on. */
   async dropPending(sourceId: string): Promise<void> {
@@ -848,7 +977,7 @@ export class KeyStore {
    * unmarked on disk with its keys: the runtime exits, and its next start runs as before. From the marker on the move has
    * happened, whatever fails: the answer is what is left for the next start (`resumeMoved`), null when nothing is.
    */
-  markMoved(note: string, name: () => void | Promise<void> = () => undefined): Promise<string | null> {
+  markMoved(note: string, name: () => void | Promise<void> = () => undefined, stop?: AbortSignal): Promise<string | null> {
     this.#marking = true;
     this.#invalidateGateway();
     return this.#chain(async () => {
@@ -858,7 +987,7 @@ export class KeyStore {
       // Compare each captured part, never a checkpoint advanced by a later part or credential write.
       if ((Object.keys(this.#exportedGeneration) as Array<keyof Generations>).some(part => this.#generation[part] !== this.#exportedGeneration[part])) throw new KeystoreError("damaged", "The keys changed during export; export this folder again");
       this.#moved = true;
-      await writeDeciding(join(this.#dir, MOVED_FILE), Buffer.from(note, "utf8"));
+      await writeDeciding(join(this.#dir, MOVED_FILE), Buffer.from(note, "utf8"), stop);
       let left: string | null = null;
       // The marker and deletion share the write chain; no key write can land between them. The keys go only once the file has its name.
       try { await name(); removeKeyFiles(this.#dir); } catch (e) { left = e instanceof Error ? e.message : String(e); }
@@ -877,6 +1006,7 @@ export class KeyStore {
     this.#access = new Map();
     this.#cex = new Map();
     this.#apiKeys = {};
+    this.#diagnosticValues = undefined;
   }
 
   /** Every key in an export's sealed parts. Each is opened before any is answered; one that does not open wipes those before it. */
@@ -1001,6 +1131,7 @@ export class KeyStore {
       await writeSealed(join(this.#dir, CEX_FILE), sealer, encodeCex(next), () => {
         this.#generation.cex++;
         this.#cex = next;
+        this.#diagnosticValues = undefined;
       });
     });
   }
@@ -1019,6 +1150,7 @@ export class KeyStore {
     await writeAtomic(join(this.#dir, CEX_KEYS_FILE), Buffer.from(`${JSON.stringify(next, null, 2)}\n`, "utf8"), undefined, () => {
       this.#generation.apiKeys++;
       this.#apiKeys = next;
+      this.#diagnosticValues = undefined;
     });
   }
 
@@ -1051,6 +1183,7 @@ export class KeyStore {
         this.#generation.agents++;
         this.#entries = entries;
         this.#access = access;
+        this.#diagnosticValues = undefined;
       });
     } finally {
       plaintext.fill(0);

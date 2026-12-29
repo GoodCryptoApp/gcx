@@ -16,7 +16,7 @@ export type KeyStoreAdmin = Pick<
   "gatewayAuthority" | "coinbaseStatus" | "coinbaseUnreadable" | "coinbaseKeys" | "putCoinbase" | "removeCoinbase" | "signCoinbase" | "exportCoinbase" | "locked" | "moved" | "addressesStale" | "cexUnreadable" | "unlock" | "asterListingSigner" | "signer" | "addAgent" | "waiting" | "approved" | "rotate" | "unsigned" | "keepUnsigned" | "dropUnsigned" | "dropPending" | "pending" | "confirmRotation" | "removeAgent" | "exportSealed" | "exportCex" | "exportApiKeys" | "markMoved"
   | "solanaCandidates" | "solanaAddress" | "walletAddress" | "putSolanaWallet" | "exportSolanaWallet"
   | "signSolana" | "keepAccess" | "access" | "hasAccess" | "dropAccess"
-  | "signKey" | "newRsaKey" | "putHmacKey" | "putOkxKey" | "putRsaKey" | "putWalletKey" | "publicKey" | "cexKeys" | "apiKey" | "apiKeysReadable" | "setApiKeys" | "setApiKey" | "removeKey"
+  | "maskDiagnostics" | "signKey" | "newRsaKey" | "putHmacKey" | "putOkxKey" | "putRsaKey" | "putWalletKey" | "publicKey" | "cexKeys" | "apiKey" | "apiKeysReadable" | "setApiKeys" | "setApiKey" | "removeKey"
 >;
 export type { ImportedAgent } from "./store.js";
 export type { Address } from "./signer.js";

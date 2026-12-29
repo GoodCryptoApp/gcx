@@ -716,7 +716,7 @@
               "properties": { "iteration": { "type": "integer", "minimum": 1 }, "side": { "enum": ["buy", "sell"] }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "retrySize": { "$ref": "order-row.schema.json#/$defs/decimal" } }
             },
             "failed": { "deprecated": true, "description": "Deprecated: never sent any more; read the grid row's `failed` and `failedWhy`. Kept in the schema for one release, as the no-breaking-changes rule asks.", "type": "object", "additionalProperties": false, "required": ["count", "why"], "properties": { "count": { "type": "integer", "minimum": 1 }, "why": { "enum": ["money", "other"] } } },
-            "fills": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["at", "side", "size", "price"], "properties": { "at": { "type": "integer" }, "side": { "enum": ["buy", "sell"] }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "price": { "$ref": "order-row.schema.json#/$defs/decimal" }, "quoteMint": { "type": "string" } } } },
+            "fills": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["at", "side", "size", "price"], "properties": { "at": { "type": "integer" }, "side": { "enum": ["buy", "sell"] }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "price": { "$ref": "order-row.schema.json#/$defs/decimal" }, "quoteMint": { "type": "string" }, "quoteUnitFactor": { "$ref": "order-row.schema.json#/$defs/decimal" } } } },
             "orders": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "side", "size", "price"], "properties": { "id": { "type": "string", "minLength": 1 }, "side": { "enum": ["buy", "sell"] }, "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "price": { "$ref": "order-row.schema.json#/$defs/decimal" }, "kind": { "enum": ["stop-market", "stop-limit", "trailing"] }, "exit": { "enum": ["tp", "sl"] }, "trigger": { "$ref": "order-row.schema.json#/$defs/decimal" }, "reduceOnly": { "const": true } } } }
           }
         },
@@ -805,7 +805,7 @@
         "now": { "type": "object", "additionalProperties": false, "required": ["size", "cost"], "properties": { "size": { "$ref": "order-row.schema.json#/$defs/decimal" }, "cost": { "$ref": "order-row.schema.json#/$defs/decimal" } } },
         "price": { "$ref": "order-row.schema.json#/$defs/decimal" }, "pnl": { "$ref": "order-row.schema.json#/$defs/signed" },
         "between": { "type": "object", "additionalProperties": false, "required": ["from", "to"], "properties": { "from": { "type": "integer" }, "to": { "type": "integer" } } },
-        "cause": { "enum": ["unexplained", "below-minimum"] }, "reach": { "type": "integer" }
+        "cause": { "enum": ["unexplained", "below-minimum"] }, "venueReason": { "const": "reduce-only" }, "reach": { "type": "integer" }
       }
     },
     "botProfit": {
@@ -815,7 +815,7 @@
       "description": "A bot's booked profit by period: the bars of its Profitability chart, oldest first, side by side. A bot younger than the range starts at its start.",
       "properties": {
         "range": { "enum": ["7d", "30d", "90d", "1y", "all"] },
-        "period": { "enum": ["hour", "day", "week", "month", "year"], "description": "What one bar holds. In 90d a week starts on Monday, in 1y a month is the calendar's, and in all a year is the calendar's; the first and the last bar hold what falls inside the range. In 7d and 30d a day is 24 hours back from now; in all an hour is the clock's and a day, a week (7 days) and a month (30 days) count from the bot's start. The calendar is that of the machine gcx runs on." },
+        "period": { "enum": ["hour", "day", "week", "month", "year"], "description": "The 7d and 30d ranges use 24-hour days, 90d uses seven-day weeks, and 1y uses thirty-day months, counted back from the start of the observation minute for a running bot or the exact stop time for a stopped bot. The newest bar includes bookings through the observation time or stop. In all, hours follow the clock. Its days, weeks, months and 365-day years count from the bot's recorded start or, if absent, creation." },
         "bars": {
           "type": "array",
           "items": {
@@ -824,7 +824,7 @@
             "required": ["from", "to", "realized"],
             "properties": {
               "from": { "type": "integer", "description": "The start of the bar, in it: milliseconds since 1970." },
-              "to": { "type": "integer", "description": "The end of the bar, not in it; now for the bar that holds now, the bot's end for the last bar of a stopped bot." },
+              "to": { "type": "integer", "description": "The end of the bar in milliseconds since 1970. Only the bar holding the observation time or the bot's stop includes its end." },
               "realized": { "$ref": "order-row.schema.json#/$defs/signed", "description": "The bar's whole profit after fees, funding included; 0 for a period with nothing booked." },
               "funding": { "$ref": "order-row.schema.json#/$defs/signed", "description": "The part of `realized` that is funding, negative when it was paid. Absent for a Grid, whose record keeps the two together." },
               "apr": { "$ref": "order-row.schema.json#/$defs/signed", "description": "The bot's APR in percent from its start to the end of the bar, over its Invested. Absent before its first close, as each APR here." },
@@ -946,7 +946,7 @@
           "properties": {
             "kind": { "const": "position" }, "key": { "type": "string" }, "bot": { "$ref": "order-row.schema.json#/$defs/signed" }, "exchange": { "$ref": "order-row.schema.json#/$defs/signed" },
             "since": { "type": "integer" }, "opened": { "type": "integer" }, "cause": { "enum": ["liquidation", "gcx", "outside", "none", "refused"] }, "restoring": { "const": true },
-            "fills": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["at", "side", "size", "price", "source"], "properties": { "at": { "type": "integer" }, "side": { "enum": ["buy", "sell"] }, "size": { "type": "string" }, "price": { "type": "string" }, "source": { "enum": ["liquidation", "gcx", "outside"] }, "quoteMint": { "type": "string" } } } }
+            "fills": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["at", "side", "size", "price", "source"], "properties": { "at": { "type": "integer" }, "side": { "enum": ["buy", "sell"] }, "size": { "type": "string" }, "price": { "type": "string" }, "source": { "enum": ["liquidation", "gcx", "outside"] }, "quoteMint": { "type": "string" }, "quoteUnitFactor": { "$ref": "order-row.schema.json#/$defs/decimal" } } } }
           }
         },
         "items": { "type": "array", "items": { "$ref": "#/$defs/item" }, "description": "The bot's open items in order (what leaves a position unprotected first; then the count; then other stuck orders; then what blocks a start; then the yellow notice; Retry order last), beside the older `attention`. Absent while none." },
@@ -1205,6 +1205,8 @@
         "kind": {
           "const": "modify"
         },
+        "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis" },
+        "solanaWalletUnits": { "const": true },
         "fields": {
           "anyOf": [
             {

@@ -24,6 +24,8 @@
         }
       ]
     },
+    "solanaCountedCells": { "type": "array", "items": { "type": "string" }, "description": "Counted fields in a Solana draft edited before the first wallet basis arrived." },
+    "solanaDraftBasis": { "type": "object", "additionalProperties": false, "required": ["base", "quote"], "properties": { "base": { "type": "string" }, "quote": { "type": "string" } }, "description": "Legacy metadata for a counted Solana draft." },
     "venueDrafts": { "type": "object", "additionalProperties": { "$ref": "#/properties/form" }, "description": "Each venue keeps its own draft; a fresh AMM draft defaults to Market." },
     "solanaDraftAt": { "$ref": "#/properties/at/oneOf/1", "description": "The market of the stashed Solana draft. A stash with no market loses its absolute prices and caps when restored." },
     "bookDraftAt": { "type": "object", "additionalProperties": { "$ref": "#/properties/at/oneOf/1" } },
@@ -37,6 +39,7 @@
       "additionalProperties": false,
       "required": ["type", "extra", "unit", "size", "price", "trigger", "trailStart", "distance", "distanceUnit", "flags", "triggerTimeout", "tif", "delay", "tp", "sl", "bracketReduceOnly"],
       "properties": {
+        "solanaUnitBasis": { "type": "object", "additionalProperties": false, "properties": { "base": { "type": "string" }, "quote": { "type": "string" } }, "description": "Wallet factors of the saved digits. Empty marks digits entered before the first factor. Absent marks a counted draft." },
         "amm": { "$ref": "amm-settings.schema.json#/$defs/overrides" },
         "type": { "$ref": "#/$defs/type" },
         "extra": { "$ref": "#/$defs/type" },

@@ -393,6 +393,8 @@
             "settings"
           ],
           "properties": {
+            "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis" },
+            "solanaWalletUnits": { "const": true },
             "ticket": { "type": "string", "maxLength": 200, "pattern": "^t1\\.[0-9a-f]{32}\\.\\d{1,15}\\.[0-9a-f]{32}\\.[0-9a-f]{64}$", "description": "Added 2026-11-29: from GET /api/v1/requests/ticket. Absent: unfenced." },
             "requestId": {
               "type": "string",
@@ -470,6 +472,8 @@
             "kind"
           ],
           "properties": {
+            "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis" },
+            "solanaWalletUnits": { "const": true },
             "ticket": { "type": "string", "maxLength": 200, "pattern": "^t1\\.[0-9a-f]{32}\\.\\d{1,15}\\.[0-9a-f]{32}\\.[0-9a-f]{64}$", "description": "Added 2026-11-29: from GET /api/v1/requests/ticket. Absent: unfenced." },
             "requestId": {
               "type": "string",
@@ -638,6 +642,7 @@
         "receipt"
       ],
       "properties": {
+        "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis", "description": "Verified wallet-unit basis of the receipt, spendable amount and swap figures. Atom and lamport fields retain their integer units." },
         "errors": {
           "type": "array",
           "items": {
@@ -676,7 +681,7 @@
                 },
                 "baseSize": {
                   "$ref": "#/$defs/decimal",
-                  "description": "Native quantity sent, floored to its step: contracts when the contract specification declares sizeUnit=contracts; otherwise the existing base quantity"
+                  "description": "Base quantity, floored to the native step, in wallet units when solanaUnitBasis is returned. Contracts when the contract specification declares sizeUnit=contracts."
                 },
                 "price": {
                   "$ref": "#/$defs/decimal",
@@ -1507,6 +1512,8 @@
             "price"
           ],
           "properties": {
+            "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis" },
+            "solanaWalletUnits": { "const": true },
             "requestId": {
               "type": "string",
               "minLength": 1,
@@ -1532,6 +1539,8 @@
             "changes"
           ],
           "properties": {
+            "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis" },
+            "solanaWalletUnits": { "const": true },
             "requestId": {
               "type": "string",
               "minLength": 1,
@@ -2731,8 +2740,8 @@
                       "type": "boolean"
                     },
                     "hidden": {
-                      "description": "Absent: the holding counts. Why the holding counts nothing in the Total: you (you hid it), scam, lowLiquidity (no real market and not bought with this wallet), frozen, noPrice, dust (under 0.10 USD), unjudged (not judged yet). `value` is then 0; `amount` and `price` stay the venue's.",
-                      "enum": ["you", "scam", "lowLiquidity", "frozen", "noPrice", "dust", "unjudged"]
+                      "description": "Why this holding counts zero in the Total: you, scam, lookalike, lowLiquidity, frozen, noPrice, dust or unjudged. The venue's amount and price are retained.",
+                      "enum": ["you", "scam", "lookalike", "lowLiquidity", "frozen", "noPrice", "dust", "unjudged"]
                     },
                     "factor": {
                       "description": "Absent: 1. What a sale would get for the holding against its listed price, a decimal string; `value` counts the units it covers at that factor.",

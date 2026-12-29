@@ -72,7 +72,7 @@ Exchanges see the IP address of the computer running goodcryptoX. A fixed IP add
 * **On a laptop,** the address changes with the network.
 * **By asking.** Your internet provider or hosting company can tell you if the address is fixed, and sells one if it is not.
 * **By looking.** Open the exchange's page in Settings › Accounts and note the address on the question. Look again in a few days, and after the machine restarts. If it never changes, it is probably fixed.
-* **With a proxy,** exchanges see the proxy's address. It is fixed if your proxy provider keeps it; ask them.
+* **With a proxy,** exchanges see the proxy's address. It is fixed if your proxy provider keeps it; ask them. Put the proxy login and password in the address, as in `socks5://login:password@host:port`.
 
 **Yes:** whitelist the fixed IP address for the key. **No** or **Not sure:** choose a key that works without a whitelisted address; the form tells you whether it expires.
 

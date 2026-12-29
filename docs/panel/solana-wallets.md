@@ -30,6 +30,8 @@ Anyone can send any coin to a Solana wallet. So goodcryptoX doesn't count a coin
 
 To count a hidden coin, press **Show** in the **⋯** at the end of its row. To leave a coin out of your Total, press **Hide** there. Each wallet keeps its own choice, and a percentage-sized bot counts the same coins as your Total. You get no message when a hidden coin arrives.
 
+An unasked-for coin can also be hidden when its name or ticker resembles a different coin you traded in goodcryptoX and Jupiter's last verified list omits it. A trade you signed, a receipt from another connected wallet, an order or bot on the wallet, or **Show** keeps the coin visible under this rule. Find it under **Portfolio → By account → Hidden**, even after the wallet empties that holding. A definite hide applies to the current Total, new history points, coin pickers, transfers and Telegram alerts. Earlier points keep their recorded values.
+
 ## Your keys and your nodes <a href="#your-keys-and-your-nodes" id="your-keys-and-your-nodes"></a>
 
 See [Power up Solana](blockchain-nodes.md#helius) for provider keys and [Custom RPC address](blockchain-nodes.md#custom-rpc-address) for adding your own RPC address.

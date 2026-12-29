@@ -16,6 +16,15 @@
     { "$ref": "#/$defs/close" }
   ],
   "$defs": {
+    "solanaUnitBasis": {
+      "type": "object",
+      "description": "Solana wallet-unit factors at entry. The execution figures are in counted units. An omitted factor means 1.",
+      "additionalProperties": false,
+      "properties": {
+        "base": { "type": "string", "maxLength": 40, "pattern": "^(?=[0-9.]*[1-9])\\d+(\\.\\d+)?$" },
+        "quote": { "type": "string", "maxLength": 40, "pattern": "^(?=[0-9.]*[1-9])\\d+(\\.\\d+)?$" }
+      }
+    },
     "custody": { "enum": ["venue", "internal"], "description": "Added 2026-11-20: where the stop rests, the exchange (venue) or goodcryptoX (internal, the default)." },
     "modifyCustody": { "$ref": "#/$defs/custody", "description": "Where this stop or conditional exit leg will rest. Omit to keep its current custody." },
     "triggerBy": { "enum": ["last", "mark", "index"], "description": "Added 2026-11-20: the price the exchange fires it on; absent, its own." },
@@ -82,6 +91,8 @@
       "required": ["side", "size", "sizeUnit"],
       "dependentRequired": { "ammExpectedInput": ["ammExpected"], "ammExpectedMinimum": ["ammExpected"] },
       "properties": {
+        "solanaUnitBasis": { "$ref": "#/$defs/solanaUnitBasis", "description": "Per-mint factors from the tick snapshot for this instrument. A counted command may omit the field. An empty object means counted and expects a factor of one where a factor is known." },
+        "solanaWalletUnits": { "const": true, "description": "On Solana, opt in to wallet units for amounts, prices, quoted distances and swap figures. Both factors in solanaUnitBasis must be verified and current. By default execution digits are counted units. Market caps stay in USD and percentages stay percentages." },
         "amm": { "$ref": "#/$defs/ammOverrides" },
         "note": { "type": "string", "maxLength": 500, "description": "Added 2026-11-19: why this order, in a sentence or two; shown on its card and on its take-profits and stop-loss; at most 500 characters. Absent: none." },
         "ammFallbackConsent": { "const": true, "description": "`ammFallbackConsent` is still accepted and has no effect: in Jito mode Fallback routing does not apply." },

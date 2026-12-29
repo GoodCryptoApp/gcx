@@ -158,6 +158,10 @@
           "type": "string",
           "maxLength": 8000
         },
+        "startedAt": {
+          "$ref": "#/$defs/time",
+          "description": "When the runtime that died started."
+        },
         "uptimeSeconds": {
           "type": "integer",
           "minimum": 0,
@@ -202,7 +206,7 @@
         },
         "beat": {
           "$ref": "#/$defs/time",
-          "description": "Its last log line's time: the time of death, or its last sign of life before it."
+          "description": "The last recorded liveness beat, or the last log line's time when no beat is available."
         },
         "log": {
           "type": "array",
@@ -226,7 +230,7 @@
               }
             }
           },
-          "description": "Its last report lines, oldest first, as a runtime case keeps log lines (through the log text redactor): each its time, its kind and its words, nothing else."
+          "description": "Its last retained report lines, oldest first and redacted. An empty array indicates that no report lines were retained for the run."
         }
       }
     },
@@ -472,6 +476,44 @@
               "type": "string",
               "maxLength": 80,
               "description": "The template id of a notification."
+            },
+            "proxy": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["class", "scheme", "login"],
+              "description": "Optional diagnosis of the tunnel that led to a proxy page. Older builds omit it. The case and its page are complete when a reader skips it.",
+              "properties": {
+                "class": {
+                  "enum": ["login-refused", "silent", "destination-refused", "tls-timeout"],
+                  "description": "The proxy refused the authentication method or login, gave no answer, refused CONNECT, or opened the tunnel but the exchange TLS handshake did not finish."
+                },
+                "scheme": {
+                  "enum": ["socks5", "http"]
+                },
+                "login": {
+                  "type": "boolean",
+                  "description": "Whether the proxy address supplied a username or password. Neither value is collected."
+                },
+                "host": {
+                  "enum": [
+                    "advanced-trade-ws-user.coinbase.com", "advanced-trade-ws.coinbase.com", "aggregator-api.kyberswap.com",
+                    "api-demo.bybit.com", "api.binance.com", "api.binance.us", "api.bybit.com", "api.bybit.eu", "api.coinbase.com",
+                    "api.hyperliquid-testnet.xyz", "api.hyperliquid.xyz", "api.jup.ag", "api.kraken.com", "api.testnet.binance.us",
+                    "api.testnet.lighter.xyz", "api.titan.exchange", "app.hyperliquid.xyz", "dapi.binance.com", "drb.coinbase.com",
+                    "dstream.binance.com", "eapi.binance.com", "eea.okx.com", "fapi.asterdex-testnet.com", "fapi.asterdex.com",
+                    "fapi.binance.com", "fstream.asterdex-testnet.com", "fstream.asterdex.com", "fstream.binance.com",
+                    "fstream5.asterdex-testnet.com", "futures.kraken.com", "lite-api.jup.ag", "mainnet.zklighter.elliot.ai",
+                    "nbstream.binance.com", "openapi.okx.com", "papi.binance.com", "portal.api.titan.exchange",
+                    "sapi.asterdex-testnet.com", "sapi.asterdex.com", "sstream.asterdex-testnet.com", "sstream.asterdex.com",
+                    "stream-demo.bybit.com", "stream.binance.com", "stream.binance.us", "stream.bybit.com", "stream.bybit.eu",
+                    "stream.testnet.binance.us", "streams.drb.coinbase.com", "tapi.asterdex.com", "us.okx.com", "uws.kraken.com",
+                    "ws-api.binance.com", "ws-api.binance.us", "ws-api.testnet.binance.us", "ws-auth.kraken.com", "ws.kraken.com",
+                    "ws.okx.com", "wseea.okx.com", "wseeapap.okx.com", "wspap.okx.com", "wsus.okx.com", "wsuspap.okx.com",
+                    "www.okx.com"
+                  ],
+                  "description": "The requested exchange hostname, taken from this exact list. Omitted for an unlisted destination."
+                }
+              }
             },
             "occurrences": {
               "type": "integer",
@@ -797,7 +839,7 @@
       "required": [
         "type"
       ],
-      "description": "A journal entry (an engine input, a runtime entry, runtime-entry.schema.json; a bot entry, bot-entry.schema.json) as journaled, with $defs/fieldRules.journal applied by path and the free-text pass over every other string leaf that is not exact. Open here: the allow-list walk over values and the last check bound it, not this schema. Ticks: at most the last of each 5 s and the one before each send.",
+      "description": "A journal entry (an engine input, a runtime entry, runtime-entry.schema.json; a bot entry, bot-entry.schema.json) as journaled, with $defs/fieldRules.journal applied by path and the free-text pass over every other string leaf that is not exact. The allow-list walk and last check bound this open object. A Solana rejection or unexplained correction can carry balanceRead (at, scope, method and result); the slot is dropped. A rejection can also carry refusalReported for a case owned by the send path. Ticks: at most the last of each 5 s and the one before each send.",
       "properties": {
         "type": {
           "type": "string",
@@ -911,6 +953,15 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "trigger": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "exact": {
+              "enum": ["proxy.class", "proxy.scheme", "proxy.login", "proxy.host"]
+            }
+          }
+        },
         "journal": {
           "type": "object",
           "additionalProperties": false,
@@ -1225,6 +1276,7 @@
             "exact": {
               "enum": [
                 "t",
+                "runStartedAt",
                 "event",
                 "version",
                 "level",
@@ -1244,7 +1296,8 @@
             },
             "crash": {
               "enum": [
-                "message"
+                "message",
+                "stack"
               ]
             },
             "text": {
@@ -1937,6 +1990,22 @@
             "pass",
             "refused"
           ]
+        },
+        "route": {
+          "enum": [
+            "round",
+            "tick"
+          ]
+        },
+        "endpoint": {
+          "enum": [
+            "spot-account"
+          ]
+        },
+        "sourceAlias": {
+          "type": "string",
+          "maxLength": 34,
+          "pattern": "^a:[0-9a-f]{32}$"
         },
         "checks": {
           "type": "array",

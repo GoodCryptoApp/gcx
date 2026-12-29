@@ -7,6 +7,7 @@
   "additionalProperties": false,
   "required": ["id", "seq", "sourceId", "instrumentId", "venue", "type", "side", "status", "custody", "resting", "isTrigger", "filled", "remaining", "reduceOnly", "postOnly", "createdAt"],
   "properties": {
+    "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis", "description": "Display factors for the counted row. On closed rows present only with evidence from the execution slot." },
     "execution": { "type": "object", "additionalProperties": false, "required": ["route", "side", "exit", "size", "requestedType"], "properties": { "route": { "enum": ["create", "close-position"] }, "side": { "enum": ["buy", "sell"] }, "exit": { "type": "boolean" }, "size": { "type": "string" }, "requestedType": { "enum": ["market", "limit"] }, "warning": { "enum": ["current-position", "opposite-position"] }, "type": { "enum": ["market", "limit"] }, "tif": { "enum": ["Gtc", "Ioc"] }, "price": { "type": "string" } } },
     "executionSides": { "type": "array", "maxItems": 2, "uniqueItems": true, "items": { "enum": ["buy", "sell"] } },
     "executionSideUnknown": { "const": true },

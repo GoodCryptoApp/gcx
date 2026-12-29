@@ -202,8 +202,12 @@
       "description": "Added 2026-12-26, where availableUnit is the coin the market settles in: what one coin of coinCollateral was worth when Available was read, in the market's quote currency (Coinbase's cross margin). The Cross estimate keeps the rest of Available at it. Absent: the market price now is used."
     },
     "maintenanceUnit": {
-      "enum": ["settlement", "size"],
-      "description": "\"settlement\": an inverse market's maintenanceBrackets bounds and deductions are in its settlement coin (Bybit's risk limits). \"size\" (added 2026-12-25): the bounds are the position's own size (OKX's tiers). Absent: contracts and the quote currency."
+      "enum": ["settlement", "size", "cost"],
+      "description": "\"settlement\": an inverse market's maintenanceBrackets bounds and deductions are in its settlement coin (Bybit's risk limits). \"size\" (added 2026-12-25): the bounds are the position's own size (OKX's tiers). \"cost\": maintenance of a Kraken margin long is a share of entry cost. Absent: contracts and the quote currency."
+    },
+    "liquidationRate": {
+      "type": "string",
+      "pattern": "^\\d+(\\.\\d+)?$"
     },
     "liquidationRatio": {
       "type": "string",

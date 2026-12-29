@@ -25,6 +25,7 @@
     "updatedAt"
   ],
   "properties": {
+    "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis", "description": "Current wallet display factors for this row’s counted values." },
     "followPosition": { "type": "boolean", "readOnly": true, "description": "Saved regime of the working explicit TP/SL set for this account, instrument and direction, including false. Absent for legacy unspecified sets, no matching working set, or flat/unread size." },
     "cfm": {
       "type": "object",

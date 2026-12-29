@@ -42,6 +42,7 @@
       "description": "Attach a take-profit and stop-loss. On a position: one per account and coin, sized from the position and following it as it changes (reduce-only as `bracket.reduceOnly` says, default true whatever Settings say; existing exits retain it); the answer `{id}` names the exits (`x1`, ...). On an order of gcx's: open, partly filled or filled, not a bot's, not an exit; sized from what it filled; the exits take the order's id. A Trade key attaches to its own order or to a position it can close. The key's position exits are reduce-only and cover your part after bots. For the key, followPosition defaults to true.",
       "type": "object", "additionalProperties": false, "required": ["requestId", "subject", "bracket", "overrides"],
       "properties": {
+        "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis" }, "solanaWalletUnits": { "const": true },
         "requestId": { "$ref": "#/$defs/requestId" },
         "subject": {
           "oneOf": [
@@ -71,7 +72,7 @@
     "edit": {
       "description": "Edit TP/SL: the whole block again. Targets are positional: target i of the block is take-profit i, filled ones included, in their place; a take-profit or stop-loss that was cancelled has left the block and is never made again unless sent as a new one. A filled target is never sent again; the rest are re-sized from what is still held. `bracket.reduceOnly` absent: an order's TP/SL keep what they have; sent: it wins; a position's keep the choice made at attach when you edit them. A Trade key can edit its order's exits or position exits it attached where it can still close. A person's edit takes control of the set. `bracket.profitInCoin` absent with a take profit: the TP/SL keep the choice they have; `false` switches it off.",
       "type": "object", "additionalProperties": false, "required": ["requestId", "bracket", "overrides"],
-      "properties": { "requestId": { "$ref": "#/$defs/requestId" }, "bracket": { "$ref": "order-command.schema.json#/$defs/orderBracket" }, "turned": { "$ref": "order-command.schema.json#/$defs/exitsTurned" }, "transferFees": { "$ref": "#/$defs/transferFeesChain" }, "overrides": { "$ref": "#/$defs/overrides" } }
+      "properties": { "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis" }, "solanaWalletUnits": { "const": true }, "requestId": { "$ref": "#/$defs/requestId" }, "bracket": { "$ref": "order-command.schema.json#/$defs/orderBracket" }, "turned": { "$ref": "order-command.schema.json#/$defs/exitsTurned" }, "transferFees": { "$ref": "#/$defs/transferFeesChain" }, "overrides": { "$ref": "#/$defs/overrides" } }
     },
     "cancel": {
       "description": "End the planned take-profit and stop-loss legs still working. A Trade key cancels its order's exits or position exits it attached where it can still close.",

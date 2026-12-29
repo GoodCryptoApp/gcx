@@ -256,6 +256,8 @@
               },
               "description": "Step-local notification facts; absent in old journals"
             },
+            "handCloseShort": { "const": true, "description": "This Grid step found no free coins for the Close requested on a panel or device. Affects only notification delivery." },
+            "handRefusal": { "const": true, "description": "This Grid step's engine refusal belongs to a placement attempted on a panel or device. Affects only notification delivery." },
             "rangeBoundary": {"type":"object","additionalProperties":{"type":"string"},"description":"Step-local boundary range notification facts when a closed boundary fill also shifts Follow"},
             "activity": {
               "type": "object",
@@ -345,7 +347,10 @@
             "stopsMoved": { "description": "Added 2026-11-17: the kept-update row moved Target up and Loss down by the Total's change; each moved threshold's figure before (was) and after (now), in the quote. Signed: a moved figure can cross zero. Absent on every other step and where none moved.", "type": "object", "additionalProperties": false, "properties": { "target": { "$ref": "#/$defs/stopMove" }, "loss": { "$ref": "#/$defs/stopMove" }, "neutral": { "description": "Added 2026-11-17: the Total Stop in neutral alone waits away from (absent before: zero), moved by the same change.", "$ref": "#/$defs/stopMove" } } },
             "kept": { "description": "Added 2026-11-17: what the step took out of the grid's position, the kept-update row or a coin-keeping closing's end: the coins (size), their cost and quote, and their value at the fill, in the quote; a rebuild of the books replays it. Absent on every other step, where the step took nothing, and on the closing rows of older builds (whose coins stayed in the position until the kept-update row).", "type": "object", "additionalProperties": false, "required": ["size", "cost", "quote", "value"], "properties": { "size": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$" }, "cost": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }, "quote": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }, "value": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" } } },
             "meta": {
-              "type": "object"
+              "type": "object",
+              "properties": {
+                "handClose": { "const": true, "description": "A panel or device press owns the Grid's next Close or its first shortage answer. Affects only notification delivery." }
+              }
             },
             "moves": {
               "type": "array",
@@ -568,14 +573,14 @@
               {
                 "type": "object", "additionalProperties": false, "required": ["kind", "instrument", "reasons", "since", "stopReached"],
                 "properties": {
-                  "kind": { "const": "alert" }, "notify": { "const": false }, "instrument": { "type": "string", "minLength": 1 },
+                  "kind": { "const": "alert" }, "notify": { "const": false }, "notice": { "const": true }, "instrument": { "type": "string", "minLength": 1 },
                   "reasons": { "type": "array", "items": { "$ref": "#/$defs/reason" } },
                   "since": { "type": "integer", "minimum": 0 }, "stopReached": { "type": "boolean" }
                 }
               },
               {
                 "type": "object", "additionalProperties": false, "required": ["kind", "instrument", "since", "liveAt"],
-                "properties": { "kind": { "const": "recovered" }, "notify": { "const": false }, "instrument": { "type": "string", "minLength": 1 }, "since": { "type": "integer", "minimum": 0 }, "liveAt": { "type": "integer", "minimum": 0 } }
+                "properties": { "kind": { "const": "recovered" }, "notify": { "const": false }, "notice": { "const": true }, "instrument": { "type": "string", "minLength": 1 }, "since": { "type": "integer", "minimum": 0 }, "liveAt": { "type": "integer", "minimum": 0 } }
               },
               {
                 "type": "object", "additionalProperties": false, "required": ["kind", "instrument", "reason", "since"],
@@ -1549,7 +1554,7 @@
       }
     },
     {"title": "Added 2026-12-05: the venue's terminal answer of one of our sends (Hyperliquid's cancelled row), journaled when received and before anything acts on it, written again after a refused append and at every start until the send's end is appended; a later read of the send never replaces it. Older builds skip it", "type": "object", "additionalProperties": false, "required": ["type", "orderId", "attempt", "row", "at"], "properties": {"type": {"const": "venue.terminal"}, "orderId": {"type": "string", "minLength": 1}, "attempt": {"type": "integer", "minimum": 1}, "row": {"type": "object", "description": "The venue's row as read (an order update: its status, origSz, sz, oid, statusTime)"}, "at": {"type": "integer", "minimum": 0}}},
-    {"title": "A bot still Stopping or Launching five minutes after it began, told once per episode (since)", "type": "object", "additionalProperties": false, "required": ["type", "botId", "sourceId", "instrumentId", "botType", "phase", "sub", "since", "at"], "properties": {"type": {"const": "runtime.bot-stuck"}, "botId": {"type": "string"}, "sourceId": {"type": "string"}, "instrumentId": {"type": "string"}, "botType": {"enum": ["grid", "dca"]}, "venue": {"type": "string"}, "phase": {"enum": ["launching", "stopping"]}, "sub": {"type": "string", "minLength": 1}, "since": {"type": "integer", "minimum": 0}, "at": {"type": "integer", "minimum": 0}, "canceling": {"const": true, "description": "Stopping while one of the bot's orders has a cancel sent and not yet confirmed by the exchange; absent: not"}, "size": {"type": "string", "description": "With canceling: what the bot still holds, in the market's own unit; absent: nothing, or not one figure"}}},
+    {"title": "A bot still Stopping or Launching five minutes after it began, told once per episode (since)", "type": "object", "additionalProperties": false, "required": ["type", "botId", "sourceId", "instrumentId", "botType", "phase", "sub", "since", "at"], "properties": {"type": {"const": "runtime.bot-stuck"}, "botId": {"type": "string"}, "sourceId": {"type": "string"}, "instrumentId": {"type": "string"}, "botType": {"enum": ["grid", "dca"]}, "venue": {"type": "string"}, "phase": {"enum": ["launching", "stopping"]}, "sub": {"type": "string", "minLength": 1}, "since": {"type": "integer", "minimum": 0}, "at": {"type": "integer", "minimum": 0}, "proxy": {"const": true}, "canceling": {"const": true, "description": "Stopping while one of the bot's orders has a cancel sent and not yet confirmed by the exchange; absent: not"}, "size": {"type": "string", "description": "With canceling: what the bot still holds, in the market's own unit; absent: nothing, or not one figure"}}},
     {"title": "The bot's approach to liquidation", "type": "object", "additionalProperties": false, "required": ["type", "botId", "sourceId", "instrumentId", "botType", "near", "price", "liquidationPrice", "at"], "properties": {"type": {"const": "runtime.bot-risk"}, "botId": {"type": "string"}, "sourceId": {"type": "string"}, "instrumentId": {"type": "string"}, "botType": {"enum": ["grid", "dca"]}, "venue": {"type": "string"}, "near": {"type": "boolean"}, "price": {"type": "string"}, "liquidationPrice": {"type": "string"}, "size": {"type": "string"}, "at": {"type": "integer"}}},
     {"type": "object", "additionalProperties": false, "required": ["type", "requestId", "destinationRevision", "at"], "properties": {"type": {"const": "referral.payout.request"}, "requestId": {"type": "string", "pattern": "^[0-9a-f]{32}$"}, "destinationRevision": {"type": "integer", "minimum": 1}, "at": {"type": "integer", "minimum": 0}}, "description": "Write-ahead referral payout intent. Committed with the latest-id meta row before sending; recovered by an owner-scoped read, never a new request."},
     {
@@ -2061,6 +2066,10 @@
                 },
                 "costs": {
                   "$ref": "amm-costs.schema.json"
+                },
+                "marketRates": {
+                  "type": "object",
+                  "additionalProperties": { "type": "string" }
                 }
               }
             },
@@ -2842,7 +2851,7 @@
       "required": ["endpoint", "query"],
       "description": "Unsigned write-ahead evidence with routing, body and optional venue facts. Old query-only rows retain their meaning. Never carries an API key, token, signature or signing preimage. Absent on nonce-venue sends.",
       "properties": {
-        "endpoint": { "type": "string", "pattern": "^((spot|equity|(portfolio:)?(usdm|coinm)):(place|cancel)|((portfolio:)?usdm|coinm):(place-algo|cancel-algo)|POST /v5/order/(create|cancel)|POST /api/v3/brokerage/orders(/(batch_cancel|close_position))?|POST /api/v2|POST /api/v5/trade/(order|order-algo|cancel-order|cancel-batch-orders|cancel-algos))$" },
+        "endpoint": { "type": "string", "pattern": "^((spot|equity|(portfolio:)?(usdm|coinm)):(place|cancel)|((portfolio:)?usdm|coinm):(place-algo|cancel-algo)|(spot|perp):create|perp:(cancel|leverage|positionMargin)|POST /v5/order/(create|cancel)|POST /api/v3/brokerage/orders(/(batch_cancel|close_position))?|POST /api/v2|POST /api/v5/trade/(order|order-algo|cancel-order|cancel-batch-orders|cancel-algos))$" },
         "query": { "type": "string" },
         "body": { "type": "string" },
         "entity": { "enum": ["bybit", "bybit-eu", "coinbase", "kraken", "okx", "okx-eu", "okx-us"] },

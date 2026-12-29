@@ -71,6 +71,7 @@
         "type": { "const": "accepted" },
         "soldOnly": { "$ref": "#/$defs/soldOnly" },
         "oneGoes": { "$ref": "#/$defs/oneGoes" },
+        "handPlace": { "const": true, "description": "Optional runtime marker for an accepted placement attempt owned by a person's panel or device action. Affects notification delivery only." },
         "orderId": { "$ref": "#/$defs/id" },
         "attempt": { "$ref": "#/$defs/attempt" },
         "size": { "$ref": "#/$defs/decimal" },
@@ -139,6 +140,7 @@
         "type": { "const": "rejected" },
         "soldOnly": { "$ref": "#/$defs/soldOnly" },
         "oneGoes": { "$ref": "#/$defs/oneGoes" },
+        "handPlace": { "const": true, "description": "Optional runtime marker for a refused placement attempt owned by a person's panel or device action. Affects notification delivery only." },
         "refusedRestore": { "const": true, "description": "A verified finalized failure of a managed swap whose saved terms were refused. Settles the attempt without rearming." },
         "partBeforeEntryEnd": { "type": "boolean", "description": "Whether the entry was still open when this partial exit was signed." },
         "orderId": { "$ref": "#/$defs/id" },
@@ -148,6 +150,20 @@
         "held": { "$ref": "#/$defs/decimal", "description": "Added 2026-12-24, optional: written by gcx on a spot exit's sale refused because it sells more than the account holds: what of the account's free coins it may sell, those its other bots count left out, read after the refusal and above zero. The order goes again, once: at it, or at its own size where that is less. Absent: every other refusal, a balance of zero or not read, a sale already sent so, and every row of an earlier build, which folds as it ran." },
         "onHold": { "const": true, "description": "Added 2026-12-24, optional, with `held`: more of the coin is on hold in another order, so the rest of the sale stays due instead of ending as sold." },
         "again": { "const": true, "description": "Added 2026-12-24, optional, without `held`: a spot exit's sale refused because it sells more than the account holds, with none of the coin read as free (the read failed, more is on hold in another order, or none is left). goodcryptoX reads the coin and tries it again by itself. Absent: the refusal ends or waits for the person as before." },
+        "balanceRead": {
+          "description": "Optional Solana evidence from a whole wallet read behind the refused sale. Absence means no read evidence was recorded. The order folds from the refusal and the separate held, onHold and again fields.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "scope", "method", "slot", "result"],
+          "properties": {
+            "at": { "$ref": "#/$defs/time" },
+            "scope": { "enum": ["native", "spl", "token2022"] },
+            "method": { "enum": ["getBalance", "getTokenAccountsByOwner"] },
+            "slot": { "type": "string", "pattern": "^[0-9]+$" },
+            "result": { "enum": ["zero", "positive"] }
+          }
+        },
+        "refusalReported": { "const": true, "description": "Optional Solana case marker. The send path owns the order's case and records what followed, so the generic rejection hook leaves that case to it. Absence uses the ordinary rejection hook." },
         "waits": { "const": true, "description": "Added 2026-12-22, optional: a bot's post-only level the exchange refused for crossing waits for the price and goes again by itself. Absent: every other refusal, and every row of an earlier build, which folds as it ran (the level fails)." },
         "entryEnds": { "const": true, "description": "Added 2026-12-24, optional: the exchange refused the placing itself, or the send never left. A stop or trailing entry then ends as a refused limit or market does. Also on a refusal as already past that is read back later. Absent (any other refusal read back later, every row of an earlier build): it waits in repair." },
         "pastSells": { "const": true, "description": "Optional: the end of a stop on the exchange that protects something. goodcryptoX takes it over, and with its price already past it sells at once. Absent (every row of an earlier build): it waits in repair for the person." },
@@ -166,7 +182,7 @@
         "page": { "type": "string", "description": "Added in 3.3.1, optional, with oneMessage: the send path's page about this refusal (a sentence of ours), told only where the bot's message does not tell the refusal." },
         "instruction": { "type": "string", "description": "Added in 3.3.1, optional, with oneMessage: the builder-fee approval's instruction (a sentence of ours), always told; the bot's message is not sent beside it." },
         "paged": { "const": true, "description": "Added in 3.3.0 (r608), optional: the venue's adapter has already paged this refusal, its one alert about the order (a swap that could not be prepared). The repair the refusal opens stays, without a message or a case of its own. Absent: not paged, as on every input journaled before it." },
-        "refusalClass": { "enum": ["below-minimum", "coins-short", "already-flat", "already-past", "position-mode", "key", "other"], "description": "Added in 3.2.1, optional: what the refusal says, classified by the venue's adapter from the venue's error code (Hyperliquid, which has no codes, from its words): below-minimum (under the exchange's minimum order value), coins-short (a spot balance short of the order), already-flat (a reduce-only order the venue says would increase the position), already-past (added 2026-11-20: a stop refused because its trigger is already past, only for the listed codes), position-mode (added 2026-12-23: the order names a position side the account's one-way or hedge mode does not have), key (added 2026-12-24: the exchange calls the account's key invalid, which says nothing of the order; an older build reads it as other), other. Absent on events journaled before it: their message is read as it was then." },
+        "refusalClass": { "enum": ["below-minimum", "coins-short", "already-flat", "already-past", "position-mode", "key", "account-unavailable", "other"], "description": "Added in 3.2.1, optional: what the refusal says, classified by the venue's adapter from the venue's error code (Hyperliquid, which has no codes, from its words): below-minimum (under the exchange's minimum order value), coins-short (a spot balance short of the order), already-flat (a reduce-only order the venue says would increase the position), already-past (added 2026-11-20: a stop refused because its trigger is already past, only for the listed codes), position-mode (added 2026-12-23: the order names a position side the account's one-way or hedge mode does not have), key (added 2026-12-24: the exchange calls the account's key invalid, which says nothing of the order; an older build reads it as other), account-unavailable (Coinbase refused trading for this account or portfolio), other. Absent on events journaled before it: their message is read as it was then." },
         "restricted": { "const": true, "description": "Added 2026-12-21, optional: the venue's adapter states the venue said this account cannot trade the market (Kraken's futures_trading disabled, on a futures order), so a permission refusal reads as the account's (\"Kraken doesn't let this account trade this pair\"), not the key's. Absent: the refusal is read by its words alone, as every event journaled before it." },
         "status": { "const": 401, "description": "Added 2026-12-23, optional: the HTTP status that refused the key, where the exchange's words name no code (Bybit's bare 401), so the case about a refused key can tell it. It changes nothing in the order. Absent: the refusal is read by its words alone, as every event journaled before it." },
         "at": { "$ref": "#/$defs/time" },
@@ -418,6 +434,7 @@
         "time": { "$ref": "#/$defs/time", "description": "Added 2026-12-26: the exchange's own time of the end, where its word is ahead of its trades (executed is more than is booked). Older events omit it; an older build skips it and loses nothing." },
         "oid": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Added 2026-12-26: the exchange's order id, on the end of a send that no acceptance named. Older events omit it." },
         "pastSells": { "const": true, "description": "Optional: the end of a stop on the exchange that protects something. goodcryptoX takes it over, and with its price already past it sells at once. Absent (every row of an earlier build): it waits in repair for the person." },
+        "crossedExit": { "const": true, "description": "Optional since 2026-12-28: the cancellation can preserve an exit already owed because the price crossed while the stop was being replaced. Older rows fold as before." },
         "setStays": { "const": true, "description": "Added 2026-12-25, optional: the end of a take profit or stop loss of a position's own TP/SL, or of an order's when the exchange canceled it in a liquidation. A liquidation of part of the position leaves the rest protected, and after a refused change an adopted stop goes back to the price Follow TPs had moved it to. Absent (every row of an earlier build): the TP/SL ended with the liquidation, and the stop went back to its plan's price." },
         "soldOnly": { "$ref": "#/$defs/soldOnly" },
         "oneGoes": { "$ref": "#/$defs/oneGoes" },
@@ -634,6 +651,7 @@
       "description": "The venue says this send is over and filled: Hyperliquid's filled reply, row or found order, Binance's FILLED, Bybit's Filled. executed is its figure, the size the send's fills must reach (origSz − sz when 0 ≤ sz < origSz, else origSz; a reply's totalSz when 0 < totalSz ≤ the size signed, else that size; an imported order's origSz − sz); never a fill. The order holds until its fills reach it, then closes; fills that never come go to repair (fills-missing) 180 s after the word. Added 2026-11-20; an older build does not read it.",
       "properties": {
         "type": { "const": "filled-end" },
+        "reportedAverage": { "$ref": "#/$defs/decimal", "description": "Average execution price explicitly stated by the exchange for its executed size. Optional on older reports and on reports without an average." },
         "stopFloor": {
           "type": "object",
           "additionalProperties": false,

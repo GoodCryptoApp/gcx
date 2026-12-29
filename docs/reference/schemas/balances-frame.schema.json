@@ -1760,6 +1760,8 @@
               "hold": {
                 "$ref": "#/$defs/figure"
               },
+              "hidden": { "const": true },
+              "hiddenReason": { "const": "lookalike" },
               "walletBalance": {
                 "$ref": "#/$defs/figure",
                 "description": "A coin of a Bybit unified wallet, an OKX trading account or a Hyperliquid unified or portfolio account only, where it differs from total (the equity, with the futures' unrealised profit or loss): the coin itself, which is what a bot holds and what its share of the coin is taken from. Null: not known (the exchange did not state it whole, as with a loan in the coin on OKX, or Hyperliquid's positions are not read), and no share is taken. Absent: total."
@@ -1888,6 +1890,14 @@
               "coin": {
                 "type": "string"
               },
+              "lookalike": {
+                "description": "The wallet's exact token meets the unsolicited look-alike rule.",
+                "const": true
+              },
+              "inUse": {
+                "description": "An order or bot on this wallet keeps the look-alike visible.",
+                "const": true
+              },
               "reason": {
                 "enum": [
                   "scam",
@@ -1974,6 +1984,7 @@
             }
           }
         },
+        "solanaUnitFactors": { "type": "object", "additionalProperties": { "type": ["string", "null"] }, "description": "Wallet display factors keyed by the exact holding id. Null means the factor is unread. Balance quantities stay counted." },
         "tokenDisplay": {
           "type": "array",
           "items": {

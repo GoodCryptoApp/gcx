@@ -29,7 +29,7 @@
         "templateId": {
           "description": "The stored notification template identifies the occurrence. The four loss templates identify daily, total, both, or unreadable loss.",
           "enum": [
-            "bot.sol-required", "account.sol-low", "account.sol-low-off", "account.sol-bought", "agent.loss-stop", "agent.loss-stop-total", "agent.loss-stop-both", "agent.loss-unsure",
+            "bot.sol-required", "account.sol-low", "account.sol-low-off", "account.sol-bought", "position.margin-call", "agent.loss-stop", "agent.loss-stop-total", "agent.loss-stop-both", "agent.loss-unsure",
             "dca.avg-not-placed", "dca.avg-not-placed-min", "dca.avg-canceled", "dca.avg-part-canceled",
             "dca.executed-safety", "dca.executed-safety-canceled", "dca.executed-enter", "dca.executed-tp",
             "dca.executed-tp-coin", "dca.executed-sl", "dca.stopped.tp-coin", "dca.close-position", "grid.fill", "order.fill", "order.partial",

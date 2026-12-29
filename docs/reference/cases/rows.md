@@ -68,7 +68,7 @@ A fill of the order: its size, price and fee, and the exchange's fill id.
 goodcryptoX looked an attempt up at the exchange by its client order id (after a lost answer or a restart): whether it was found.
 
 ## `rejected`
-The exchange refused an attempt, with its reason and text (see [the answers](errors.md)).
+The exchange refused an attempt, with its reason and text (see [the answers](errors.md)). A Solana rejection can include the wallet read behind a refused sale (`balanceRead`, with the slot removed from the case) and mark the send path as the owner of the order's case (`refusalReported`).
 
 ## `unknown`
 An attempt was sent and no answer came: its outcome is not known until a lookup.
@@ -123,7 +123,7 @@ The referral line was sent or declined.
 ## A bot's entries
 
 ## `bot`
-One input of a DCA bot: its creation and settings, a command, a timer, the allowance it read, a position or a liquidation, a price it heard.
+One input of a DCA bot, such as a command, a timer, an allowance, a position, a liquidation or a price. An unexplained Solana correction can include its wallet-read evidence, with the slot removed from the case.
 
 ## `bot.notify`
 The bot's notification switches changed.

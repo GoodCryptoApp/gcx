@@ -44,7 +44,7 @@ Simple answers such as Retry, Close position and Stop bot act here through the e
 
 **Still checking the orders in {account}…** is a yellow row for an account goodcryptoX could not fully check when it got the account ready. goodcryptoX reads that account's orders again by itself until it knows every one, and the row goes away by itself the moment it does. When several accounts are being checked they share one row: "Still checking the orders in Main and 2 more…". **Open** takes you to the first account's open orders in Trade; the × hides the row for every account in it. If an account's orders are still not known after 10 minutes, goodcryptoX sends one alert and keeps checking.
 
-An account that is slow to get ready shows **Waiting for {exchange} to answer** instead, until it is ready. When goodcryptoX already knows what holds the account, such as this computer's clock, you see that reason instead.
+An account that is slow to get ready shows **Waiting for {exchange} to answer** instead, until it is ready. When goodcryptoX already knows what holds the account, such as an API wallet that is no longer approved, you see that reason instead.
 
 The same words appear on the account's row in the account selector, on its card in Settings › Accounts, and under the buttons of the order form and the bot forms. While an account gets ready, those places say **Starting** (the forms say "{account} is starting"). An order or a bot you send then is not placed. You see the reason when goodcryptoX knows it, otherwise **Not sent. Try again**.
 
@@ -54,7 +54,7 @@ The same words appear on the account's row in the account selector, on its card 
 
 What needs your attention is a few lines under the page's title, one block, each with its button where there is something to press; a line goes as soon as it is no longer true.
 
-- **What keeps goodcryptoX from trading**: for example the computer's clock being off the exchange's, or exchange maintenance. The Trade page keeps this line, and the one below, and no other.
+- **What keeps goodcryptoX from trading**, for example exchange maintenance. The Trade page keeps this line and the one below.
 - **Hyperliquid's request allowance is used up** (the Trade page only; the Dashboard has its row in Needs your attention): how much was used, how many actions wait, and that they go one every 10 seconds in the order they were made.
 - Wallet expiry and builder-fee approval appear in **Needs your attention** on the Dashboard; elsewhere their existing notices remain.
 - **A new version is available**: **Update** installs it, **What's new** opens the version history.

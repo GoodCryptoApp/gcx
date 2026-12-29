@@ -43,6 +43,12 @@
           "const": true,
           "description": "Buy $GOOD in the same payment and burn it, for the GOOD discount (Solana only): with input any Solana coin but $GOOD, with spend USDC only."
         },
+        "solanaUnitFactor": {
+          "type": "string",
+          "description": "Effective Solana mint factor used when displaying the counted input for an unsigned build.",
+          "maxLength": 128,
+          "pattern": "^[0-9]+(\\.[0-9]+)?$"
+        },
         "input": {
           "type": "string",
           "description": "The coin amount to pay, in the coin's own units: a positive decimal with at most the coin's decimals, its atoms below 2^64 on Solana and Tron, 2^256 on EVM. One route call, exact input: the payment spends exactly this. Exactly one of amount, spend and input.",
@@ -696,6 +702,10 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 36
+              },
+              "solanaUnitFactor": { "type": "string", "description": "Wallet display factor for the counted balance on Solana." },
+              "pricePending": {
+                "const": true
               },
               "priceUsd": {
                 "type": "string",

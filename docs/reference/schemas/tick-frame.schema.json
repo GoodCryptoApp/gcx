@@ -11,6 +11,7 @@
     "last"
   ],
   "properties": {
+    "solanaUnitBasis": { "type": "object", "additionalProperties": false, "properties": { "base": { "$ref": "#/$defs/decimal" }, "quote": { "$ref": "#/$defs/decimal" } }, "description": "Verified per-mint factors for the Solana pair. An omitted leg is unknown. The frame carries counted price and supply." },
     "priceWait": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["kind", "since", "expiresAt"], "properties": {"kind": {"const": "jupiter-main"}, "since": {"type": "integer", "minimum": 0}, "expiresAt": {"type": "integer", "minimum": 0}}}, {"type": "null"}]},
     "display": {"$ref": "instrument-stats.schema.json#/items/properties/display"},
     "providerNotice": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["provider", "saved"], "properties": {"provider": {"enum": ["helius", "jupiter"]}, "saved": {"type": "boolean"}, "add": {"enum": ["titan"], "description": "Additive: the key the line asks for when it is not the notice\u2019s own provider\u2019s: Titan, while Jupiter\u2019s own limit holds an order and its key is saved with no Titan key. Absent otherwise and on older runtimes"}}}, {"type": "null"}]},

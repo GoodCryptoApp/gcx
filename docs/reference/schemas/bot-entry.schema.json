@@ -140,15 +140,30 @@
             "venue": { "type": "object", "properties": { "quote": { "type": "string", "description": "Catalogue quote currency, or Solana quote mint. Optional; absent on old rows. Only monetary bookkeeping waits for the catalogue, never a fill or the next order." } } },
             "receiptId": { "type": "string", "description": "Optional immutable venue payment identity on a funding input. Compatibility: absent on older inputs; their original id and display identity remain valid." },
             "type": { "enum": ["create", "step", "command", "timer", "allowance", "liquidation", "liquidation-fee", "position", "venue-flat", "funding", "funding-allocation", "released", "pause", "recheck", "wallet", "differs", "reattach", "correction", "foreign", "claim-released", "run", "leverage", "dust-conversion", "send-all", "top-up-spend", "swap-landed", "found", "averaging-quote", "averaging-unread", "entry-read", "split"] },
+            "balanceRead": {
+              "description": "Optional Solana wallet-read evidence on an unexplained correction. The recorded correction supplies the size and cost for replay.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["at", "scope", "method", "slot", "result"],
+              "properties": {
+                "at": { "type": "integer", "minimum": 0 },
+                "scope": { "enum": ["native", "spl", "token2022"] },
+                "method": { "enum": ["getBalance", "getTokenAccountsByOwner"] },
+                "slot": { "type": "string", "pattern": "^[0-9]+$" },
+                "result": { "enum": ["zero", "positive"] }
+              }
+            },
             "level": { "type": "integer", "minimum": 1, "description": "On averaging-unread, the one unsent level waiting for fresh reference evidence." },
             "retry": { "const": true, "description": "On averaging-unread, keep the current slot for a later verified price. Absent on the first implementation, which advanced the slot." },
             "fact": { "enum": ["price", "candles", "key-value"], "description": "On entry-read, the input the current entry needs." },
             "missing": { "type": "boolean", "description": "On entry-read, whether the input is still unavailable." },
             "config": { "$ref": "#/$defs/signalSettings" },
+            "handPlace": { "type": "boolean", "description": "On command, true identifies a panel or device action eligible to answer its own placement refusal. False on restore-level records an unowned placement under the attempt-based rule. An older restore-level row omits this field and retains its episode window. The flag affects notifications only." },
             "command": { "type": "object", "properties": {
               "orderId": { "type": "string", "minLength": 1, "description": "repair re-place only, added 2026-12-04: Retry bound to one stuck order whose cancel is unanswered; that order alone is re-placed (its cancel sent again). Absent on older commands: every stuck order." },
               "sentSize": { "const": true, "description": "restore-level only, added in 3.3.2 (2026-12-22): Fix failed of this build; the level goes for its amount at the price its order is sent at. Absent on older rows: the level keeps the size that build sent (a trailing level's, its rebound's). Previous builds ignore this additive field." },
               "inTurn": { "const": true, "description": "restore-level only, added in 3.3.2 (2026-12-24): written at a start, never by a caller, for an averaging level an older build left failed on Solana; it waits its turn, one averaging order at a time with the bot's Averaging protection wait between them. Absent: the level goes at once, as Fix failed sends it. An older build ignores it and sends it at once." },
+              "byHand": { "type": "boolean", "description": "Historical restore-level flag recording who pressed Retry. Replayed for compatibility. Current placement ownership is recorded on the input." },
               "keepFire": { "const": true, "description": "restore-level and retry only, added in 3.3.2 (2026-12-24): the app sent a Grid's refused exit again by itself (no SOL for its swap); one that had fired is sold at the price of that moment. Absent: a person's press, which arms a fired trailing exit again. Previous builds ignore this additive field." },
               "reclaims": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "force-close only: the released orders on a returned account that this Force close takes back, which the runtime chose and every fold reads, so a start, a case and the history fold to the bot the live step made. Written by the runtime, never by a caller; absent: none. An older build ignores it." },
               "fields": { "$ref": "#/$defs/signalSettings" },
@@ -177,6 +192,7 @@
             "leverage": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$", "description": "On allowance and leverage inputs, added 2026-10-17: a perpetual bot whose stop is the expected loss (settings slLossPct), the account's leverage on the coin, read with the allowance; the cycle entering now works its stop out at it and keeps it. Absent when not read, and for every other bot: the cycle's stop is then the bot's slPct. An older build ignores it." },
             "on": { "type": "boolean", "description": "On pause only: true pauses, false resumes." },
             "cause": { "type": "string", "description": "Differs and correction carry their own cause (described above). On released, added 2026-10-10: the bot's account was removed from gcx; the bot ends done error, its row's `released` account. Absent, as every older row: done stopped. An older build ignores it (done stopped)." },
+            "venueReason": { "const": "reduce-only", "description": "On a correction after the venue cancelled a resting close and a later read found the position flat." },
             "kind": { "const": "adl", "description": "On liquidation only, added 2026-10-05: the fill was the exchange's auto-deleveraging; the bot ends done (adl). Absent: a liquidation, as every older row. Its `size` is the bot's share of the fill (held over the exchange's position), as it always was the amount charged." },
             "feeUnknown": { "const": true },
             "unpriced": { "const": true, "description": "Fee completion of a forced execution without a venue price; preserves the native fee unit." },

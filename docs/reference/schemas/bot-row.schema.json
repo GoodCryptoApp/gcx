@@ -133,6 +133,7 @@
         "display": {
           "$ref": "instrument-display.schema.json"
         },
+        "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis", "description": "Current wallet display factors for this row’s counted values." },
         "instrumentId": {
           "type": "string"
         },
@@ -289,6 +290,7 @@
           "description": "The bot's own count of its current cycle, not the exchange's.",
           "properties": {
             "allocation": { "const": "unresolved" },
+            "averageFromFills": { "const": true, "description": "The cycle used a temporary price before its opening trades arrived. Display the bot’s own fill average when available." },
             "size": {
               "$ref": "order-row.schema.json#/$defs/decimal"
             },
@@ -611,6 +613,7 @@
         "tokenTaxIncomplete": { "const": true, "description": "The tax total includes estimated or unpriced costs. A zero known subtotal is unknown, never a proven zero tax." },
         "fundingIncomplete": { "const": true, "description": "Part of this bot's funding could not be read from the exchange. `funding` and the PnL leave it out." },
         "pnlNotPriced": {"const": true},
+        "signalReadError": {"type": "string"},
         "id": {
           "type": "string"
         },
@@ -623,6 +626,7 @@
           "description": "Added 2026-12-26: a count that grows when the Grid's row changed with no journal row (its funding is whole again, or a level's price or wait moved), so a row with the same seq and a greater count is the newer one. Absent: not changed so in this run."
         },
         "sourceId": { "type": "string" },
+        "solanaUnitBasis": { "$ref": "order-command.schema.json#/$defs/solanaUnitBasis", "description": "Current wallet display factors for this row’s counted values." },
         "instrumentId": { "type": "string" },
         "venue": { "type": "string" },
         "amm": {
@@ -759,6 +763,7 @@
               "pnl": { "const": "0" },
               "between": { "$ref": "lists-api.schema.json#/$defs/correction/properties/between" },
               "cause": { "$ref": "lists-api.schema.json#/$defs/correction/properties/cause" },
+              "venueReason": { "$ref": "lists-api.schema.json#/$defs/correction/properties/venueReason" },
               "reach": { "type": "integer" }
             }
           }
@@ -883,6 +888,7 @@
           "properties": {
             "size": { "type": "string" },
             "average": { "type": ["string", "null"] },
+            "averageFromFills": { "const": true, "description": "Use the Grid's own average while its reported opening still owes trades." },
             "vwap": { "type": "string" },
             "unrealized": { "type": ["string", "null"] },
             "waiting": { "type": "boolean" },

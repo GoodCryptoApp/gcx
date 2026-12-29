@@ -20,6 +20,9 @@
     "attribution": {
       "$ref": "coin-card.schema.json#/properties/attribution"
     },
+    "pricePending": {
+      "const": true
+    },
     "selection": {
       "type": "object",
       "additionalProperties": false,

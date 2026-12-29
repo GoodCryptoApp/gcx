@@ -167,6 +167,8 @@
             "SPL Noop",
             "Metaplex Token Metadata",
             "pump-stables-router",
+            "DFlow v4",
+            "DFlow v3",
             "other",
             "Raydium LaunchLab",
             "SolFi",
@@ -666,9 +668,25 @@
             "public"
           ]
         },
+        "rpcProvider": {
+          "description": "Closed provider label for the failed RPC attempt.",
+          "enum": ["helius", "publicnode", "pocket", "foundation", "tatum", "configured", "public"]
+        },
+        "rpcBackends": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "enum": ["helius", "publicnode", "pocket", "foundation", "tatum", "configured", "public", "foundation-mainnet", "foundation-beta"] }
+        },
         "fallback": {
           "description": "Outcome of trying a different RPC backend within this logical read.",
           "enum": ["recovered", "exhausted", "not-attempted"]
+        },
+        "outsideMovement": {
+          "description": "The reader's first failed movement check. Token balance directions refer to one account's delta.",
+          "enum": [
+            "withheld-fee-recipient", "mint-to", "burn", "close-account", "sync-native", "withheld-fee-reconciliation",
+            "token-balance-credit", "token-balance-debit", "token-balance-unchanged", "cleanup-transfer", "bridge-in-and-out", "off-route-transfer"
+          ]
         },
         "send": {
           "description": "The kind of send the occurrence's order was: a person's own order, a bot's level, a stop loss, or an exit (a take profit or a close). Absent where no order is known.",
@@ -689,11 +707,16 @@
           }
         },
         "name": {
-          "properties": {
-            "cls": {
-              "const": "UNKNOWN"
-            }
-          }
+          "anyOf": [
+            { "properties": { "cls": { "const": "UNKNOWN" } } },
+            { "required": ["code"], "properties": {
+              "cls": { "const": "UNAVAILABLE" },
+              "cause": { "const": "fill-unexplained" },
+              "stage": { "const": "read" },
+              "namespace": { "const": "program" },
+              "code": { "pattern": "^[0-9a-f]{16}$" }
+            } }
+          ]
         },
         "method": {
           "properties": {
@@ -717,6 +740,16 @@
             { "required": ["fallback"] }
           ]
         },
+        "rpcProvider": {
+          "properties": {
+            "endpoint": { "const": "rpc" }
+          }
+        },
+        "rpcBackends": {
+          "properties": {
+            "endpoint": { "const": "rpc" }
+          }
+        },
         "fallback": {
           "properties": {
             "endpoint": {
@@ -724,6 +757,24 @@
             },
             "stage": {
               "enum": ["read", "settle"]
+            }
+          }
+        },
+        "outsideMovement": {
+          "required": ["program", "code", "signature"],
+          "properties": {
+            "endpoint": { "const": "rpc" },
+            "stage": { "const": "read" },
+            "namespace": { "const": "program" },
+            "program": { "const": "other" },
+            "code": { "const": "unexplained-outside-movement" },
+            "signature": {
+              "required": ["evidence"],
+              "properties": {
+                "source": { "const": "solana:program" },
+                "code": { "const": "unexplained-outside-movement" },
+                "evidence": { "properties": { "kind": { "const": "invoked" } } }
+              }
             }
           }
         }

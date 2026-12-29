@@ -60,7 +60,7 @@ The chart opens on All.
 
 7D, 30D, 90D and 1Y show up once your bot has run longer than each period.
 
-7D and 30D have a bar a day, 90D a bar a week from Monday, and 1Y a bar a calendar month. All goes back to the bot's start: there a day is 24 hours, a week 7 days and a month 30 days, so W1 is the bot's first seven days whatever weekday it started, and an older bot gets a bar a calendar year. Press a week, a month or a year to see what is inside it, and the arrow to go back. Treat APR as a comparison, not promised earnings.
+The 7D and 30D ranges use 24-hour days, 90D uses seven-day weeks, and 1Y uses thirty-day months. Each bar shows the date it ends on, including the days inside an opened week or month. The 90D and 1Y tooltips show both ends of each span, with a year on each date outside the current year. While the bot runs, range boundaries move once a minute and the newest bar takes bookings made in that minute. A stopped bot's ranges count back from its exact stop time. The oldest bar takes the remaining time. All counts from the bot's start. W1 is its first seven days, M1 its first thirty days, and Y1 its first 365 days. Press a week or month to see the days counted from the start of that bar, or a year to see its thirty-day months. Press the arrow to go back. Treat APR as a comparison, not promised earnings.
 
 The bot's result covers its trades; your exchange's position figures cover the account position. Compare total results and the position still open when assessing performance.
 
