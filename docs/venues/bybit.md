@@ -159,7 +159,7 @@ The form starts with Bybit for supported stops. Trailing stops run in goodcrypto
 
 ## Orders awaiting confirmation
 
-If Bybit’s answer is missing, the order shows **Unknown** and goodcryptoX keeps checking. Press **Refresh** on the order to read it again now. goodcryptoX never sends it again while the outcome is unknown.
+If Bybit’s answer is missing, the order shows **Checking with Bybit** while goodcryptoX finds out what happened. It shows **Unknown** only if goodcryptoX still could not find out, usually after two minutes. Press **Refresh** on the order to read it again now. goodcryptoX never sends it again while the outcome is unknown.
 
 ## Sub-accounts
 

@@ -71,7 +71,7 @@
         "sent": { "type": "boolean" }, "checking": { "type": "boolean" }, "notPlaced": { "type": "boolean" },
         "cancelling": { "type": "boolean" }, "terminalOutcome": { "enum": ["filled", "partial"] },
         "feeIncomplete": { "const": true, "description": "3.3.1: a send of this order (any of them) has a commission the venue has not valued yet: `fees` is not final. Absent: final." },
-        "error": { "type": "object", "properties": {
+        "error": { "type": "object", "description": "Why the order is in error. Since 3.3.2 also on an order with `status: unknown` whose answer did not come in time; absent while goodcryptoX still asks the venue.", "properties": {
           "why": { "type": "string" }, "reason": { "type": "string" }, "errorType": { "type": "string" },
           "exchangeWords": { "$ref": "order-row.schema.json#/properties/exchangeWords" },
           "refusalBy": { "$ref": "order-row.schema.json#/properties/refusalBy" }

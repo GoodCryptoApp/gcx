@@ -8,9 +8,9 @@ filled. goodcryptoX cannot tell which until the exchange says so, so it checks, 
 
 - **"Checking with …"** names the exchange in the order's row while goodcryptoX is finding out. It
   is not an alarm: goodcryptoX planned this step, so you get no notification.
-- **Usually it is settled within about two minutes**: the exchange shows the order (resting, filled or
+- **Usually it is settled within about two minutes, a swap within one**: the exchange shows the order (resting, filled or
   refused) and the row becomes what it really is, or the exchange's records show it never arrived.
-- **Still not known after two minutes:** the order goes to repair and its row reads "Unknown: The order's state on the exchange is unknown" (every reason after "Unknown:": [What the status words mean](../concepts/states.md#the-reasons-after-unknown)), and goodcryptoX keeps checking and sends nothing meanwhile.
+- **Still not known after two minutes, or after one for a swap:** the order goes to repair and its row reads "Unknown: The order's state on the exchange is unknown" (every reason after "Unknown:": [What the status words mean](../concepts/states.md#the-reasons-after-unknown)), and goodcryptoX keeps checking and sends nothing meanwhile.
   For a stop-loss, a take-profit, a Close, a Grid's trailing exit that fired, your own reduce-only order, your own stop, trailing or market sale on spot, or a swap it tells you once, right then. For any other order it tells you once if the
   answer is still missing ten minutes after it was lost; settled before that, you get no message about it. If the answer arrives
   later, the order carries on from it and leaves repair.
@@ -42,7 +42,8 @@ filled. goodcryptoX cannot tell which until the exchange says so, so it checks, 
   "duplicate nonce", goodcryptoX knows one of them arrived and checks at once.
 - **Proven not placed: sent again by itself.** Once goodcryptoX proves the first never arrived, however long after it was due,
   it sends it again by itself, sized from what is still needed: with a new id on Hyperliquid, the same id on Binance crypto
-  and Bybit. Each new send follows its own proof. An order on an exchange's orderbook goes again up to three times, then waits
+  and Bybit. Each new send follows its own proof; while it has no answer the row says "Checking with …" again, never that the
+  order was not placed. An order on an exchange's orderbook goes again up to three times, then waits
   in repair; a swap keeps going after a wait that grows (3, 6, 12, 24 and 48 seconds, then every minute) until it is placed or
   ends. A stop's order (an averaging order of a bot on Solana, a stop-loss) is sent again only while its price still holds; when
   the price has moved back, it waits for its price again. An order an earlier version left in repair this way is sent again at
@@ -52,7 +53,7 @@ filled. goodcryptoX cannot tell which until the exchange says so, so it checks, 
 
 ## The one case that needs you
 
-An order **still unknown at two minutes** waits in repair as "Unknown: The order's state on the exchange is unknown"
+An order **still unknown at two minutes**, or a swap at one, waits in repair as "Unknown: The order's state on the exchange is unknown"
 while goodcryptoX keeps checking; it is never sent again until the exchange's records answer. If it is a stop-loss, the position
 has no stop until it is settled, and goodcryptoX says so. Check the exchange itself if you want to know sooner. One rarer case
 ends in repair as "The order was never placed" with **Retry** and **Cancel**, because a second send could double
@@ -76,7 +77,7 @@ however long goodcryptoX was away ([After goodcryptoX was off](missed-orders.md)
 
 ## For agents and scripts
 
-An order in this state is a row of the `orders` topic with `status: "unknown"` and no `reason` (checking), or with a
-`reason` once it is in repair. The journal carries the event `not-placed` (with `measured`, and the counts of clean
+An order in this state is a row of the `orders` topic with `status: "unknown"` and no `why` (checking), or with a
+`why` once it is in repair. The journal carries the event `not-placed` (with `measured`, and the counts of clean
 reads) and `proof` on `unknown`; both are additive. A small file, `pins.json` in the data folder, carries the measured
 numbers; with no file, the cautious values apply.

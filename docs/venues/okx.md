@@ -69,7 +69,7 @@ goodcryptoX holds the stop itself where OKX holds none for your account and mark
 
 ## Orders awaiting confirmation
 
-If OKX's answer is missing, the order shows **Unknown** while goodcryptoX checks what happened. This includes stops held by OKX. goodcryptoX can send an order again once it confirms that OKX never placed it.
+If OKX's answer is missing, the order shows **Checking with OKX** while goodcryptoX finds out what happened. It shows **Unknown** only if goodcryptoX still could not find out, usually after two minutes. This includes stops held by OKX. goodcryptoX can send an order again once it confirms that OKX never placed it.
 
 ## Fees
 
