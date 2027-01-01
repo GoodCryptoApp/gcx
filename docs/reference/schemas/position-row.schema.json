@@ -129,6 +129,15 @@
     "size": { "$ref": "order-row.schema.json#/$defs/decimal" },
     "personalSize": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "max(0, venue quantity in this direction minus signed current DCA/Grid books in this direction). Zero while flat. Opposing bot books count with their sign. Released/done books are personal. Absent on older runtimes or when size is unread. This is quantity ownership, not uncovered exit capacity or personal cost." },
     "personalEntry": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Added 2026-12-25, optional: the average your part stands at by your own fills, where entryPrice is another because a bot's coins are in it or were. Your 6 at 80 beside a bot's 6 at 100: entryPrice 90, personalEntry 80. A TP/SL of your part counts from it. Absent: entryPrice is yours." },
+    "waitingStop": { "type": "object", "additionalProperties": false, "required": ["id", "state", "type", "side", "size"], "description": "Added 2026-12-30, optional: this position's stop for less than 100%, saved in the first minutes after an update. waiting: taken and not set yet, goodcryptoX sets it by itself when those minutes end; what the position had before stays. refused: it could not be set and the position has no such stop. Absent: neither.", "properties": {
+      "id": { "type": "string", "minLength": 1, "description": "Ends it: POST /api/v1/exits/{id}/cancel." },
+      "state": { "enum": ["waiting", "refused"] },
+      "type": { "enum": ["stop-market", "trailing"] },
+      "side": { "enum": ["buy", "sell"] },
+      "size": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Its share of your part of the position now." },
+      "triggerPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Absent on a trailing stop." },
+      "trailDistance": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "A trailing stop's distance, in percent." }
+    } },
     "botShares": { "type": "array", "description": "The exact current bot books for this account and instrument/hedge side. Signed sizes (long positive, short negative), zero/released books omitted. Legacy bots remains absolute badge/Close-all claims and must not be used to derive personalSize.", "items": { "type": "object", "additionalProperties": false, "required": ["botId", "kind", "size"], "properties": { "botId": { "type": "string" }, "kind": { "enum": ["dca", "grid"] }, "size": { "$ref": "order-row.schema.json#/$defs/signed" }, "name": { "type": "string" } } } },
     "entryPrice": { "$ref": "order-row.schema.json#/$defs/decimal", "description": "Original average entry from the venue; unchanged by session settlement. Compatibility: Bybit continues serving avgPrice (50000 in the differing-session example), never replacing it with sessionAvgPrice (55000)." },
     "markPrice": { "$ref": "order-row.schema.json#/$defs/decimal" },

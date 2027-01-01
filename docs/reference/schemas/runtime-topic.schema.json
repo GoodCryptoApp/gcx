@@ -48,7 +48,7 @@
     },
     "keys": {
       "type": "integer", "minimum": 1,
-      "description": "A counter the runtime moves, at most once a second, whenever what a key's row shows changes (its loss limit's stop or its end, a Resume, a Save of its limits, a limited key's loss so far); a panel showing the keys reads them again when it moves. Absent until it first moves, and from older runtimes."
+      "description": "A counter the runtime moves, at most once a second, whenever what a key's row shows changes (its loss limit's stop or its end, a change to the closes it still owes, a Resume, a Save of its limits, a limited key's loss so far). Settings and the Dashboard read their keys again when it moves. Absent until it first moves, and from older runtimes."
     },
     "accounts": {
       "type": "integer", "minimum": 1,

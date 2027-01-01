@@ -65,7 +65,7 @@ While checking a level, a bot waits for a quote that meets its price. If a swap 
 
 ## A swap in Orders and History
 
-A swap is an order like any other: the same row in Orders and History and the same card (see [Lists](../panel/lists.md)). Its row says what you sold and what you got (**10 USDC → 0.1316 SOL**), from the amounts the chain moved. On its card, **Max slippage** is the most it was allowed to fall short of the price it was built at; **Slippage** is how much less it got than it was quoted to give when it was sent (or how much better); **Price impact** is how much it moved the price, as it was worked out when it was sent; a coin's own tax is never part of it. The quote and the impact are saved with the send and read again after a restart; none of this asks any provider for anything more. A swap routed by a managed router reads **Router** under Broadcast mode, and no router is named on the card.
+A swap is an order like any other: the same row in Orders and History and the same card (see [Lists](../panel/lists.md)). Its row says what you sold and what you got (**10 USDC → 0.1316 SOL**), from the amounts the chain moved. On its card, a landed swap shows one **Slippage** row with how much less it got than quoted when it was sent (or how much better) beside the limit it used (**1.55% better · max 5%**); **Max slippage** stands alone only until the swap lands. **Price impact** is how much less you got than at the pool's price just before your swap, fees not counted; before it fills, it's what the quote expected. Where the pools the swap went through don't show their price, it stays the quote's estimate, marked "≈". A coin's own tax is never part of it. **Fees** shows the total in the quote coin, and the arrow at its end opens each fee (Rent paid is not part of the Fees total). These figures are saved with the swap and read again after a restart; none of this asks any provider for anything more. A swap routed by a managed router reads **Router** under Broadcast, and no router is named on the card.
 
 When Solana confirms a swap and its amounts are still being read, the card says **Checking with Solana** and offers **Refresh**. A completed swap shows what you spent and what you received, including a receipt of zero. For example, spending 100 USDC for zero DOG realizes a $100 loss and leaves the basis of any DOG already held as it was.
 
@@ -134,7 +134,9 @@ If the chain confirms a swap but has yet to provide either token amount, its ord
 
 Open a triggered exit's order details and look under **Fees** for **Swap fee waived**. An exit can use a route without goodcryptoX's fee if a route with it is unavailable.
 
-History shows swaps made outside goodcryptoX when the wallet's Solana records identify the swap and both amounts.
+History shows swaps made outside goodcryptoX when Solana's records account for both amounts. Transfers lists separate payments and receipts from the same transaction on their own lines.
+
+When an unlisted program takes one coin and pays another, History counts the pair as a trade with its usual profit calculation. When goodcryptoX recognizes the lending program or its method, Transfers lists the coins out and in without counting a trade profit.
 
 ## Token tax in order details
 

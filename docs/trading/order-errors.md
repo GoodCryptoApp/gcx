@@ -133,6 +133,7 @@ On Solana, a swap shows a plain reason when the router, provider or network coul
 | **Jito didn't take this swap. Set Broadcast mode to Priority, or try again** | The Jito bundle did not land. Switch **Broadcast mode** to **Priority** or raise the Jito tip and try again. |
 | **This token account cannot trade. Check the token account** | The token account is frozen or closed and cannot move funds. |
 | **You can't trade this coin here. Choose another coin** | This coin cannot be traded on Solana with this wallet. |
+| **This wallet can't pay network fees. Use another wallet** | Another program owns this wallet's account on Solana, so the network takes no fee from it. Nothing was sent. Use another wallet; if you didn't set this up yourself, treat the wallet as compromised. |
 | **Signing failed. Check the key and account** | Unlock the key store or restore the wallet's private key in **Settings › Accounts › Solana**. |
 | **The provider key was refused. Check the provider key** | Check or replace the provider key under **Settings › Accounts › Solana › Power up Solana**. |
 | **The provider is busy. Try again later** / **The provider did not answer. Try again later** | Temporary provider rate limit or outage. Try again shortly, or add your own provider key under **Power up Solana**. |

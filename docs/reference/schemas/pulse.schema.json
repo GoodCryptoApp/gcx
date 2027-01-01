@@ -112,6 +112,13 @@
           "items": { "type": "string", "pattern": "^[a-z0-9-]{1,32}/(market|stock|coin|price)$" },
           "description": "The lists an exchange refused that day for the installation's country, each once: one of goodcryptoX's exchanges and the kind of its list (its markets, its stock tokens, its coins' names, its prices), as binance/market. It names no country. Absent when none was refused."
         },
+        "charts": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": { "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{ "type": "string", "pattern": "^[a-z0-9-]{1,32}/(drawn|filled|hole|failed)$" }, { "type": "integer", "minimum": 1, "maximum": 100000 }], "items": false },
+          "description": "How the charts opened that day came out, each code once with its number of charts: one of goodcryptoX's exchanges and drawn (every candle there), filled (a stretch of missing candles that came within 10 seconds), hole (one that did not) or failed (no chart), as [\"solana/hole\", 2]. No pair, no period. Absent when no chart was opened."
+        },
         "lateUpdates": { "type": "integer", "minimum": 1, "maximum": 144, "description": "How many times that day the app started over ten minutes after an update had stopped it. Absent on a day with none." },
         "reports": {
           "type": "object",

@@ -8,7 +8,7 @@ Each address on Hyperliquid (your main account, and each sub-account on its own)
 
 When it is used up, Hyperliquid allows **one request every 10 seconds** on that address. goodcryptoX then:
 
-- sends that account's actions **one every 10 seconds, in the order they were made**: an order you placed before a stop-loss fired goes before it, and a bot's orders take their place in the same line (the bot's own steps keep their order). Nothing is refused and nothing is dropped.
+- sends that account's actions **one every 10 seconds**: first what takes you out of a position (a stop loss, a take profit, your Close), then your cancels, those an exit waits for and margin you add, then everything else in the order it was made. A cancel that frees what an exit needs goes before that exit, and after ten exits the first of your waiting cancels goes. Nothing is refused and nothing is dropped.
 - shows each waiting order as **"Waiting: Hyperliquid allows this account one request every 10 seconds (2 ahead)"** in the orders list. **Cancel** takes a waiting order out of the line at once: it never reached Hyperliquid, so nothing needs cancelling there.
 - says so on the Trade page in one line: "Main: request allowance used up (10,400 of 10,400) · waiting: 3" (trading earns allowance: 1 request per 1 USDC traded)
 - puts a row with a yellow dot in the Dashboard's **Needs your attention**: "Waiting for Hyperliquid's allowance · Main · Waiting: 3 · one every 10 seconds", with **Open** (the open orders) and **Done** (hides the row on every screen; a new episode shows it again).

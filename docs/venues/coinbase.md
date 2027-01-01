@@ -47,6 +47,8 @@ Coinbase's USD and USDC alias pairs share live prices, books and trades. US and 
 
 Across Spot, US and European futures, and Global Derivatives perpetuals, stops and trailing stops are held by goodcryptoX. Native venue stops are not used. Keep goodcryptoX running, connected and authorized for them to fire. Closing the browser leaves goodcryptoX running. Leverage and margin settings are read-only.
 
+If two bots hold the same coin on one Coinbase account and you sell some of it by hand, a bot's stop still sells its full size at once. Coinbase doesn't tell goodcryptoX right away what is left, and a stop never waits to ask, so the sale can take coins the other bot counts on.
+
 ## If something goes wrong
 
 | You see | What to do |

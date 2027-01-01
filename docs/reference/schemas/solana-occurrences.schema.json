@@ -689,6 +689,59 @@
             "token-balance-credit", "token-balance-debit", "token-balance-unchanged", "cleanup-transfer", "bridge-in-and-out", "off-route-transfer"
           ]
         },
+        "shape": {
+          "description": "What a wallet transaction the app could not name did: public program ids, counts and the reader's reason. A count's maximum stands for that many or more. No account, coin, signature or amount. Our server also refuses an id that is not 32 bytes, a program listed twice and a method that is on none of goodcryptoX's lists.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["decoder", "programs", "refusal", "sol", "signed", "out", "in", "recipients", "payers", "tips", "sent", "opened", "closed", "minted", "burned"],
+          "properties": {
+            "decoder": { "description": "The version of the reader that refused it.", "type": "integer", "minimum": 1, "maximum": 9999 },
+            "programs": {
+              "description": "The programs that ran, in order, each once, Solana's own left out.",
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id"],
+                "properties": {
+                  "id": { "type": "string", "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$" },
+                  "name": { "$ref": "#/$defs/diagnostic/properties/name" }
+                }
+              }
+            },
+            "refusal": {
+              "description": "Why the reader refused it: a name of its own, or a token or System instruction it does not read.",
+              "anyOf": [
+                { "type": "string", "pattern": "^(?:ata|token|token2022|system):[A-Za-z0-9-]{1,64}$" },
+                { "enum": [
+                "balance-keys-unresolved", "token-index-unresolved", "unknown-token-program", "ownership-changed", "duplicate-token-balance",
+                "unsupported-outside-swap-instruction", "unreadable-attested-route-instruction", "invalid-jupiter-fee-role",
+                "unbound-jupiter-shared-route", "unbound-jupiter-route", "outside-route-ownership", "unbound-jupiter-shared-token-account",
+                "outside-swap-signer-unavailable", "outside-shared-settlement-unavailable", "unavailable-successful-transaction",
+                "outside-swap-signer-or-route-unavailable", "outside-swap-assets-unavailable", "outside-swap-settlement-unavailable",
+                "outside-instruction-root-missing", "unexplained-outside-instruction", "unsupported-outside-instruction", "unknown-transfer-program",
+                "transfer-mint-program-mismatch", "outside-transfer-fee-exceeds-payment", "unexplained-outside-movement",
+                "unexplained-native-cashflow", "outside-details-unavailable", "unreadable-route-invocation", "truncated-route-event",
+                "unreadable-route-settlement", "titan-swap-kind"
+                ] }
+              ]
+            },
+            "leg": { "$ref": "#/$defs/diagnostic/properties/outsideMovement" },
+            "sol": { "description": "Which way the wallet's SOL went, the network fee apart, wrapped SOL counted as SOL.", "enum": ["out", "in", "none"] },
+            "signed": { "description": "Whether the wallet signed it.", "type": "boolean" },
+            "out": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "in": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "recipients": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "payers": { "type": "integer", "minimum": 0, "maximum": 3 },
+            "tips": { "type": "integer", "minimum": 0, "maximum": 2 },
+            "sent": { "type": "integer", "minimum": 0, "maximum": 2 },
+            "opened": { "type": "integer", "minimum": 0, "maximum": 2 },
+            "closed": { "type": "integer", "minimum": 0, "maximum": 2 },
+            "minted": { "type": "integer", "minimum": 0, "maximum": 2 },
+            "burned": { "type": "integer", "minimum": 0, "maximum": 2 }
+          }
+        },
         "send": {
           "description": "The kind of send the occurrence's order was: a person's own order, a bot's level, a stop loss, or an exit (a take profit or a close). Absent where no order is known.",
           "enum": [
@@ -759,6 +812,14 @@
             "stage": {
               "enum": ["read", "settle"]
             }
+          }
+        },
+        "shape": {
+          "properties": {
+            "endpoint": { "const": "rpc" },
+            "stage": { "const": "read" },
+            "namespace": { "const": "program" },
+            "cause": { "enum": ["unknown", "fill-unexplained"] }
           }
         },
         "outsideMovement": {

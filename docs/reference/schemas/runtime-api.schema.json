@@ -1826,6 +1826,10 @@
           ],
           "description": "When the last check ended, in milliseconds since the epoch."
         },
+        "goodAt": {
+          "type": "integer",
+          "description": "While the last check failed, and through the next one until its answer: when a check was last answered, in milliseconds since the epoch. The panel says since which day it can't check once this is a day old. Absent when the last check was answered, where no answered check is known, on the Internal tier without its token file, and on an older runtime."
+        },
         "canUpdate": {
           "type": "boolean",
           "description": "A press installs at once (POST /api/v1/updates/apply, the panel's Update and Try again): a newer release, a helper that swaps the app (gcx.app) or, on a server, the updater beside gcx in the compose file, and not a development build, which reports a release but is never updated by gcx. Also true for a build the helper could not install or put back (refused: never installed again by itself). Also true during a check and during the silent download (a press joins it); false while `installing`."

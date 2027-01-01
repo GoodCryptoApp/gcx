@@ -494,7 +494,17 @@
         },
         "refused": { "type": "string", "deprecated": true, "description": "Deprecated: never sent any more. It said a sub-account or a vault took no new order or bot after Hyperliquid refused gcx's builder fee there; now each order carries the fee and Hyperliquid answers each one. Kept in the schema for one release, as the no-breaking-changes rule asks." },
         "wallet": { "enum": ["expired", "removed"], "description": "Expired is an adjacent panel notice and does not disable Buy, Sell or Launch or produce local 422 api-wallet; sends reach the venue. Genuine removal retains the fresh-read refusal and disabled actions. An elapsed verified deadline remains expiry even if the wallet is pruned from the venue list. Already-held DCA renewal semantics stay. Absent: neither, or no runtime is open." },
-        "held": { "const": true, "description": "Additive: trading is held and commands answer 422 `held`. With readable absent, this version also cannot read the venue (for example after a put-back). With readable true, account reads continue." },
+        "held": { "const": true, "description": "Additive: trading is held. With readable true, account reads continue." },
+        "heldRefusal": {
+          "description": "Optional refusal code and message for a held account when the runtime is open.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rejected", "text"],
+          "properties": {
+            "rejected": { "type": "string" },
+            "text": { "type": "string" }
+          }
+        },
         "bnbFees": { "$ref": "#/$defs/bnbFeesState", "description": "Additive: Pay fees in BNB on a Binance account, as Binance said it on the last read (at connect, after a key or mode change, and after every change). Absent before the first read" },
         "unfunded": { "type": "boolean", "description": "Additive: a Hyperliquid account connected before its first deposit and whose API wallet is not approved yet. True: Hyperliquid does not know the wallet, it waits for its first deposit. False: the deposit arrived, the API wallet is the person's to approve. Absent: every other account, and one whose API wallet is approved. An AsterDEX account serves true while AsterDEX says it had no deposit yet, whatever its API wallet, and nothing here afterwards; its `account-state` stream says both." },
         "positionModes": { "type": "object", "additionalProperties": false, "properties": { "usdm": { "type": "boolean" }, "coinm": { "type": "boolean" } }, "description": "Additive: last confirmed position mode per account/futures family; true is hedge mode. Missing is unknown. A failed read preserves the last fact" },

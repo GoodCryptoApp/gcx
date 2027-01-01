@@ -8,7 +8,7 @@
     "moneyOrNull": { "oneOf": [{ "$ref": "#/$defs/money" }, { "type": "null" }] },
     "liveTotal": {
       "type": "object",
-      "description": "The current Dashboard Total within the caller's authorized, included accounts. Holds known equity, including the open part. An empty included scope has value zero. Where the included accounts are still waiting for a balance frame, the values are null. Optional on older runtimes.",
+      "description": "The current Dashboard Total within the caller's authorized, included accounts. Holds known equity, including the open part. An empty included scope has value zero. While an included account is still waiting for its balance, the values are null. An account connected or put back into the portfolio while gcx runs leaves the Total of the others as it was until it is read whole: its balance, its vaults and staking, and its prices, a missing price for 30 seconds at most. `counted` names the accounts summed and `coverage` says how many have answered. Optional on older runtimes.",
       "additionalProperties": false,
       "required": ["usd", "value", "currency", "asOf", "stale", "coverage"],
       "properties": {
@@ -16,7 +16,7 @@
         "value": { "$ref": "#/$defs/moneyOrNull", "description": "The live Total in `currency` at the current rate." },
         "currency": { "type": "string", "description": "The current base currency. USD while its rate is unavailable." },
         "asOf": { "type": "integer", "minimum": 0, "description": "When the runtime sampled the live Total, in milliseconds since the epoch. Individual input reads can be older." },
-        "stale": { "type": "boolean", "description": "An included account has a stale or failed balance or supplement read." },
+        "stale": { "type": "boolean", "description": "An included account has a stale or failed balance or supplement read. One that has not answered since it was connected does not set it." },
         "coverage": {
           "type": "object",
           "additionalProperties": false,
@@ -26,7 +26,8 @@
             "read": { "type": "integer", "minimum": 0, "description": "Included accounts with a usable balance frame, including retained reads." },
             "complete": { "type": "integer", "minimum": 0, "description": "Read accounts whose balance, supplement, price and holding coverage has no known gaps." }
           }
-        }
+        },
+        "counted": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "The accounts the amount sums, sorted by id; empty while the values are null. Absent from older runtimes. Added 2026-12-30." }
       }
     },
     "endpoint": {
@@ -60,7 +61,9 @@
         "profit": { "$ref": "#/$defs/moneyOrNull", "description": "Profit in the base currency over the selected span. Accounts counted by balance change include deposits and withdrawals. Null when the span cannot be measured." },
         "profitPercent": { "$ref": "#/$defs/moneyOrNull", "description": "Profit as a percent of your own money, weighted by the time it was in the account. Money out counts as profit first. An emptied level keeps the percentage at its last withdrawal until funds come in. Null when profit is null or there is no positive base for the percentage." },
         "balanceOnly": { "type": "integer", "minimum": 0, "description": "The number of accounts whose PnL includes deposits and withdrawals because it uses their balance change." },
-        "flowsKnown": { "const": false, "description": "Present and false when every counted account's PnL uses its balance change: flows then measures none of their deposits and withdrawals. Also present and false when the window holds a stretch of an account whose income goodcryptoX could not tell from money moved: what that stretch changed is then part of flows, and nobody deposited or withdrew it. Absent otherwise (the default, and from older runtimes)." },
+        "flowsKnown": { "const": false, "description": "Present and false when every counted account's PnL uses its balance change: flows then measures none of their deposits and withdrawals. Also present and false when the window holds a stretch of an account whose income goodcryptoX could not tell from money moved: what that stretch changed is then part of flows, and nobody deposited or withdrew it. Also while an account is in `joining`: money moved to it from another account reads as money out until its first whole reading. The same when the only money in or out of the accounts measured is flowsUnread. Absent otherwise (the default, and from older runtimes)." },
+        "flowsUnread": { "$ref": "#/$defs/money", "description": "The part of flows that is the money of wallets that could not be read and has not come back as it left, in the base currency: negative while it is out. Nobody deposited or withdrew it, so deposits and withdrawals are flows less this. Added 2026-12-30. Absent when there is none, and from older runtimes." },
+        "held": { "const": true, "description": "Present and true on the live figures of the dashboard topic when an account in the window has a wallet that has not been read since goodcryptoX AI started, so its part of these figures stays at its last settlement. It is gone once that wallet answers or the history settles without it. Absent otherwise (the default, and from older runtimes)." },
         "flows": { "$ref": "#/$defs/moneyOrNull", "description": "Money in less money out in the base currency. Transfers between counted accounts cancel when both ends have the same value. Null when unmeasured." },
         "closed": { "$ref": "#/$defs/moneyOrNull", "description": "Closed trades and funding in the base currency. Null unless every counted account has a complete closed record for the span." },
         "rest": { "$ref": "#/$defs/moneyOrNull", "description": "Profit less closed trades and funding in the base currency. Null when closed is null." }
@@ -79,12 +82,14 @@
         "nowBucket": { "type": "integer", "minimum": 0, "description": "Added 2026-12-13 (additive): the start of the bucket that holds the series' now, in milliseconds since the epoch: the live end's bucket on the same grid as the points' `bucket`. Absent from a series with no point, and from older runtimes." },
         "since": { "type": ["integer", "null"], "description": "The subject's first drawn moment, in milliseconds, when it starts after the period's start; null when it covers the period (and for allTime). For the portfolio and an account it is the history's first moment; for a coin its own first point, so after an update that changed what its figure means, the update." },
         "counted": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "The portfolio's series only (no sourceId, token or coin): the accounts included in the series, sorted by id, within a key's accounts. The portfolio's inclusion settings, retained removals and the period's readable balance endpoints determine this set. Absent from an account's or a coin's series and from an older runtime's answer. Added 2026-11-22." },
+        "joining": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Of `counted`, the accounts with no whole reading recorded yet, sorted by id. Their money is in no point of the series, except for those also in `partial`; `liveTotal.counted` says whether the live Total has it. Absent when there is none, and from older runtimes. Added 2026-12-30." },
+        "partial": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Of `joining`, the accounts whose money is already in a point of the series, by a reading that was not whole, sorted by id. Absent when there is none, and from older runtimes. Added 2026-12-30." },
         "flowsFrom": { "type": ["integer", "null"], "description": "The portfolio or account's original measured cash-flow start in milliseconds since the epoch. It survives thinning. Older stores first establish it from the earliest retained measured point. Null without measured data. Absent on coin histories and older runtimes." },
         "balanceFrom": { "type": "integer", "description": "The opening balance's observation time in milliseconds since the epoch when only one display bucket is available and its point is the terminal observation. Otherwise the series shows its opening. Absent on older runtimes." },
         "observedThrough": { "type": "integer", "description": "Runtime time in milliseconds since the epoch of the latest valued observation in the portfolio or account series. A displayed timestamp can be its bucket's opening. Absent if unavailable, on coin series, and on older runtimes." },
         "summary": { "$ref": "#/$defs/summary", "description": "The period's balance and profit figures. Absent on coin histories and older runtimes." },
         "liveTotal": { "$ref": "#/$defs/liveTotal", "description": "The scoped live Total. Present on the portfolio's series only when the runtime supplies a live read." },
-        "periodChange": { "$ref": "#/$defs/periodChange", "description": "The number shown beside the live Total for the period served. Present with liveTotal only. Use `since` for a shortened period." },
+        "periodChange": { "$ref": "#/$defs/periodChange", "description": "The number shown beside the live Total for the period served. Null while the live Total is not known, or while the series holds an account the live Total does not count yet. Present with liveTotal only. Use `since` for a shortened period." },
         "points": {
           "type": "array",
           "maxItems": 401,

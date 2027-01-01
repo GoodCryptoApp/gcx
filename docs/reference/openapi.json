@@ -482,7 +482,7 @@
         "x-gcx-tool": {
           "name": "order",
           "title": "Read an order",
-          "description": "Read row, children, chain and events by `orders` or `history` ID. Only explicit position TP/SL sets show read-only `followPosition` and `bracket.followPosition`, including false. `bracket.spec` stores the plan. Read a swap's fees, route, the router it went through (`amm.router`, where the swap recorded one) and transaction signature. Open `https://solscan.io/tx/<signature>` to view it. feeWaived means goodcryptoX waived its swap fee. `note`: the order's note, shared with its take-profits and stop-loss. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. The swap's saved attempt is `amm`. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the price impact in percent, without a coin's own transfer tax.",
+          "description": "Read row, children, chain and events by `orders` or `history` ID. Only explicit position TP/SL sets show read-only `followPosition` and `bracket.followPosition`, including false. `bracket.spec` stores the plan. Read a swap's fees, route, the router it went through (`amm.router`, where the swap recorded one) and transaction signature. Open `https://solscan.io/tx/<signature>` to view it. feeWaived means goodcryptoX waived its swap fee. `note`: the order's note, shared with its take-profits and stop-loss. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. The swap's saved attempt is `amm`. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the price impact in percent, without a coin's own transfer tax: what the quote expected (`priceImpactQuoted`) until it fills, then with `priceImpactFrom` \"pool\" how much less it got than at the pools' price just before it, fees not counted, or \"quote\" still that estimate.",
           "annotations": {
             "title": "Read an order",
             "readOnlyHint": true
@@ -2291,7 +2291,7 @@
         "x-gcx-tool": {
           "name": "history",
           "title": "Read finished orders",
-          "description": "Finished orders (filled, cancelled, failed), newest first, a page at a time. Pass `nextCursor` back as `cursor` with the same filters for the next page. To filter by type, side or text use `lists`. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. The swap's saved attempt is `ammExecution`. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the price impact in percent, without a coin's own transfer tax.",
+          "description": "Finished orders (filled, cancelled, failed), newest first, a page at a time. Pass `nextCursor` back as `cursor` with the same filters for the next page. To filter by type, side or text use `lists`. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. The swap's saved attempt is `ammExecution`. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the price impact in percent, without a coin's own transfer tax: what the quote expected (`priceImpactQuoted`) until it fills, then with `priceImpactFrom` \"pool\" how much less it got than at the pools' price just before it, fees not counted, or \"quote\" still that estimate.",
           "annotations": {
             "title": "Read finished orders",
             "readOnlyHint": true
@@ -3867,7 +3867,7 @@
         "x-gcx-tool": {
           "name": "portfolio_history",
           "title": "Read the portfolio's value and profit over time",
-          "description": "Read the portfolio's value over a period from the history kept on this computer. The series includes five-minute samples recorded while an account was connected. It can include reconstructed points for gaps while the app was stopped, when the supporting records and prices are available. Periods: day, week, month and allTime always; ytd, year, twoYears, fiveYears and tenYears only while the history starts before that period's start (periods in every answer lists the ones that apply; one that does not is answered as allTime, and period says which was served). One point per step, stated in step: density wide (the default, about 170 points) is 10 minutes for day, 1 hour for week, 4 hours for month, 2, 4, 10 and 20 days for year, twoYears, fiveYears and tenYears; narrow (for a phone) is every second point; ytd and allTime run from their start to now at the finest step the stored history allows, at most 183 points (92 narrow). usd is the stored sum; value is in today's base currency at that point's own rate. A point with usd null is a gap (a counted account had no value then but had one before and after); a missing step is a gap. whole false: some account was missing or not fully read then. Each point's top lists the three largest coins then (coin, venue, value in the base currency, and id and name at the stored row's time) and more counts the others, so portfolio_history_point is needed only for the full list. The sum counts the accounts the portfolio counts today (Include in portfolio) and removed accounts kept in it; sourceId reads one account, counted in the portfolio or not. sourceId with token reads one coin on that account (token is the coin's code there, as portfolio's holdings give it); coin alone reads one coin across the counted accounts (coin is a row's assetId from portfolio): Each point then has an empty top list. Where the holdings are not one-for-one (among those worth a dollar or more, one unit of the coin is priced more than twice as high on one as on another, after each code's units per coin), mixed is true: amount is then their plain sum, not a count of the coin, on the point and on each account's part. With dust true, the coin was held under one dollar, had no price or was not held and usd is 0. On coin, accounts lists up to three accounts holding the most (sourceId, amount, usd, value) and more counts the others. If an exchange reuses a code, token reads its current listing. Read the earlier listing by its id from the history point. A coin that became the coin held at the update has no points before it. The periods offered follow the portfolio's history either way. Deposits and withdrawals move value. On portfolio and account history, profit is the change since the first measured point of the period less money in and out. flowsFrom gives the first measured moment in milliseconds. summary gives change, changePercent, profit, profitPercent, flows, closed, rest and balanceOnly. balanceOnly counts accounts whose PnL includes deposits and withdrawals. profitPercent weights your own money by its time in the account. Money out counts as profit first, then as your own money. An emptied level keeps its last percentage until funds come in. A null profit means no comparable or complete measurement and a null profitPercent with an amount means no percentage is available. A stretch of one account whose income goodcryptoX could not tell from money moved counts no income for that account; the others count in full. With such a stretch in the window summary.flowsKnown is false: flows is then not deposits and withdrawals alone. closed and rest are both null until the closed record covers the period. Amounts and percentages are decimal strings. Demo accounts are excluded. The portfolio's series (no sourceId, no coin) also has counted: the account ids included in the series, sorted. Portfolio inclusion, retained removals and readable period endpoints determine the set. Each point's value is in currency (the base currency) at the rate of its own moment: a currency such as EUR at that day's rate (a weekend or holiday keeps the last rate published before it; today's points at today's rate, as the Total), BTC, ETH and SOL at the price recorded with the point; usd is the stored dollar fact, the same whatever the base. A base whose past days are not held yet has them read once before the answer. Where a day's rate could not be read yet, that day is at the nearest rate held, else today's, and is read again at the next request.",
+          "description": "Read the portfolio's value over a period from the history kept on this computer. The series includes five-minute samples recorded while an account was connected. It can include reconstructed points for gaps while the app was stopped, when the supporting records and prices are available. Periods: day, week, month and allTime always; ytd, year, twoYears, fiveYears and tenYears only while the history starts before that period's start (periods in every answer lists the ones that apply; one that does not is answered as allTime, and period says which was served). One point per step, stated in step: density wide (the default, about 170 points) is 10 minutes for day, 1 hour for week, 4 hours for month, 2, 4, 10 and 20 days for year, twoYears, fiveYears and tenYears; narrow (for a phone) is every second point; ytd and allTime run from their start to now at the finest step the stored history allows, at most 183 points (92 narrow). usd is the stored sum; value is in today's base currency at that point's own rate. A point with usd null is a gap (a counted account had no value then but had one before and after); a missing step is a gap. whole false: some account was missing or not fully read then. Each point's top lists the three largest coins then (coin, venue, value in the base currency, and id and name at the stored row's time) and more counts the others, so portfolio_history_point is needed only for the full list. The sum counts the accounts the portfolio counts today (Include in portfolio) and removed accounts kept in it; sourceId reads one account, counted in the portfolio or not. sourceId with token reads one coin on that account (token is the coin's code there, as portfolio's holdings give it); coin alone reads one coin across the counted accounts (coin is a row's assetId from portfolio): Each point then has an empty top list. Where the holdings are not one-for-one (among those worth a dollar or more, one unit of the coin is priced more than twice as high on one as on another, after each code's units per coin), mixed is true: amount is then their plain sum, not a count of the coin, on the point and on each account's part. With dust true, the coin was held under one dollar, had no price or was not held and usd is 0. On coin, accounts lists up to three accounts holding the most (sourceId, amount, usd, value) and more counts the others. If an exchange reuses a code, token reads its current listing. Read the earlier listing by its id from the history point. A coin that became the coin held at the update has no points before it. The periods offered follow the portfolio's history either way. Deposits and withdrawals move value. On portfolio and account history, profit is the change since the first measured point of the period less money in and out. flowsFrom gives the first measured moment in milliseconds. summary gives change, changePercent, profit, profitPercent, flows, closed, rest and balanceOnly. balanceOnly counts accounts whose PnL includes deposits and withdrawals. profitPercent weights your own money by its time in the account. Money out counts as profit first, then as your own money. An emptied level keeps its last percentage until funds come in. A null profit means no comparable or complete measurement and a null profitPercent with an amount means no percentage is available. A stretch of one account whose income goodcryptoX could not tell from money moved counts no income for that account; the others count in full. With such a stretch in the window summary.flowsKnown is false: flows is then not deposits and withdrawals alone. summary.flowsUnread is the part of flows from unread wallets, so deposits and withdrawals are flows less flowsUnread (zero when absent) when flowsKnown is absent, and summary.flowsKnown is also false when every counted account uses balance change or has only unread-wallet adjustments to report. closed and rest are both null until the closed record covers the period. Amounts and percentages are decimal strings. Demo accounts are excluded. The portfolio's series (no sourceId, no coin) also has counted: the account ids included in the series, sorted. Portfolio inclusion, retained removals and readable period endpoints determine the set. Each point's value is in currency (the base currency) at the rate of its own moment: a currency such as EUR at that day's rate (a weekend or holiday keeps the last rate published before it; today's points at today's rate, as the Total), BTC, ETH and SOL at the price recorded with the point; usd is the stored dollar fact, the same whatever the base. A base whose past days are not held yet has them read once before the answer. Where a day's rate could not be read yet, that day is at the nearest rate held, else today's, and is read again at the next request.",
           "annotations": {
             "title": "Read the portfolio's value and profit over time",
             "readOnlyHint": true
@@ -9214,7 +9214,7 @@
         "x-gcx-tool": {
           "name": "snapshot",
           "title": "Read the current state",
-          "description": "my-trades shows TP/SL. dashboard shows Worth a look and Since you were last here. runtime lists attention items and answer codes for goodcryptoX or Telegram. Exchange margin calls have kind margin-call, sourceId, venue and, for a position call, instrumentId and positionSide. Balances show equity and held amount if different. Orders and positions may list unread accounts. Positions include signed DCA/Grid botShares, absolute legacy bots, personalSize (owned regardless of exit coverage) and read-only followPosition for active explicit TP/SL (even false). account-state may send listPending. Solana balances list known assets and readScopes (readAt, slot, readFailed, failedSince). Missing coverage is unknown. readWarning and account-read flag failing scopes until recovery. baseHolding/quoteHolding identify canonical program and mint. CFM balances report funding-payment and settlement coverage. Use `book/<instrumentId>/finest` or `trades/<instrumentId>` with one exact public market ID from instruments. The book has native levels. Trades returns the full recent replay, oldest first. Prices and sizes are decimal strings. Read `state` for freshness. Empty arrays are confirmed empty. HTTP 503 means no frame is available. Pass instrumentId to ticks, md-state or lines. Ticks report observation kind, receivedAt, observedAt and state where supported. instrument-stats/solana reports selected-pool stats24h units and times. Null is unknown and zero is observed. lines provides up to 25 hourly decimal strings in time order from the first point's timestamp or a young, none or failed reason. Lines can be up to an hour old. Use `ta/<instrumentId>/<interval>` for a waiting bot's rating and `leverage/<sourceId>/<instrumentId>` for reported leverage and availability. TA starts no candle stream. Each first-event read releases demand at answer, timeout or disconnect. Unanswered topics return an error. Each answer includes the running build. With topic `orders`, the swap's saved attempt is `ammExecution`. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the price impact in percent, without a coin's own transfer tax. With an account-limited key, Dashboard data replaces Worth a Look, P&L, history profit, held coin names, and the attention, execution, cycles and stopped-bot summaries with `{withheld: \"account-limit\"}`. Opened and closed positions and liquidations keep their permitted rows. The runtime frame carries `withheld: \"account-limit\"` for installation-wide status, maintenance attention, shared Solana workload and Credits activity.",
+          "description": "my-trades shows TP/SL. dashboard shows Worth a look and Since you were last here. runtime lists attention items and answer codes for goodcryptoX or Telegram. Exchange margin calls have kind margin-call, sourceId, venue and, for a position call, instrumentId and positionSide. Balances show equity and held amount if different. Orders and positions may list unread accounts. Positions include signed DCA/Grid botShares, absolute legacy bots, personalSize (owned regardless of exit coverage) and read-only followPosition for active explicit TP/SL (even false). account-state may send listPending. Solana balances list known assets and readScopes (readAt, slot, readFailed, failedSince). Missing coverage is unknown. readWarning and account-read flag failing scopes until recovery. baseHolding/quoteHolding identify canonical program and mint. CFM balances report funding-payment and settlement coverage. Use `book/<instrumentId>/finest` or `trades/<instrumentId>` with one exact public market ID from instruments. The book has native levels. Trades returns the full recent replay, oldest first. Prices and sizes are decimal strings. Read `state` for freshness. Empty arrays are confirmed empty. HTTP 503 means no frame is available. Pass instrumentId to ticks, md-state or lines. Ticks report observation kind, receivedAt, observedAt and state where supported. instrument-stats/solana reports selected-pool stats24h units and times. Null is unknown and zero is observed. lines provides up to 25 hourly decimal strings in time order from the first point's timestamp or a young, none or failed reason. Lines can be up to an hour old. Use `ta/<instrumentId>/<interval>` for a waiting bot's rating and `leverage/<sourceId>/<instrumentId>` for reported leverage and availability. TA starts no candle stream. Each first-event read releases demand at answer, timeout or disconnect. Unanswered topics return an error. Each answer includes the running build. With topic `orders`, the swap's saved attempt is `ammExecution`. For a filled swap, `filled` is the base amount and `filled` × `averagePrice` is the quote amount, rounded half-even to the quote coin's decimals. A buy sold quote and got base. A sell sold base and got quote. For a zero-output landing, the saved attempt gives the actual `amounts.spent` and `amounts.received` directly, with no average price. When known, `builtOutput` is the quoted output in the coin received, `slippageActual` is how much less the swap got in percent (negative when it got more), and `priceImpact` is the price impact in percent, without a coin's own transfer tax: what the quote expected (`priceImpactQuoted`) until it fills, then with `priceImpactFrom` \"pool\" how much less it got than at the pools' price just before it, fees not counted, or \"quote\" still that estimate. With an account-limited key, Dashboard data replaces Worth a Look, P&L, history profit, held coin names, and the attention, execution, cycles and stopped-bot summaries with `{withheld: \"account-limit\"}`. Opened and closed positions and liquidations keep their permitted rows. The runtime frame carries `withheld: \"account-limit\"` for installation-wide status, maintenance attention, shared Solana workload and Credits activity.",
           "annotations": {
             "title": "Read the current state",
             "readOnlyHint": true
@@ -22534,7 +22534,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{id}`: the exits' id (`x1`, ... on a position; the order's id on an order), with `warnings` (`[{key, text}]`, additive) when other open orders can close the same position, the exits set as sent; 422 a refusal (`exits.handed` on an order whose take-profit and stop-loss the position took over; a level already crossed is `trade.msgImmediateStop` until sent anyway, with the additive `passed` naming each one, `{leg: \"sl\"}` or `{leg: \"tp\", target}`, `target` its place in `targets` from 0; a second TP/SL on one position names the first); 404 no such order; to a trading key 422 `key.order` for an order it did not place, or `key.account`, `key.market` or `key.noLimits` for reach. Immediately executable position exits use Close limits (`key.perOrder`, `key.per24h`). Reversing position limits are refused as `adopt.not-adoptable`. A stopped key gets 403. A futures exit leg with `custody: \"venue\"` and Reduce only off returns 422 `{\"rejected\": \"custody\", \"text\": \"A take profit or stop loss runs on the exchange only with Reduce only on\"}`."
+            "description": "`{id}`: the exits' id (`x1`, ... on a position; the order's id on an order), with `warnings` (`[{key, text}]`, additive) when other open orders can close the same position, the exits set as sent; `{accepted: true}` with `waitingStop: {id, state}` and no `id` for a position's stop-loss under 100% in the first five minutes after an update from a version that can't read one: goodcryptoX sets it when they end, and nothing is set until then. The position's row has it as `waitingStop`, and cancelling that id calls it off; 422 a refusal (`exits.handed` on an order whose take-profit and stop-loss the position took over; a level already crossed is `trade.msgImmediateStop` until sent anyway, with the additive `passed` naming each one, `{leg: \"sl\"}` or `{leg: \"tp\", target}`, `target` its place in `targets` from 0; a second TP/SL on one position names the first); 404 no such order; to a trading key 422 `key.order` for an order it did not place, or `key.account`, `key.market` or `key.noLimits` for reach. Immediately executable position exits use Close limits (`key.perOrder`, `key.per24h`). Reversing position limits are refused as `adopt.not-adoptable`. A stopped key gets 403. A futures exit leg with `custody: \"venue\"` and Reduce only off returns 422 `{\"rejected\": \"custody\", \"text\": \"A take profit or stop loss runs on the exchange only with Reduce only on\"}`."
           },
           "400": {
             "description": "The request does not match its schema, or TP/SL expiry is refused: Custom lies between the entry's expiry and one year after it (on a position or a filled order, within one year of acceptance); a duration cannot exceed one year. The house reason is in error (at runtime validation also as {rejected, text}). Omitted expiry defaults to one year for new API/MCP submissions, independently of panel Settings.",
@@ -22619,7 +22619,7 @@
         "x-gcx-tool": {
           "name": "attach_exits",
           "title": "Add a take-profit and stop-loss",
-          "description": "Adds TP/SL to a position this key can close or an order it placed. `body` is `{requestId, subject, bracket, overrides}`. Use `subject: {position: {sourceId, instrumentId}}` for reduce-only exits sized from your part after bots, with `bracket.followPosition` true by default or false for fixed sizes. Use `subject: {order}` for exits sized from that order's fills. Answers `{id}`, the position's exits id or the order's id. Waiting position exits and exits attached to an order add no charge. An exit that can execute immediately counts as a Close. A key cannot create a position limit that can reverse the position. On a Solana pair `body.turned` (`takeProfit` with one per target, `stopLoss`) sets those levels written the other way up, their values left out.",
+          "description": "Adds TP/SL to a position this key can close or an order it placed. `body` is `{requestId, subject, bracket, overrides}`. Use `subject: {position: {sourceId, instrumentId}}` for reduce-only exits sized from your part after bots, with `bracket.followPosition` true by default or false for fixed sizes. Use `subject: {order}` for exits sized from that order's fills. Answers the exits' `{id}`; `{waitingStop}`: set later. Waiting position exits and exits attached to an order add no charge. An exit that can execute immediately counts as a Close. A key cannot create a position limit that can reverse the position. On a Solana pair `body.turned` (`takeProfit` with one per target, `stopLoss`) sets those levels written the other way up, their values left out.",
           "annotations": {
             "title": "Add a take-profit and stop-loss",
             "readOnlyHint": false,
@@ -23492,7 +23492,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{accepted: true}`, with the `warnings` of `POST /api/v1/exits` when it adds a take-profit or a stop-loss that was not set; 422 with the reason (`done`, `cancelling` naming the leg, a level already crossed as in `POST /api/v1/exits`); Trade keys get `key.order` for exits they do not control, or the same reach and allowance refusals as attach. A key cannot set a reversing position limit. A futures exit leg with `custody: \"venue\"` and Reduce only off returns 422 `{\"rejected\": \"custody\", \"text\": \"A take profit or stop loss runs on the exchange only with Reduce only on\"}`."
+            "description": "`{accepted: true}` (with `waitingStop: {id, state}` for a position's stop-loss under 100% in the first five minutes after an update from a version that can't read one: goodcryptoX makes the whole change when they end, and the exits stay as they were until then; the position's row has it as `waitingStop`, and cancelling that id calls it off), with the `warnings` of `POST /api/v1/exits` when it adds a take-profit or a stop-loss that was not set; 422 with the reason (`done`, `cancelling` naming the leg, a level already crossed as in `POST /api/v1/exits`); Trade keys get `key.order` for exits they do not control, or the same reach and allowance refusals as attach. A key cannot set a reversing position limit. A futures exit leg with `custody: \"venue\"` and Reduce only off returns 422 `{\"rejected\": \"custody\", \"text\": \"A take profit or stop loss runs on the exchange only with Reduce only on\"}`."
           },
           "400": {
             "description": "The request does not match its schema, or TP/SL expiry is refused: Custom lies between the entry's expiry and one year after it (on a position or a filled order, within one year of acceptance); a duration cannot exceed one year. The house reason is in error (at runtime validation also as {rejected, text}). Omitted expiry defaults to one year for new API/MCP submissions, independently of panel Settings.",
@@ -24239,13 +24239,13 @@
     "/api/v1/exits/{id}/cancel": {
       "post": {
         "operationId": "post_exits_id_cancel",
-        "summary": "Ends every take-profit and stop-loss of these exits still working. A Trade key can cancel its order's exits or position exits it attached where it can still close.",
+        "summary": "Ends every take-profit and stop-loss of these exits still working. A Trade key can cancel its order's exits or position exits it attached where it can still close. With a position's `waitingStop.id` it ends that stop alone: one not set yet, or one that could not be set.",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "The exits' id.",
+            "description": "The exits' id, or a position's `waitingStop.id`.",
             "schema": {
               "type": "string"
             }
@@ -24372,7 +24372,7 @@
             "properties": {
               "id": {
                 "type": "string",
-                "description": "The exits' id."
+                "description": "The exits' id, or a position's `waitingStop.id`."
               },
               "body": {
                 "description": "The request's JSON, as the operation's request body. End the planned take-profit and stop-loss legs still working. A Trade key cancels its order's exits or position exits it attached where it can still close.",
@@ -27606,7 +27606,7 @@
         "x-gcx-tool": {
           "name": "my_key",
           "title": "Read this key's limits",
-          "description": "This access key itself: its `scope`; for a Trade key its `limits`, set only by the person: the `accounts` and `markets` it may trade (`all`, `spot`, `perps` or ids), each money limit in `currency` (USD when absent): `perOrder`, `per24h`, `perBot`, `botsPer24h`, `perPosition`, `totalPositions`, and `leverage`, `margin`, `bots`; `usedValue`, what it took of the last 24 hours in the limits' currency: `per24h` less `usedValue.orders` and `botsPer24h` less `usedValue.bots` is what is left today (a key whose limits have no `bots`: `per24h` less `usedValue.amount`), `used` the same figures before conversion; `permissions`; `suspendedAt` while a person suspended it, `atLimit` while it is at a limit; `loss` its loss limits with `lost` so far, `loss.stopped` once one stopped it (writes then 403 `key.lossLimit`); what you sell beyond what you bought yourself counts when you buy it back; `did` its last actions and `holds` what its own orders hold; `waiting` its own proposals still waiting for the person, oldest first (each `proposalId` is what `withdraw_proposal` takes); `telegram.connected` whether the person's Telegram is connected, so its proposals and notices reach them there. Read it before trading to know what will pass. With `withheld: \"account-limit\"`, holds, recent activity and waiting proposals are scoped to this key’s accounts. The `did` and `waiting` previews carry the account-limit marker while their proposal attribution is incomplete. Unattributed activity and figures for P&L, volume, usage, counts and loss state are omitted.",
+          "description": "This access key itself: its `scope`; for a Trade key its `limits`, set only by the person: the `accounts` and `markets` it may trade (`all`, `spot`, `perps` or ids), each money limit in `currency` (USD when absent): `perOrder`, `per24h`, `perBot`, `botsPer24h`, `perPosition`, `totalPositions`, and `leverage`, `margin`, `bots`; `usedValue`, what it took of the last 24 hours in the limits' currency: `per24h` less `usedValue.orders` and `botsPer24h` less `usedValue.bots` is what is left today (a key whose limits have no `bots`: `per24h` less `usedValue.amount`), `used` the same figures before conversion; `permissions`; `suspendedAt` while a person suspended it, `atLimit` while it is at a limit; `loss` its loss limits with `lost` so far, `loss.stopped` once one stopped it (writes then 403 `key.lossLimit`); `loss.stopped.owed` the distinct markets whose closes are still owed, each with `instrumentId` and optional catalogue `display` (empty or absent when none are reported); what you sell beyond what you bought yourself counts when you buy it back; `did` its last actions and `holds` what its own orders hold; `waiting` its own proposals still waiting for the person, oldest first (each `proposalId` is what `withdraw_proposal` takes); `telegram.connected` whether the person's Telegram is connected, so its proposals and notices reach them there. Read it before trading to know what will pass. With `withheld: \"account-limit\"`, holds, recent activity and waiting proposals are scoped to this key’s accounts. The `did` and `waiting` previews carry the account-limit marker while their proposal attribution is incomplete. Unattributed activity and figures for P&L, volume, usage, counts and loss state are omitted.",
           "annotations": {
             "title": "Read this key's limits",
             "readOnlyHint": true
@@ -38269,7 +38269,27 @@
                   "closing",
                   "done"
                 ],
-                "description": "Added in 3.3.2: `closing` while what the key opened is still being closed, `done` after."
+                "description": "Added in 3.3.2: `closing` while the initial stop runs, `done` after. A done stop can still owe closes."
+              },
+              "owed": {
+                "description": "Added in 3.3.2. Markets whose closes the stop still owes, in the stop's order, one item per instrument across accounts. Empty when none are owed. An older response can omit it, with the same default.",
+                "type": "array",
+                "default": [],
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "instrumentId"
+                  ],
+                  "properties": {
+                    "instrumentId": {
+                      "type": "string"
+                    },
+                    "display": {
+                      "$ref": "#/components/schemas/instrument-display"
+                    }
+                  }
+                }
               }
             }
           }
@@ -38307,7 +38327,7 @@
         }
       },
       "access-key.lossStop": {
-        "description": "The stop the key's loss limit made, on the key's row from the moment it is decided; absent while it has not stopped the key. `limits` the limit(s) it reached, `loss` the loss then (in the limits' currency), `state` `closing` while its steps run (until every close has ended, or 90 seconds after the last one was placed; Resume and a Save of its limits answer 409 meanwhile) and `done` after; `counts` each limit's count as the stop ended. The key is suspended meanwhile (`suspendedAt`).",
+        "description": "The stop the key's loss limit made, on the key's row from the moment it is decided; absent while it has not stopped the key. `limits` the limit(s) it reached, `loss` the loss then (in the limits' currency), `state` `closing` while its steps run (until every close has ended, or 90 seconds after the last one was placed; Resume and a Save of its limits answer 409 meanwhile) and `done` after; `counts` each limit's count as the stop ended; `owed` (added in 3.3.2) once `done`, the markets, each `<sourceId>` and its instrument id with a line break between, whose position or coin could not be read: their close is still sent when a read comes, unless the key was turned back on. The key is suspended meanwhile (`suspendedAt`).",
         "type": "object",
         "additionalProperties": false,
         "required": [
@@ -38354,6 +38374,12 @@
                 "type": "string",
                 "pattern": "^-?\\d+(\\.\\d+)?$"
               }
+            }
+          },
+          "owed": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -40471,7 +40497,24 @@
           },
           "held": {
             "const": true,
-            "description": "Additive: trading is held and commands answer 422 `held`. With readable absent, this version also cannot read the venue (for example after a put-back). With readable true, account reads continue."
+            "description": "Additive: trading is held. With readable true, account reads continue."
+          },
+          "heldRefusal": {
+            "description": "Optional refusal code and message for a held account when the runtime is open.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rejected",
+              "text"
+            ],
+            "properties": {
+              "rejected": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
           },
           "bnbFees": {
             "$ref": "#/components/schemas/accounts-api.bnbFeesState",
@@ -48131,6 +48174,7 @@
               "panel-unexpected-reload",
               "panel-part-slow",
               "chart-off-scale",
+              "chart-load",
               "page-price-read",
               "page-candles-load",
               "page-coin-list",
@@ -48245,7 +48289,9 @@
                   "bybit-eu",
                   "coinbase",
                   "hyperliquid",
+                  "jupiter",
                   "kraken",
+                  "lighter",
                   "okx",
                   "okx-eu",
                   "okx-us",
@@ -48256,7 +48302,7 @@
               "instrument": {
                 "type": "string",
                 "maxLength": 120,
-                "pattern": "^(?:asterdex:(?:perp|spot):[A-Za-z0-9_./:-]+|binance:(?:spot|usdm|coinm|equity):[A-Za-z0-9_.-]+|binance-us:spot:[A-Za-z0-9_.-]+|bybit:(?:spot|linear|inverse):[A-Za-z0-9_.-]+|bybit-eu:spot:[A-Za-z0-9_.-]+|coinbase:(?:spot|cfm|gateway-perp):[A-Za-z0-9_.-]+|hyperliquid:(?:spot|perp):(?!0x[0-9a-fA-F]{40}$)[A-Za-z0-9_:@./-]+|kraken:(?:spot|margin|futures):[A-Za-z0-9_./:-]+|okx(?:-eu|-us)?:spot:[A-Za-z0-9_.-]+(?:@[A-Za-z0-9_.-]+)?|okx(?:-eu)?:margin(?:-iso)?:[A-Za-z0-9_.-]+(?:@[A-Za-z0-9_.-]+)?|okx(?:-eu|-us)?:(?:swap|futures)(?:-iso)?:[A-Za-z0-9_.-]+(?::(?:long|short))?|solana:mainnet:[1-9A-HJ-NP-Za-km-z]{32,44}:[1-9A-HJ-NP-Za-km-z]{32,44})$"
+                "pattern": "^(?:asterdex:(?:perp|spot):[A-Za-z0-9_./:-]+|binance:(?:spot|usdm|coinm|equity):[A-Za-z0-9_.-]+|binance-us:spot:[A-Za-z0-9_.-]+|bybit:(?:spot|linear|inverse):[A-Za-z0-9_.-]+|bybit-eu:spot:[A-Za-z0-9_.-]+|coinbase:(?:spot|cfm|gateway-perp):[A-Za-z0-9_.-]+|hyperliquid:(?:spot|perp):(?!0x[0-9a-fA-F]{40}$)[A-Za-z0-9_:@./-]+|kraken:(?:spot|margin|futures):[A-Za-z0-9_./:-]+|lighter:(?:perp|spot):(?!0x[0-9a-fA-F]{40}$)[A-Za-z0-9_./-]+|okx(?:-eu|-us)?:spot:[A-Za-z0-9_.-]+(?:@[A-Za-z0-9_.-]+)?|okx(?:-eu)?:margin(?:-iso)?:[A-Za-z0-9_.-]+(?:@[A-Za-z0-9_.-]+)?|okx(?:-eu|-us)?:(?:swap|futures)(?:-iso)?:[A-Za-z0-9_.-]+(?::(?:long|short))?|solana:mainnet:[1-9A-HJ-NP-Za-km-z]{32,44}:[1-9A-HJ-NP-Za-km-z]{32,44})$"
               },
               "resolution": {
                 "enum": [
@@ -48381,6 +48427,48 @@
                   "fit",
                   "revision"
                 ]
+              },
+              "loaded": {
+                "description": "chart-load: a chart on the page, 10 seconds after it was drawn: every candle there, a hole that filled by then, a hole that did not, or no chart at all.",
+                "enum": [
+                  "drawn",
+                  "filled",
+                  "hole",
+                  "failed"
+                ]
+              },
+              "at": {
+                "description": "chart-load: seconds after the chart was drawn; 60 only for a hole that was there at 10.",
+                "enum": [
+                  10,
+                  60
+                ]
+              },
+              "library": {
+                "description": "chart-load: whether the chart library's own list holds the candles it was given.",
+                "enum": [
+                  "match",
+                  "lacks",
+                  "unknown"
+                ]
+              },
+              "after": {
+                "description": "chart-load: what put the chart there.",
+                "enum": [
+                  "startup",
+                  "symbol",
+                  "interval",
+                  "revision",
+                  "recovery",
+                  "layout",
+                  "return"
+                ]
+              },
+              "late": {
+                "description": "chart-load: candles that came behind the live one and were put in place.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             }
           },
@@ -65846,6 +65934,31 @@
             "const": true,
             "description": "Added 2026-12-24: on a refused-short item only, the app is reading the account twice, 90 seconds apart, to see whether the coins are gone; the item does not wait for the person yet. Absent: it does."
           },
+          "resends": {
+            "type": "object",
+            "required": [
+              "side",
+              "count",
+              "size"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "side": {
+                "enum": [
+                  "buy",
+                  "sell"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "size": {
+                "type": "string"
+              }
+            },
+            "description": "Added 2026-12-31: on a Grid's count item or notice only, its exits the exchange refused that the answer keep (Bot is right, Accept) sends again: their side, how many, and the size they change the position by together. Absent: none waits, and that answer sends nothing."
+          },
           "refusals": {
             "type": "integer",
             "minimum": 1,
@@ -66802,6 +66915,14 @@
                   "type": "string"
                 }
               },
+              "filledTargets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "readOnly": true,
+                "description": "Filled position target IDs retained in the served plan with zero share."
+              },
               "sl": {
                 "type": "string"
               },
@@ -66967,6 +67088,26 @@
                 "executionUsd": {
                   "$ref": "#/components/schemas/order-row.decimal",
                   "description": "Dollar price recorded in the accepted execution quote for this fill, when present."
+                },
+                "endFill": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "size",
+                    "orderSize"
+                  ],
+                  "properties": {
+                    "size": {
+                      "$ref": "#/components/schemas/order-row.decimal"
+                    },
+                    "orderSize": {
+                      "$ref": "#/components/schemas/order-row.decimal"
+                    },
+                    "price": {
+                      "$ref": "#/components/schemas/order-row.decimal"
+                    }
+                  },
+                  "description": "Added 2026-12-30. On the cancelled event of a spot Grid's sale: what had filled when it was canceled, of what size, and at what average price when one is known. A trade that comes later is a fill event of its own. Absent: read the row's filled, size and averagePrice."
                 },
                 "triggerPrice": {
                   "$ref": "#/components/schemas/order-row.decimal",
@@ -67277,7 +67418,19 @@
               "priceImpact": {
                 "type": "string",
                 "pattern": "^-?\\d+(\\.\\d+)?$",
-                "description": "The price impact at send time, in percent, without a coin's own transfer tax. Absent when there is no figure."
+                "description": "The price impact, in percent, without a coin's own transfer tax. Until the swap fills, what the quote expected; once filled, see `priceImpactFrom`. Absent on a swap that failed or was reversed, and when there is no figure."
+              },
+              "priceImpactFrom": {
+                "enum": [
+                  "pool",
+                  "quote"
+                ],
+                "description": "Whose figure `priceImpact` is on a filled swap. `pool`: how much less it got than at the pools' price just before it, fees not counted, proved by its own transaction for every pool. `quote`: the router's estimate it was sent with. Absent before the fill and without a figure."
+              },
+              "priceImpactQuoted": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$",
+                "description": "The price impact the quote expected when the swap was sent, in percent, whatever came of the swap. Absent when the quote had no figure."
               },
               "provider": {
                 "type": "string",
@@ -67409,7 +67562,19 @@
           "priceImpact": {
             "type": "string",
             "pattern": "^-?\\d+(\\.\\d+)?$",
-            "description": "The price impact at send time, in percent, without a coin's own transfer tax. Absent when there is no figure."
+            "description": "The price impact, in percent, without a coin's own transfer tax. Until the swap fills, what the quote expected; once filled, see `priceImpactFrom`. Absent on a swap that failed or was reversed, and when there is no figure."
+          },
+          "priceImpactFrom": {
+            "enum": [
+              "pool",
+              "quote"
+            ],
+            "description": "Whose figure `priceImpact` is on a filled swap. `pool`: how much less it got than at the pools' price just before it, fees not counted, proved by its own transaction for every pool. `quote`: the router's estimate it was sent with. Absent before the fill and without a figure."
+          },
+          "priceImpactQuoted": {
+            "type": "string",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "description": "The price impact the quote expected when the swap was sent, in percent, whatever came of the swap. Absent when the quote had no figure."
           },
           "provider": {
             "type": "string",
@@ -72168,6 +72333,22 @@
             "uniqueItems": true,
             "description": "The portfolio's series only (no sourceId, token or coin): the accounts included in the series, sorted by id, within a key's accounts. The portfolio's inclusion settings, retained removals and the period's readable balance endpoints determine this set. Absent from an account's or a coin's series and from an older runtime's answer. Added 2026-11-22."
           },
+          "joining": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true,
+            "description": "Of `counted`, the accounts with no whole reading recorded yet, sorted by id. Their money is in no point of the series, except for those also in `partial`; `liveTotal.counted` says whether the live Total has it. Absent when there is none, and from older runtimes. Added 2026-12-30."
+          },
+          "partial": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true,
+            "description": "Of `joining`, the accounts whose money is already in a point of the series, by a reading that was not whole, sorted by id. Absent when there is none, and from older runtimes. Added 2026-12-30."
+          },
           "flowsFrom": {
             "type": [
               "integer",
@@ -72193,7 +72374,7 @@
           },
           "periodChange": {
             "$ref": "#/components/schemas/portfolio-history.periodChange",
-            "description": "The number shown beside the live Total for the period served. Present with liveTotal only. Use `since` for a shortened period."
+            "description": "The number shown beside the live Total for the period served. Null while the live Total is not known, or while the series holds an account the live Total does not count yet. Present with liveTotal only. Use `since` for a shortened period."
           },
           "points": {
             "type": "array",
@@ -72365,7 +72546,7 @@
       },
       "portfolio-history.liveTotal": {
         "type": "object",
-        "description": "The current Dashboard Total within the caller's authorized, included accounts. Holds known equity, including the open part. An empty included scope has value zero. Where the included accounts are still waiting for a balance frame, the values are null. Optional on older runtimes.",
+        "description": "The current Dashboard Total within the caller's authorized, included accounts. Holds known equity, including the open part. An empty included scope has value zero. While an included account is still waiting for its balance, the values are null. An account connected or put back into the portfolio while gcx runs leaves the Total of the others as it was until it is read whole: its balance, its vaults and staking, and its prices, a missing price for 30 seconds at most. `counted` names the accounts summed and `coverage` says how many have answered. Optional on older runtimes.",
         "additionalProperties": false,
         "required": [
           "usd",
@@ -72394,7 +72575,7 @@
           },
           "stale": {
             "type": "boolean",
-            "description": "An included account has a stale or failed balance or supplement read."
+            "description": "An included account has a stale or failed balance or supplement read. One that has not answered since it was connected does not set it."
           },
           "coverage": {
             "type": "object",
@@ -72421,6 +72602,14 @@
                 "description": "Read accounts whose balance, supplement, price and holding coverage has no known gaps."
               }
             }
+          },
+          "counted": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true,
+            "description": "The accounts the amount sums, sorted by id; empty while the values are null. Absent from older runtimes. Added 2026-12-30."
           }
         }
       },
@@ -72651,7 +72840,15 @@
           },
           "flowsKnown": {
             "const": false,
-            "description": "Present and false when every counted account's PnL uses its balance change: flows then measures none of their deposits and withdrawals. Also present and false when the window holds a stretch of an account whose income goodcryptoX could not tell from money moved: what that stretch changed is then part of flows, and nobody deposited or withdrew it. Absent otherwise (the default, and from older runtimes)."
+            "description": "Present and false when every counted account's PnL uses its balance change: flows then measures none of their deposits and withdrawals. Also present and false when the window holds a stretch of an account whose income goodcryptoX could not tell from money moved: what that stretch changed is then part of flows, and nobody deposited or withdrew it. Also while an account is in `joining`: money moved to it from another account reads as money out until its first whole reading. The same when the only money in or out of the accounts measured is flowsUnread. Absent otherwise (the default, and from older runtimes)."
+          },
+          "flowsUnread": {
+            "$ref": "#/components/schemas/portfolio-history.money",
+            "description": "The part of flows that is the money of wallets that could not be read and has not come back as it left, in the base currency: negative while it is out. Nobody deposited or withdrew it, so deposits and withdrawals are flows less this. Added 2026-12-30. Absent when there is none, and from older runtimes."
+          },
+          "held": {
+            "const": true,
+            "description": "Present and true on the live figures of the dashboard topic when an account in the window has a wallet that has not been read since goodcryptoX AI started, so its part of these figures stays at its last settlement. It is gone once that wallet answers or the history settles without it. Absent otherwise (the default, and from older runtimes)."
           },
           "flows": {
             "$ref": "#/components/schemas/portfolio-history.moneyOrNull",
@@ -72847,6 +73044,55 @@
           "personalEntry": {
             "$ref": "#/components/schemas/order-row.decimal",
             "description": "Added 2026-12-25, optional: the average your part stands at by your own fills, where entryPrice is another because a bot's coins are in it or were. Your 6 at 80 beside a bot's 6 at 100: entryPrice 90, personalEntry 80. A TP/SL of your part counts from it. Absent: entryPrice is yours."
+          },
+          "waitingStop": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "state",
+              "type",
+              "side",
+              "size"
+            ],
+            "description": "Added 2026-12-30, optional: this position's stop for less than 100%, saved in the first minutes after an update. waiting: taken and not set yet, goodcryptoX sets it by itself when those minutes end; what the position had before stays. refused: it could not be set and the position has no such stop. Absent: neither.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Ends it: POST /api/v1/exits/{id}/cancel."
+              },
+              "state": {
+                "enum": [
+                  "waiting",
+                  "refused"
+                ]
+              },
+              "type": {
+                "enum": [
+                  "stop-market",
+                  "trailing"
+                ]
+              },
+              "side": {
+                "enum": [
+                  "buy",
+                  "sell"
+                ]
+              },
+              "size": {
+                "$ref": "#/components/schemas/order-row.decimal",
+                "description": "Its share of your part of the position now."
+              },
+              "triggerPrice": {
+                "$ref": "#/components/schemas/order-row.decimal",
+                "description": "Absent on a trailing stop."
+              },
+              "trailDistance": {
+                "$ref": "#/components/schemas/order-row.decimal",
+                "description": "A trailing stop's distance, in percent."
+              }
+            }
           },
           "botShares": {
             "type": "array",
@@ -73893,6 +74139,29 @@
                   "pattern": "^[a-z0-9-]{1,32}/(market|stock|coin|price)$"
                 },
                 "description": "The lists an exchange refused that day for the installation's country, each once: one of goodcryptoX's exchanges and the kind of its list (its markets, its stock tokens, its coins' names, its prices), as binance/market. It names no country. Absent when none was refused."
+              },
+              "charts": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 256,
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-z0-9-]{1,32}/(drawn|filled|hole|failed)$"
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    }
+                  ],
+                  "items": false
+                },
+                "description": "How the charts opened that day came out, each code once with its number of charts: one of goodcryptoX's exchanges and drawn (every candle there), filled (a stretch of missing candles that came within 10 seconds), hole (one that did not) or failed (no chart), as [\"solana/hole\", 2]. No pair, no period. Absent when no chart was opened."
               },
               "lateUpdates": {
                 "type": "integer",
@@ -81726,6 +81995,10 @@
               "null"
             ],
             "description": "When the last check ended, in milliseconds since the epoch."
+          },
+          "goodAt": {
+            "type": "integer",
+            "description": "While the last check failed, and through the next one until its answer: when a check was last answered, in milliseconds since the epoch. The panel says since which day it can't check once this is a day old. Absent when the last check was answered, where no answered check is known, on the Internal tier without its token file, and on an older runtime."
           },
           "canUpdate": {
             "type": "boolean",

@@ -28,7 +28,7 @@ Check each provider for its latest plans. The waits are estimates for the exampl
 
 ## Switch saved provider keys on or off
 
-1. Open **Settings › General › For developers › Solana provider keys**.
+1. Open **Settings › General › For developers › Tools › Solana provider keys**.
 2. Find **Use saved provider keys** and a switch beside each saved provider.
 3. Switch a provider off to use its public fallback or skip its service. The key stays saved. Helius also stops using RPC addresses that contain the saved Helius key.
 4. Switch **Use saved provider keys** off to use Solana's public services. This also pauses every custom Solana RPC address. Your individual choices stay visible and dimmed.

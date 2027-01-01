@@ -65,7 +65,7 @@ Dates use your language’s order and month names, with the same month spelling 
 
 ## For developers
 
-Open **Solana provider keys** to switch saved keys on or off. With **Use saved provider keys** off, goodcryptoX uses public Solana services. Turn it back on to restore your individual choices. [Solana provider keys](blockchain-nodes.md#switch-saved-provider-keys-on-or-off)
+Open **Tools**, then **Solana provider keys**, to switch saved keys on or off. With **Use saved provider keys** off, goodcryptoX uses public Solana services. Turn it back on to restore your individual choices. [Solana provider keys](blockchain-nodes.md#switch-saved-provider-keys-on-or-off)
 
 ## Stock data
 

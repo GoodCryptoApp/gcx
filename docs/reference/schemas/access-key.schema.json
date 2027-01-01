@@ -176,7 +176,7 @@
       }
     },
     "lossStop": {
-      "description": "The stop the key's loss limit made, on the key's row from the moment it is decided; absent while it has not stopped the key. `limits` the limit(s) it reached, `loss` the loss then (in the limits' currency), `state` `closing` while its steps run (until every close has ended, or 90 seconds after the last one was placed; Resume and a Save of its limits answer 409 meanwhile) and `done` after; `counts` each limit's count as the stop ended. The key is suspended meanwhile (`suspendedAt`).",
+      "description": "The stop the key's loss limit made, on the key's row from the moment it is decided; absent while it has not stopped the key. `limits` the limit(s) it reached, `loss` the loss then (in the limits' currency), `state` `closing` while its steps run (until every close has ended, or 90 seconds after the last one was placed; Resume and a Save of its limits answer 409 meanwhile) and `done` after; `counts` each limit's count as the stop ended; `owed` (added in 3.3.2) once `done`, the markets, each `<sourceId>` and its instrument id with a line break between, whose position or coin could not be read: their close is still sent when a read comes, unless the key was turned back on. The key is suspended meanwhile (`suspendedAt`).",
       "type": "object",
       "additionalProperties": false,
       "required": ["at", "limits", "loss", "state"],
@@ -185,7 +185,8 @@
         "limits": { "type": "array", "items": { "enum": ["day", "total"] }, "minItems": 1, "uniqueItems": true },
         "loss": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" },
         "state": { "enum": ["closing", "done"] },
-        "counts": { "type": "object", "additionalProperties": false, "properties": { "day": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" }, "total": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" } } }
+        "counts": { "type": "object", "additionalProperties": false, "properties": { "day": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" }, "total": { "type": "string", "pattern": "^-?\\d+(\\.\\d+)?$" } } },
+        "owed": { "type": "array", "items": { "type": "string" } }
       }
     },
     "lossLimit": {
@@ -205,7 +206,31 @@
       "properties": {
         "day": { "$ref": "#/$defs/lossLimit" },
         "total": { "$ref": "#/$defs/lossLimit" },
-        "stopped": { "type": "object", "additionalProperties": false, "required": ["at", "limits", "loss"], "properties": { "at": { "type": "integer", "minimum": 0 }, "limits": { "type": "array", "items": { "enum": ["day", "total"] } }, "loss": { "type": "string" }, "state": { "enum": ["closing", "done"], "description": "Added in 3.3.2: `closing` while what the key opened is still being closed, `done` after." } } }
+        "stopped": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "limits", "loss"],
+          "properties": {
+            "at": { "type": "integer", "minimum": 0 },
+            "limits": { "type": "array", "items": { "enum": ["day", "total"] } },
+            "loss": { "type": "string" },
+            "state": { "enum": ["closing", "done"], "description": "Added in 3.3.2: `closing` while the initial stop runs, `done` after. A done stop can still owe closes." },
+            "owed": {
+              "description": "Added in 3.3.2. Markets whose closes the stop still owes, in the stop's order, one item per instrument across accounts. Empty when none are owed. An older response can omit it, with the same default.",
+              "type": "array",
+              "default": [],
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["instrumentId"],
+                "properties": {
+                  "instrumentId": { "type": "string" },
+                  "display": { "$ref": "instrument-display.schema.json" }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "limitAmount": {
